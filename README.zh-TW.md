@@ -1,8 +1,8 @@
 [English](README.md) | **繁體中文**
 
-# Antigravity CLI、Claude Code 與 Codex 的 agent 設定
+# Antigravity CLI 與 Codex 的 agent 設定
 
-這個 repo 以 Antigravity CLI（`agy`）與 Agent Skills 格式存放我自訂的 subagent 和 skill。`build.ps1` 也會自動產生 Claude Code 和 Codex 版本到 `targets/`，讓同一組角色分工團隊能在三個工具間共用。
+這個 repo 以 Antigravity CLI（`agy`）與 Agent Skills 格式存放我自訂的 subagent 和 skill。`build.ps1` 也會自動產生 Codex 版本到 `targets/`，讓同一組角色分工團隊能在兩個工具間共用。
 
 ## Quick Start
 
@@ -14,7 +14,7 @@ cd agent_setting
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 ```
 
-一次安裝到三個工具（Antigravity CLI、Claude Code、Codex）：
+一次安裝到兩個工具（Antigravity CLI、Codex）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All
@@ -36,7 +36,6 @@ cp -R skills/* ~/.agents/skills/
 |---|---|---|
 | Antigravity CLI | `agents/*`、`skills/*` | `~/.gemini/config/agents/`、`~/.agents/skills/` |
 | Codex | `targets/codex/agents/*`、`targets/codex/skills/*` | `~/.codex/agents/`、`~/.agents/skills/` |
-| Claude Code | `targets/claude/agents/*`、`targets/claude/skills/*`、`targets/claude/tools/*` | `~/.claude/agents/`、`~/.claude/skills/`、`~/.claude/tools/` |
 
 安裝後重新開啟工具。試用時可輸入 `/reframe <你的需求>`。
 
@@ -46,10 +45,9 @@ cp -R skills/* ~/.agents/skills/
 |---|---|
 | `agents/` | 7 個 subagent，Antigravity CLI 格式。**修改來源。** |
 | `skills/` | 8 個 skill，Agent Skills 格式。**修改來源。** |
-| `claude-only/` | 只限 Claude Code 的項目（`agy-runner`、`/brain` 與 `tools/agy_run.py`）。**修改來源。** |
-| `targets/` | `build.ps1` 產生的 Claude Code 與 Codex 版本。不要手動修改。 |
-| `build.ps1` | 從 `agents/`、`skills/` 與 `claude-only/` 產生 `targets/`。 |
-| `deploy.ps1` | 把設定複製到你的家目錄。預設部署 Antigravity CLI，也支援 `-Claude`、`-Codex` 與 `-All`。 |
+| `targets/` | `build.ps1` 產生的 Codex 版本。不要手動修改。 |
+| `build.ps1` | 從 `agents/` 與 `skills/` 產生 `targets/`。 |
+| `deploy.ps1` | 把設定複製到你的家目錄。預設部署 Antigravity CLI，也支援 `-Codex` 與 `-All`。 |
 | `check.ps1` | commit 前檢查 repo 一致性。 |
 | `backup.ps1` | 把家目錄中直接修改過的本 repo agent 與 skill 複製回 repo。 |
 
@@ -57,42 +55,35 @@ cp -R skills/* ~/.agents/skills/
 
 主 agent 依角色職責分派工作，不再綁定特定模型名稱。輕量唯讀角色負責快速查找與清單稽核；深度角色負責跨檔案追蹤、網路查證與獨立驗收；實作角色負責寫程式或批次作業。
 
-| Agent | Antigravity 工具 | Claude Code 模型 | 用途 |
-|---|---|---|---|
-| `explore` | `read_file`、`run_command` | Haiku | 有明確關鍵字或目標的快速本機唯讀搜尋，回傳 `path:line`。 |
-| `search` | `read_file`、`run_command` | Sonnet | 需要判斷的本機唯讀搜尋，例如追蹤跨檔案關係。 |
-| `web-research` | `search_web` | Sonnet | 上網查文件、API 和版本，每個結論都附網址和日期。 |
-| `audit` | `read_file`、`run_command` | Haiku | 用明確清單檢查大量檔案，只回報違規項目。 |
-| `worker` | 完整工具清單 | Haiku | 結果容易檢查的大量重複工作，不寫程式。 |
-| `builder` | 完整工具清單 | Opus | 計畫定案後照規格實作，逐檔回報修改。 |
-| `checker` | `read_file`、`run_command`、`manage_task` | Sonnet | 對照規格獨立驗收完成的成果，最後回報 `PASS` 或 `FAIL`。 |
-| `agy-runner` | 只限 Claude Code | Haiku | 透過 `agy_run.py` 把寫好的任務交給 Antigravity CLI（`agy`）執行並回報變動。 |
+| Agent | Antigravity 工具 | 用途 |
+|---|---|---|
+| `explore` | `read_file`、`run_command` | 有明確關鍵字或目標的快速本機唯讀搜尋，回傳 `path:line`。 |
+| `search` | `read_file`、`run_command` | 需要判斷的本機唯讀搜尋，例如追蹤跨檔案關係。 |
+| `web-research` | `search_web` | 上網查文件、API 和版本，每個結論都附網址和日期。 |
+| `audit` | `read_file`、`run_command` | 用明確清單檢查大量檔案，只回報違規項目。 |
+| `worker` | 完整工具清單 | 結果容易檢查的大量重複工作，不寫程式。 |
+| `builder` | 完整工具清單 | 計畫定案後照規格實作，逐檔回報修改。 |
+| `checker` | `read_file`、`run_command`、`manage_task` | 對照規格獨立驗收完成的成果，最後回報 `PASS` 或 `FAIL`。 |
 
 各工具差異：
 
 - 在 Antigravity CLI，subagent 繼承目前 session 模型並明確列出工具清單。因自訂 agent 沒有內建 grep 或 glob 工具，`explore`、`search` 與 `audit` 透過 `run_command` 搜尋，並以說明約束維持唯讀。
-- 在 Claude Code，`build.ps1` 會依角色自動補上 `model`、`effort`、Claude 工具名稱（`Read`、`Grep`、`Glob`、`Bash`、`WebSearch`、`WebFetch`）與 `disallowedTools`。
 - 在 Codex，agent 會轉成 TOML 格式且不鎖定模型，工具限制靠說明約束。
-
-### `agy-runner`（只限 Claude Code）
-
-放在 `claude-only/` 並搭配 `claude-only/tools/agy_run.py`。在 Claude Code 中需要把工作交給 `agy` 時，由主 agent 寫好任務檔，`agy-runner` 透過 ACP 模式（`agy acp`）執行並控管 `--write` 寫入範圍與 `--allow-cmd` 白名單。
 
 ## Skills
 
 | Skill | 可用工具 | 用途 |
 |---|---|---|
-| `/reframe` | Antigravity CLI、Claude Code、Codex | 動手前把問題定義清楚，確認關鍵術語並重寫需求。 |
-| `/sharpen` | Antigravity CLI、Claude Code、Codex | 把做法和驗收標準拉到頂尖水準，重寫提示詞。 |
-| `/restate` | Antigravity CLI、Claude Code、Codex | 動手前用自己的話重述目標、假設並提問。 |
-| `/first-principle` | Antigravity CLI、Claude Code、Codex | 拆解到公理，再從公理重新推演出解法。 |
-| `/wrap-up` | Antigravity CLI、Claude Code、Codex | 收工：用 `checker` 檢查改動、commit，並給總結。 |
-| `/session-review` | Antigravity CLI、Claude Code、Codex | 回顧最近的 Antigravity（或 Claude Code）對話紀錄，整理習慣並建議規則或 skill。 |
-| `/context-audit` | Antigravity CLI、Claude Code、Codex | 稽核給 agent 看的文字檔，把可強制執行的規則改寫成程式、lint 與測試，並用盲測消融實驗驗證剩餘文字。 |
-| `/forge` | Antigravity CLI、Claude Code、Codex | 四種高槓桿工程模式：百倍提速（`speed`）、砍半程式碼不破壞行為（`prune`）、修過的 bug 轉性質測試（`props`）、隱含不變量證明或找反例（`prove`），或以 `all` 依序全部執行。 |
-| `/brain` | 只限 Claude Code | 用 Fable（high effort）規劃大型工作，再分派給角色導向團隊。 |
+| `/reframe` | Antigravity CLI、Codex | 動手前把問題定義清楚，確認關鍵術語並重寫需求。 |
+| `/sharpen` | Antigravity CLI、Codex | 把做法和驗收標準拉到頂尖水準，重寫提示詞。 |
+| `/restate` | Antigravity CLI、Codex | 動手前用自己的話重述目標、假設並提問。 |
+| `/first-principle` | Antigravity CLI、Codex | 拆解到公理，再從公理重新推演出解法。 |
+| `/wrap-up` | Antigravity CLI、Codex | 收工：用 `checker` 檢查改動、commit，並給總結。 |
+| `/session-review` | Antigravity CLI、Codex | 回顧最近的 Antigravity 對話紀錄，整理習慣並建議規則或 skill。 |
+| `/context-audit` | Antigravity CLI、Codex | 稽核給 agent 看的文字檔，把可強制執行的規則改寫成程式、lint 與測試，並用盲測消融實驗驗證剩餘文字。 |
+| `/forge` | Antigravity CLI、Codex | 四種高槓桿工程模式：百倍提速（`speed`）、砍半程式碼不破壞行為（`prune`）、修過的 bug 轉性質測試（`props`）、隱含不變量證明或找反例（`prove`），或以 `all` 依序全部執行。 |
 
-呼叫 skill 時，在 Antigravity CLI 和 Claude Code 輸入 `/名稱`，在 Codex 輸入 `$名稱`。所有 skill 皆為手動觸發：Antigravity 靠描述中的「Use only when ...」，Claude Code 加上 `disable-model-invocation: true`，Codex 則靠自動產生的 `agents/openai.yaml`。
+呼叫 skill 時，在 Antigravity CLI 輸入 `/名稱`，在 Codex 輸入 `$名稱`。所有 skill 皆為手動觸發：Antigravity 靠描述中的「Use only when ...」，Codex 則靠自動產生的 `agents/openai.yaml`。
 
 ### `/reframe`
 
@@ -158,17 +149,9 @@ cp -R skills/* ~/.agents/skills/
 
 以量化基準與嚴格驗證執行四種高槓桿工程模式：`speed` 先 profiling 再針對瓶頸朝百倍提速優化；`prune` 先鎖定測試再分批刪除冗餘與過度抽象，朝砍半行數邁進且不破壞行為；`props` 從 git 歷史挖出修過的 bug 並抽象成性質測試；`prove` 找出隱含不變量，以形式驗證證明或產出可重現反例。傳入 `all` 會依安全優先順序（`props` -> `prove` -> `prune` -> `speed`）全部執行，同時保留每個確認閘門。
 
-### `/brain`（只限 Claude Code）
-
-```
-/brain <要做的工作，以及怎樣算完成>
-```
-
-放在 `claude-only/skills/brain/`。由 Fable 規劃大型工作，並分派給 `builder`、`checker`、`worker`、`explore`、`search`、`web-research` 與 `audit`。
-
 ## 修改這個 repo
 
-1. 修改 `agents/`、`skills/` 或 `claude-only/`，再執行 `build.ps1` 重新產生 `targets/`。
+1. 修改 `agents/` 或 `skills/`，再執行 `build.ps1` 重新產生 `targets/`。
 2. 更新 `README.md` 和 `README.zh-TW.md`，讓兩份內容一致。
 3. 執行 `check.ps1`，最後必須回報 `PASS`。它會檢查：
    - `agents/` 每個 agent 都是小寫檔名與同名 `name`、`subagent: true`、`mainAgent: false` 且使用合法 Antigravity 工具名稱。
