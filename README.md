@@ -81,7 +81,7 @@ Differences across tools:
 | `/wrap-up` | Antigravity CLI, Codex | Checks unchecked work with `checker`, commits session changes, and gives a recap. |
 | `/session-review` | Antigravity CLI, Codex | Reviews recent Antigravity transcripts to surface habits and suggest rules or skills. |
 | `/context-audit` | Antigravity CLI, Codex | Audits agent-facing prose, moves enforceable rules into code/lints/tests, and proves remaining text with a blinded ablation eval. |
-| `/forge` | Antigravity CLI, Codex | High-leverage engineering in four modes: 100x speedup (`speed`), halve the codebase (`prune`), bug fixes to property tests (`props`), invariant proofs or counterexamples (`prove`), or all four in sequence (`all`). |
+| `/forge` | Antigravity CLI, Codex | High-leverage engineering in five modes: 100x speedup (`speed`), 100x memory reduction (`memory`), halve the codebase (`prune`), bug fixes to property tests (`props`), invariant proofs or counterexamples (`prove`), or all five in sequence (`all`). |
 
 Call skills with `/name` in Antigravity CLI, or `$name` in Codex. All skills are manual-only: Antigravity relies on the description ("Use only when ..."), and Codex uses the generated `agents/openai.yaml`.
 
@@ -144,10 +144,10 @@ Audits all unstructured agent-facing text (`AGENTS.md`, skills, cursor rules, ar
 ### `/forge`
 
 ```
-/forge [speed | prune | props | prove | all] [target path or scope]
+/forge [speed | memory | prune | props | prove | all] [target path or scope]
 ```
 
-Runs one of four high-leverage engineering passes with measured baselines and strict verification: `speed` profiles and optimizes toward 100x performance, `prune` cuts dead code and complexity toward half the LOC without breaking behavior, `props` mines git bug-fix history into property-based tests, and `prove` extracts implicit invariants and formally proves them or produces reproducing counterexamples. Passing `all` runs all four in safety-first order (`props` -> `prove` -> `prune` -> `speed`) while keeping every approval gate intact.
+Runs one of five high-leverage engineering passes with measured baselines and strict verification: `speed` profiles and optimizes toward 100x performance, `memory` profiles heap and allocations to shrink memory usage toward 100x reduction via streaming, zero-copy, and compact data layouts, `prune` cuts dead code and complexity toward half the LOC without breaking behavior, `props` mines git bug-fix history into property-based tests, and `prove` extracts implicit invariants and formally proves them or produces reproducing counterexamples. Passing `all` runs all five in safety-first order (`props` -> `prove` -> `prune` -> `memory` -> `speed`) while keeping every approval gate intact.
 
 ## Editing this repo
 

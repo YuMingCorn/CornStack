@@ -1,19 +1,19 @@
 ---
 name: forge
-description: "Runs high-leverage codebase engineering in four modes: speed (100x faster), prune (cut half the code without breaking behavior), props (turn past bug fixes into property tests), prove (find implicit invariants and prove them or find counterexamples), or all (run all four in sequence). Use only when the user types /forge."
+description: "Runs high-leverage codebase engineering in five modes: speed (100x faster), memory (100x less memory), prune (cut half the code without breaking behavior), props (turn past bug fixes into property tests), prove (find implicit invariants and prove them or find counterexamples), or all (run all five in sequence). Use only when the user types /forge."
 ---
 
 # Forge
 
-Run one of four high-leverage engineering passes on a codebase or module, grounded in measurements, tests, or formal checks.
+Run one of five high-leverage engineering passes on a codebase or module, grounded in measurements, tests, or formal checks.
 
-Argument format: `[speed | prune | props | prove | all] [target path or scope]`. If no mode is given, ask which mode to run before touching any file. Talk to the user in the language they use.
+Argument format: `[speed | memory | prune | props | prove | all] [target path or scope]`. If no mode is given, ask which mode to run before touching any file. Talk to the user in the language they use.
 
 ## Shared rules
 
-1. **Measure before changing anything.** Capture the exact baseline (benchmark numbers, line counts, bug-fix commits, or target scope) and verify the existing test suite first.
+1. **Measure before changing anything.** Capture the exact baseline (benchmark numbers, memory profile, line counts, bug-fix commits, or target scope) and verify the existing test suite first.
 2. **Pause before major changes.** Ask for approval before destructive deletions, large architectural rewrites, or installing new external tools or dependencies.
-3. **Never fake a target.** Do not weaken tests, drop edge cases, game benchmarks, or claim a proof from informal reading. If a target such as 100x speedup or 50% deletion hits a hard limit, report the exact measured number and the reason.
+3. **Never fake a target.** Do not weaken tests, drop edge cases, game benchmarks, or claim a proof from informal reading. If a target such as 100x speedup, 100x memory reduction, or 50% deletion hits a hard limit, report the exact measured number and the reason.
 
 ## Mode: `speed` (make this 100x faster)
 
@@ -22,6 +22,14 @@ Argument format: `[speed | prune | props | prove | all] [target path or scope]`.
 3. **Attack order-of-magnitude bottlenecks first.** Prioritize algorithmic complexity, data layout, batching, vectorization, eliminating redundant I/O or serialization, precomputation, and concurrency over micro-tweaks.
 4. **Iterate with evidence.** After each change, rerun correctness checks and the exact same benchmark. Keep only measured wins; revert neutral or slower edits.
 5. **Report.** Present a baseline-versus-final table (latency, throughput, speedup factor, memory delta, test status). If hardware or I/O caps the gain below 100x, state the measured ceiling and what structural change would be needed next.
+
+## Mode: `memory` (use 100x less memory)
+
+1. **Lock correctness and build a real memory benchmark.** Run the existing tests and define a reproducible workload on realistic data sizes (not toy inputs). Record peak RSS, peak heap or live working set, total allocations, GC pause or fragmentation metrics when applicable, and wall-clock latency so memory gains do not hide severe slowdowns.
+2. **Profile memory before editing.** Run a real memory profiler (for example heap snapshots, allocation flamegraphs, `tracemalloc`, `pprof`, `heaptrack`, `DHAT`, `massif`, or a runtime-native profiler) and quote the top retaining objects, allocation sites, and byte shares with exact percentages.
+3. **Attack order-of-magnitude memory bottlenecks first.** Prioritize structural wins over minor tweaks: streaming or chunked/out-of-core processing instead of loading full datasets, zero-copy views/slices or `mmap`, compact data layouts (struct-of-arrays, packed/unboxed typed arrays, bitsets, string interning, delta/dictionary encoding), arena or buffer reuse, bounded caches with backpressure, and fixing retained references or leaks.
+4. **Iterate with evidence.** After each change, rerun correctness checks and the exact same memory and latency benchmark. Keep only measured reductions; revert neutral edits or changes that regress latency beyond an acceptable trade-off without approval.
+5. **Report.** Present a baseline-versus-final table (peak RSS, peak heap, total allocations, reduction factor, latency/throughput delta, test status). If the irreducible working set or protocol caps reduction below 100x, state the measured floor and what architectural change would be needed next.
 
 ## Mode: `prune` (delete half the codebase without breaking anything)
 
@@ -50,30 +58,33 @@ Argument format: `[speed | prune | props | prove | all] [target path or scope]`.
 4. **Reproduce counterexamples on real code.** Turn every model counterexample into an executable test against the real implementation to separate real bugs from modeling gaps.
 5. **Report.** Present an invariant table: statement, code location, status (Proved, Counterexample found, Bounded-checked, or Unresolved), proof script or reproducing test path, and recommended fix or assertion.
 
-## Mode: `all` (run all four passes in order)
+## Mode: `all` (run all five passes in order)
 
-Run the four passes in the order that builds safety before making aggressive changes:
+Run the five passes in the order that builds safety and clean data layout before making aggressive speed changes:
 
 1. **`props`**: mine historical bugs into property tests to strengthen the safety net first.
 2. **`prove`**: extract implicit invariants, run formal/bounded checks, and turn any real counterexamples into reproducing tests before restructuring.
 3. **`prune`**: delete dead code and over-engineered complexity with the strengthened test suite guarding behavior, pausing for approval before deleting.
-4. **`speed`**: benchmark, profile, and optimize the simplified, verified codebase so effort is never wasted on dead or broken code.
+4. **`memory`**: profile and shrink memory footprint via streaming, compact layouts, and zero-copy structures on the simplified, verified codebase.
+5. **`speed`**: benchmark, profile, and optimize latency and throughput on the compact layout without silently undoing the memory gains (surface any space-time trade-off explicitly).
 
-Keep every approval gate and verification check intact between passes. Re-run the full test suite and property tests after `prune` and `speed`.
+Keep every approval gate and verification check intact between passes. Re-run the full test suite and property tests after `prune`, `memory`, and `speed`.
 
 ## Message format
 
 Lead with the key numbers first, then use short sections:
 
 - **`speed`**: speedup factor, benchmark table, profiler hotspots, kept changes, and remaining ceiling.
+- **`memory`**: memory reduction factor, before/after memory and latency table, top profiler retention and allocation hotspots, kept changes, and remaining floor.
 - **`prune`**: before/after LOC and percentage cut, approved slices removed, test results, and irreducible remainder.
 - **`props`**: commits mined, bug classes covered, property test table, and mutation/historical validation results.
 - **`prove`**: invariants found, counts by status (Proved / Counterexample / Bounded / Unresolved), invariant table, and reproducing tests or proof artifacts.
-- **`all`**: combined scorecard covering all four passes in order, followed by the per-pass details.
+- **`all`**: combined scorecard covering all five passes in order, followed by the per-pass details.
 
 ## Do not
 
-- Do not optimize without a reproducible baseline benchmark and profiler data.
+- Do not optimize speed or memory without a reproducible baseline benchmark and profiler data.
+- Do not claim memory wins that silently trade RAM for unbounded temp/disk bloat or severe latency regressions without stating the trade-off.
 - Do not delete code before locking behavior with tests and getting approval on the prune plan.
 - Do not write single-input unit tests and label them property tests.
 - Do not call informal reading a formal proof; separate proved, bounded-checked, and unverified claims.
