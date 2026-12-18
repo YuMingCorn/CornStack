@@ -1,0 +1,68 @@
+---
+name: arch-audit
+description: "Language-agnostic software architecture health audit, hotspot analysis, boundary design, safe refactoring, and CI guardrails (S1-S8). Supports natural-language requests with read-only diagnosis through Phase 3 by default and a zero-dependency cross-language git hotspot scanner. Use only when the user types /arch-audit."
+---
+
+# Architecture Health Audit (Language-Agnostic, S1–S8)
+
+Diagnose structural health, rank real **Hotspots** (`problem severity x change frequency`), design cleaner **Module** boundaries, and verify safe incremental refactoring against a measurable baseline.
+
+## Natural-Language Interface (No Mandatory Flags)
+
+Just describe what you need in plain language (for example: "做一次完整架構健檢", "找出 `src/` 的循環依賴與死碼", "查最近常一起改卻分散在不同資料夾的檔案", or "幫我把架構邊界規則寫進 CI"). The agent maps your request to the matching S1–S8 modules automatically.
+
+- If neither target scope nor goal is stated, ask one brief question to confirm the scope and state that the default run stops after Phase 3 (read-only diagnosis + migration plan) before any code edits.
+- **Default output location**: keep baseline JSON and audit reports in scratch/temp and present a concise summary in chat; write to `docs/arch-audit/` in the target repo only if the user asks to save them.
+
+## Nine Core Principles
+
+1. **Measure before changing; re-measure with the same method afterward.**
+2. **Keep read-only diagnosis strictly separate from code-modifying actions.**
+3. **Rank relatively within the repo; absolute thresholds are only team conventions.**
+4. **Hotspot = problem severity x change frequency; rarely touched ugly code has low priority.**
+5. **Preserve observable behavior during refactoring; build a Safety Net before touching code.**
+6. **Take small, reversible steps—one change kind at a time (move, rename, split, delete separately).**
+7. **Shape structure around real change patterns, not textbook templates.**
+8. **Automate any rule a machine can check instead of relying on human memory.**
+9. **Back every finding with reproducible evidence (`path:line`, command output, or metrics); choose ecosystem tools per language.**
+
+## S1–S8 Module Router
+
+Load only the reference file(s) needed for the requested scope:
+
+| Module | Answers | Reference & Tooling |
+|---|---|---|
+| **S1 Inventory & Reachability** | What exists? What is unreachable dead code or a junk-drawer module? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) (read-only) |
+| **S2 Dependency Structure** | Which direction do dependencies flow? Any cycles, reverse `I` violations, or DSM crossings? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) + optional `/arch-diagram` |
+| **S3 Complexity & Responsibility** | Where is cyclomatic complexity or `LCOM4` high? Which units mix concerns? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
+| **S4 Evolutionary Coupling** | Which files always change together? How wide is change dispersion? | [`scripts/git_hotspots.py`](scripts/git_hotspots.py) + [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
+| **S5 Implicit Coupling** | Which dependencies are hidden (shared mutable state, config reads, magic strings, order assumptions)? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
+| **S6 Boundary Design** | How should modules be sliced, encapsulated, and migrated? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + optional `/arch-diagram` |
+| **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + `/test-slop-audit` + `verify.md` |
+| **S8 Architecture Guardrails** | How do we encode boundaries as CI Architecture Fitness Functions? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) |
+
+## Cross-Language S4 Measurement (`scripts/git_hotspots.py`)
+
+Prefer the bundled stdlib-only Python script (zero third-party packages; works on any Git repo regardless of programming language):
+
+```powershell
+uv run --no-project python -I "<skill_dir>/scripts/git_hotspots.py" "<repo_path>" --json "<scratch>/arch-baseline.json"
+```
+
+- Fallback to `python` if `uv` is unavailable.
+- **No-Python graceful fallback**: if Python 3.10+ is absent, run `git -C "<repo_path>" log --since="180 days ago" -n 500 --numstat --format="COMMIT %H"` directly to summarize top churn files and note that automated co-change clustering was approximated.
+- Defaults: last **180 days** / **500 commits**, exclude bulk commits touching **> 30 files** (reported explicitly in output), report temporal coupling pairs with **>= 3 co-changes** and **>= 30% coupling**.
+- In Phase 6 re-measurement, pass `--compare "<scratch>/arch-baseline.json"` to verify whether change dispersion improved.
+
+## Lightweight Integration with Existing Skills
+
+- **Visualizing S2 dependency graphs or S6 current -> target boundaries**: invoke `/arch-diagram` (falls back to pure-text Mermaid if Python is absent).
+- **Verifying the S7 Safety Net before refactoring**: run `/test-slop-audit` on the test suite to reject mocked-SUT slop, then verify every refactoring batch via `corn-mode/playbooks/verify.md` (at minimum a fresh `checker`).
+- **Removing zero-value pass-through layers (S3/S6)**: optionally pair with `/forge prune`.
+
+## Default Execution Boundary (Phase 0–6)
+
+For full end-to-end orchestration, follow `../corn-mode/playbooks/arch-audit.md`:
+1. **Default stop after Phase 3**: run Phase 0 (baseline), Phase 1 (read-only S1–S5, adaptive parallelism), Phase 2 (Hotspot ranking), and Phase 3 (S6 target structure + phased migration plan), then **pause for explicit user approval**.
+2. **Never edit production code or CI files** until the user approves the migration plan (or explicitly asks to refactor end-to-end).
+3. After Phase 4 (S7) and Phase 5 (S8), re-run Phase 1 against the Phase 0 baseline (Phase 6) and check all 4 stop conditions in [`references/design-refactor-guard.md`](references/design-refactor-guard.md).

@@ -1,7 +1,7 @@
 {
   "name": "corn-stack",
   "version": "0.1.0",
-  "description": "Corn's personal agent stack: role-based subagents, adversarial code verification (/adversarial-qa), human-focused domain lexicon translation (/lexicon), first-principles analysis (/first-principle), prompt sharpening (/sharpen + /reframe), high-leverage optimization (/forge), and session review (/session-review) unified under /corn-stack:mode.",
+  "description": "Corn's focused agent stack: role-based subagents, static test-slop auditing (/test-slop-audit), black-box adversarial QA (/adversarial-qa), language-agnostic architecture health audits (/arch-audit), visual software diagramming (/arch-diagram), human domain lexicon translation (/lexicon), first-principles analysis (/first-principle), and measured optimization (/forge) unified under /corn-stack:corn-mode.",
   "author": {
     "name": "YuMingCorn",
     "url": "https://github.com/YuMingCorn"

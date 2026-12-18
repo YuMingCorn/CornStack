@@ -2,48 +2,46 @@
 
 # corn-stack
 
-`corn-stack` is a skills playbook and subagent configuration for Antigravity CLI (`agy`), Claude Code, and Codex. It packages 7 subagents and 10 skills around one router skill, [`/mode`](./skills/mode/SKILL.md) (invoked as `/corn-stack:mode` when installed as a plugin).
+`corn-stack` is a focused skills playbook and subagent configuration for Antigravity CLI (`agy`), Claude Code, and Codex. It packages 7 subagents and 8 non-overlapping skills around one router skill, [`/corn-mode`](./skills/corn-mode/SKILL.md) (invoked as `/corn-stack:corn-mode` when installed as a plugin).
 
 Edit source files in `agents/` and `skills/`. Run [`build.ps1`](./build.ps1) to generate the Claude Code and Codex copies in `targets/`.
 
 ## Playbooks and routing
 
-Start with [`/corn-stack:mode`](./skills/mode/SKILL.md) (or `/mode` on a standalone install) to match a task to a playbook or skill. When `/corn-stack:mode` delegates work to a subagent, it injects [`worker.md`](./skills/mode/worker.md) so the subagent follows the same verification rules.
+Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mode` on a standalone install) to match a task to a playbook or skill. When `/corn-stack:corn-mode` delegates work to a subagent, it injects [`worker.md`](./skills/corn-mode/worker.md) so the subagent follows the same verification rules.
 
 | Task | Route | Output |
 |---|---|---|
 | Analyze underlying principles or test design assumptions | [`/first-principle`](./skills/first-principle/SKILL.md) | Axioms, rebuilt solution, and trade-offs |
-| Rewrite a prompt or define external acceptance checks | [`/sharpen`](./skills/sharpen/SKILL.md) | Rewritten prompt with primary sources and checks |
-| Clarify an ambiguous request before implementation | [`/reframe`](./skills/reframe/SKILL.md) | Disambiguated problem statement and key terms |
-| Translate domain vocabulary for a human reader | [`playbooks/lexicon.md`](./skills/mode/playbooks/lexicon.md) and [`/lexicon`](./skills/lexicon/SKILL.md) | Nouns, verbs, adjectives, comparisons, and sample sentences |
-| Audit tests and run black-box verification | [`playbooks/verify.md`](./skills/mode/playbooks/verify.md) and [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Evidence log and binary verdict (`APPROVED` or `REJECTED`) |
-| Implement a scoped feature | [`playbooks/build.md`](./skills/mode/playbooks/build.md) | Plan, code, tests, and independent check |
-| Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
+| Audit a test suite for AI mock-slop and tautologies | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Scanner output, Two-Edit Bar classification, and rewrite targets |
+| Run full verification and black-box adversarial QA | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md), [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md), and [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Evidence log and binary verdict (`APPROVED` or `REJECTED`) |
+| Audit software architecture, hotspots, boundaries, and CI guardrails | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) and [`/arch-audit`](./skills/arch-audit/SKILL.md) | Read-only S1–S5 diagnosis, hotspot ranking, S6 migration plan, and optional S7–S8 refactoring |
+| Visualize a codebase as Clean SaaS architecture, flowchart, or sequence diagrams (or inline Mermaid) | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Preflight menu, statically grounded SVG/4K PNG diagrams (light/dark), and independent visual check |
+| Translate domain vocabulary for a human reader | [`playbooks/lexicon.md`](./skills/corn-mode/playbooks/lexicon.md) and [`/lexicon`](./skills/lexicon/SKILL.md) | Nouns, verbs, adjectives, comparisons, and sample sentences |
+| Implement a scoped feature | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | Plan, code, tests, and independent check |
+| Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
 | Optimize speed, cut memory, prune code, add property tests, or prove invariants | [`/forge`](./skills/forge/SKILL.md) | Baseline and final measurements with verified diff |
-| Review recent CLI sessions for recurring habits | [`/session-review`](./skills/session-review/SKILL.md) | Ranked proposals for rules, scripts, or skills |
-| Audit agent documentation and remove redundant prose | [`/context-audit`](./skills/context-audit/SKILL.md) | Rule inventory, code replacements, and ablation results |
-
-If a prompt is ambiguous when you call `/corn-stack:mode` for prompt rewriting, the router runs `/reframe` before `/sharpen`.
 
 ### Usage examples
 
 ```text
-/corn-stack:mode verify src/auth
-/corn-stack:mode lexicon distributed consensus
-/corn-stack:mode analyze the principles behind our cache invalidation race
-/corn-stack:mode rewrite this prompt to require reproducible benchmarks
-/corn-stack:mode bugfix CLI hangs on Windows when stdin is empty
-/corn-stack:mode build dry-run diff output for the exporter
-/corn-stack:mode forge prune src/parser
-/corn-stack:mode review last 30 days
+/corn-stack:corn-mode verify src/auth
+/corn-stack:corn-mode slop-audit tests/
+/corn-stack:corn-mode arch-audit src/
+/corn-stack:corn-mode diagram src/runtime --type seq
+/corn-stack:corn-mode lexicon distributed consensus
+/corn-stack:corn-mode analyze the principles behind our cache invalidation race
+/corn-stack:corn-mode bugfix CLI hangs on Windows when stdin is empty
+/corn-stack:corn-mode build dry-run diff output for the exporter
+/corn-stack:corn-mode forge prune src/parser
 ```
 
 ## Rules
 
-`/corn-stack:mode` and [`worker.md`](./skills/mode/worker.md) enforce six rules:
+`/corn-stack:corn-mode` and [`worker.md`](./skills/corn-mode/worker.md) enforce six rules:
 
 1. Verify every claim with command output, an exit code, or a diff. Treat code inspection alone as `UNVERIFIED`.
-2. Separate implementation from verification. The agent that edits code does not approve it; dispatch a new `checker` or Breaker subagent.
+2. Separate implementation from verification. The agent that edits code or drafts a diagram spec does not approve it; dispatch a fresh `checker` or Breaker subagent.
 3. Require tests to fail when observable behavior breaks and pass when internals change without changing behavior.
 4. Trace a defect to the first invalid state and change only what is needed to fix it.
 5. Run wide searches, multi-file audits, web lookups, and black-box checks in subagents to keep the main context small.
@@ -51,31 +49,29 @@ If a prompt is ambiguous when you call `/corn-stack:mode` for prompt rewriting, 
 
 ## Skills
 
-All 10 skills require manual invocation. Antigravity reads `"Use only when ..."` in the description, Claude Code reads `disable-model-invocation: true`, and Codex reads `agents/openai.yaml`.
+All 8 skills require manual invocation. Antigravity reads `"Use only when ..."` in the description, Claude Code reads `disable-model-invocation: true`, and Codex reads `agents/openai.yaml`.
 
-Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Nine skills run standalone. `/mode` reads sibling files under `../<name>/SKILL.md` and requires the full bundle.
+Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Seven skills run standalone. `/corn-mode` reads sibling files under `../<name>/SKILL.md` and requires the full bundle.
 
 <details>
-<summary>All 10 skills</summary>
+<summary>All 8 skills</summary>
 
 | Skill | Supported tools | Function |
 |---|---|---|
-| [`/mode`](./skills/mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:mode` in plugin installs) for playbooks, `/adversarial-qa`, `/lexicon`, `/first-principle`, `/sharpen`, `/reframe`, `/forge`, and `/session-review`. |
-| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`audit_test_slop.py`](./skills/adversarial-qa/scripts/audit_test_slop.py) on test suites, executes 6 black-box probe classes from [`attack-matrix.md`](./skills/adversarial-qa/references/attack-matrix.md), runs chained probes when round 1 finds zero bugs, and outputs `APPROVED` or `REJECTED`. |
+| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:corn-mode` in plugin installs) orchestrating playbooks, `/test-slop-audit`, `/adversarial-qa`, `/arch-audit`, `/arch-diagram`, `/lexicon`, `/first-principle`, and `/forge`. |
+| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) against a test directory and classifies mocked-SUT, spy, tautology, and error-swallowing violations using [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) (Two-Edit Bar). |
+| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic Zero-Trust three-layer QA framework ([`zero-trust-constitution.md`](./skills/adversarial-qa/guardrails/zero-trust-constitution.md) + 5 stateless atomic skills + [`zero-trust-e2e-gate.md`](./skills/adversarial-qa/playbooks/zero-trust-e2e-gate.md)) covering [`attack-matrix.md`](./skills/adversarial-qa/references/attack-matrix.md), 0-bug Hell-Mode Round 2, and optional Regression Defense Loop, outputting binary `APPROVED` or `REJECTED`. |
+| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1–S8) with natural-language routing, zero-dependency [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) baseline scanner (with native `git log` fallback), read-only stop after Phase 3 by default, and CI fitness function guardrails. |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs preflight environment check (auto-degrading SVG+4K PNG -> SVG-only -> pure-text Mermaid when browser or Python is absent) and interactive picker, grounds diagrams via read-only codebase inspection, renders light/dark Clean SaaS diagrams via [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) with `--strict` linting, and verifies via fresh `checker` against [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md). |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI, Claude Code, Codex | Extracts verified nouns, verbs, and adjectives for a domain, with translations, usage boundaries, confusable pairs, and search terms. Read-only. |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI, Claude Code, Codex | Separates assumptions into axioms, conventions, and unverified beliefs, then derives a solution from axioms alone. |
-| [`/sharpen`](./skills/sharpen/SKILL.md) | Antigravity CLI, Claude Code, Codex | Gathers primary sources, tests technical choices with small experiments, separates user trade-offs, defines external checks, and rewrites the prompt. |
-| [`/reframe`](./skills/reframe/SKILL.md) | Antigravity CLI, Claude Code, Codex | Resolves ambiguous readings, lists 8 to 12 cited key terms, pulls practices from nearby fields, and rewrites the problem statement without writing code. |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes against a captured baseline. |
-| [`/restate`](./skills/restate/SKILL.md) | Antigravity CLI, Claude Code, Codex | Restates the goal, assumptions, and open questions before work starts. Read-only. |
-| [`/session-review`](./skills/session-review/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`session_review.py`](./skills/session-review/session_review.py) with `uv run --no-project python -I` on Antigravity or Claude Code transcripts and lists proposed changes. |
-| [`/context-audit`](./skills/context-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Inventories agent-facing markdown, moves enforceable rules into code or tests, and validates remaining prose with blinded ablation runs. |
 
 </details>
 
 ## Subagents and models
 
-Subagent configs do not pin versioned model slugs. Every subagent inherits the active session model by default. When a task needs a faster or deeper tier, `/corn-stack:mode` selects a versionless alias (`flash` or `pro` in Antigravity, `haiku`, `sonnet`, or `opus` in Claude Code, and the session default in Codex).
+Subagent configs do not pin versioned model slugs. Every subagent inherits the active session model by default. When a task needs a faster or deeper tier, `/corn-stack:corn-mode` selects a versionless alias (`flash` or `pro` in Antigravity, `haiku`, `sonnet`, or `opus` in Claude Code, and the session default in Codex).
 
 <details>
 <summary>All 7 subagents</summary>
@@ -154,7 +150,7 @@ Restart the CLI after installation.
 | [`plugin.json`](./plugin.json) | Antigravity plugin manifest for `corn-stack`. |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace catalog pointing to `./targets/claude`. |
 | `agents/` | 7 subagents in Antigravity CLI format. Source of truth. |
-| `skills/` | 10 skills in Agent Skills format. Source of truth. |
+| `skills/` | 8 skills in Agent Skills format. Source of truth. |
 | `targets/` | Generated Claude Code (`targets/claude/`) and Codex (`targets/codex/`) copies. Do not edit manually. |
 | [`build.ps1`](./build.ps1) | Regenerates `targets/` from `agents/`, `skills/`, and `plugin.json`. |
 | [`deploy.ps1`](./deploy.ps1) | Deploys settings to the home directory (`-DryRun`, `-All`, `-Claude`, `-Codex`, `-Prune`, `-Force`). |

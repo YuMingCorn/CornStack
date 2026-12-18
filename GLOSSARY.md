@@ -1,0 +1,83 @@
+# Corn Stack
+
+Personal agent workflows and visualization practices for understanding, building, and verifying software.
+
+## Language
+
+### Software Diagramming
+
+**Diagram Spec**:
+A declarative text definition of a diagram's elements, relationships, and semantic styles.
+_Avoid_: Source file, raw diagram, draft config
+
+**Diagram Artifact**:
+A rendered visual deliverable produced from a **Diagram Spec** for human reading.
+_Avoid_: Image file, output file, export
+
+**Diagram Suite**:
+A coordinated set of complementary **Diagram Artifacts** covering the same system across distinct structural and behavioral views.
+_Avoid_: Diagram pack, multi-chart bundle
+
+**Static Grounding**:
+Read-only inspection of source files, dependencies, and call paths used to verify every element in a **Diagram Spec** without executing the target software.
+_Avoid_: Static scan, SAST, code guessing
+
+**Independent Visual Check**:
+A post-render review performed by a fresh reviewer against both the rendered **Diagram Artifact** and source truth to catch layout defects or unverified claims.
+_Avoid_: Self-check, quick glance
+
+### Architecture Health
+
+**Module**:
+Any bounded unit of software—such as a file, folder, package, namespace, or service—that exposes a contract and hides internal details.
+_Avoid_: Folder, file dump, layer
+
+**Dependency**:
+A relationship where one **Module** requires another to compile, execute, or be understood, covering both explicit imports and implicit shared state or conventions.
+_Avoid_: Import only, reference
+
+**Entry Point**:
+An external trigger where execution enters the software, including main programs, tests, scheduled jobs, APIs, and external consumers.
+_Avoid_: Main file, entrypoint guess
+
+**Hotspot**:
+A prioritized **Module** ranked by the product of structural problem severity and historical change frequency, rather than static complexity alone.
+_Avoid_: Ugly file, largest file
+
+**Safety Net**:
+Executable, behavior-preserving checks—such as zero-mock tests or comparable golden outputs—verified before refactoring any **Module**.
+_Avoid_: Coverage percentage, manual spot-check
+
+**Architecture Fitness Function**:
+An automated, repeatable check in continuous integration that enforces architectural boundaries, **Dependency** directions, or complexity ceilings.
+_Avoid_: Wiki rule, tribal convention
+
+### Adversarial Verification
+
+**Breaker**:
+An independent, read-only adversarial verifier with zero shared implementation context that attacks a real built artifact through its public boundary and produces verbatim proof.
+_Avoid_: QA tester, self-reviewer, code reviewer
+
+**Builder**:
+An implementation role that fixes verified **Root Cause** defects and adds zero-mock regression tests during a **Regression Defense Loop**, without ever approving its own work.
+_Avoid_: Developer, fixer, self-approver
+
+**Evidence Contract**:
+The mandatory structured proof record—combining probe identifier, exact executed command or action, unmodified raw output, and **Probe Status**—required before any verification claim is accepted.
+_Avoid_: Test log, summary note, verbal confirmation
+
+**Probe Status**:
+The outcome of a single live adversarial probe: `PASS`, `FAIL`, or `UNVERIFIED`, where `UNVERIFIED` is treated identically to `FAIL` at the gate.
+_Avoid_: Check result, soft pass
+
+**Gate Verdict**:
+The binary release decision produced by the Zero-Trust E2E Gate: `APPROVED` (strict pass with zero `FAIL`, zero `UNVERIFIED`, and Hell-Mode passed) or `REJECTED` (strict fail on any defect or unverified claim).
+_Avoid_: Partial pass, conditional approval, warning
+
+**Boundary Hardening**:
+Defensive invariants and verification checks protecting trust, authorization, filesystem isolation, and crash-recovery boundaries against hostile escape or corruption.
+_Avoid_: Security defense, hardening checklist
+
+**Regression Defense Loop**:
+An isolated attack-fix-reverify cycle in which a **Breaker** exposes defects with minimal reproduction proof, a **Builder** fixes the root cause with a zero-mock regression test, and a fresh **Breaker** re-verifies until approved.
+_Avoid_: Fix loop, test-and-fix cycle

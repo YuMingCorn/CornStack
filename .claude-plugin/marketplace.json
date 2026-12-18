@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "corn-stack",
-      "description": "Skills playbook and role-based subagents for code verification (/adversarial-qa), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), prompt sharpening (/sharpen + /reframe), optimization (/forge), and session review (/session-review).",
+      "description": "Skills playbook and role-based subagents for test-slop auditing (/test-slop-audit), black-box adversarial QA (/adversarial-qa), architecture health audits (/arch-audit), software diagramming (/arch-diagram), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), and measured optimization (/forge), unified under /corn-stack:corn-mode.",
       "author": {
         "name": "YuMingCorn",
         "url": "https://github.com/YuMingCorn"
