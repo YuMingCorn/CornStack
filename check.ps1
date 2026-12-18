@@ -3,7 +3,7 @@
 #   1. Each agent in agents\: lowercase name equals file name, description is set,
 #      subagent is true, mainAgent is false, and tools use valid Antigravity tool names.
 #   2. Each skill in skills\: name equals folder name, description is set (<= 1024 chars),
-#      and asks for manual invocation.
+#      disable-model-invocation is true, and description asks for manual invocation.
 #   3. Both READMEs list every agent as `name` and every skill as `/name`, and
 #      the agent and skill counts in them are right.
 #   4. Running build.ps1 produces no diff in targets\ (so targets\ is up to date).
@@ -92,6 +92,7 @@ foreach ($d in (Get-ChildItem (Join-Path $repo 'skills') -Directory | Where-Obje
     if (-not $fm['description']) { $problems.Add("skills/$($d.Name)/SKILL.md: no description") }
     elseif ($fm['description'].Length -gt 1024) { $problems.Add("skills/$($d.Name)/SKILL.md: description exceeds 1024 chars") }
     elseif ($fm['description'] -notmatch 'Use only when') { $problems.Add("skills/$($d.Name)/SKILL.md: description should say 'Use only when ...'") }
+    if ($fm['disable-model-invocation'] -ne 'true') { $problems.Add("skills/$($d.Name)/SKILL.md: disable-model-invocation must be true") }
     $skills += $d.Name
 }
 

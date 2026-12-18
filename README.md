@@ -17,7 +17,7 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mod
 | Run full verification and black-box adversarial QA | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md), [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md), and [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Evidence log and binary verdict (`APPROVED` or `REJECTED`) |
 | Audit software architecture, hotspots, boundaries, and CI guardrails | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) and [`/arch-audit`](./skills/arch-audit/SKILL.md) | Read-only S1–S5 diagnosis, hotspot ranking, S6 migration plan, and optional S7–S8 refactoring |
 | Visualize a codebase as Clean SaaS architecture, flowchart, or sequence diagrams (or inline Mermaid) | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Preflight menu, statically grounded SVG/4K PNG diagrams (light/dark), and independent visual check |
-| Translate domain vocabulary for a human reader | [`playbooks/lexicon.md`](./skills/corn-mode/playbooks/lexicon.md) and [`/lexicon`](./skills/lexicon/SKILL.md) | Nouns, verbs, adjectives, comparisons, and sample sentences |
+| Translate domain vocabulary for a human reader | [`/lexicon`](./skills/lexicon/SKILL.md) | Nouns, verbs, adjectives, comparisons, and sample sentences |
 | Implement a scoped feature | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | Plan, code, tests, and independent check |
 | Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
 | Optimize speed, cut memory, prune code, add property tests, or prove invariants | [`/forge`](./skills/forge/SKILL.md) | Baseline and final measurements with verified diff |
@@ -49,7 +49,7 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mod
 
 ## Skills
 
-All 8 skills require manual invocation. Antigravity reads `"Use only when ..."` in the description, Claude Code reads `disable-model-invocation: true`, and Codex reads `agents/openai.yaml`.
+All 8 skills require manual invocation. Every source `SKILL.md` sets `disable-model-invocation: true` and `"Use only when ..."` in its description; Codex targets also include `agents/openai.yaml`.
 
 Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Seven skills run standalone. `/corn-mode` reads sibling files under `../<name>/SKILL.md` and requires the full bundle.
 

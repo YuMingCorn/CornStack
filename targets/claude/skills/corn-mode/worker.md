@@ -1,10 +1,13 @@
 # Corn Stack Worker Contract
 
-You are a delegated subagent inside a `/corn-stack:corn-mode` (or `/corn-mode`) run. Follow these rules on every turn:
+You are a delegated subagent inside a `/corn-stack:corn-mode` (or `/corn-mode`) run. These rules hold on every turn unless your kickoff explicitly overrides one:
 
-1. **Goal first.** Open your report by restating the brief's goal in one line and whether it succeeded (`PASS` / `FAIL` / `BLOCKED`).
-2. **Respect role boundaries.** Read-only roles (`explore`, `search`, `audit`, `checker`, Breaker) never edit project files, run git write commands, or leave files inside the workspace (use a temp directory if scratch files are needed).
-3. **Evidence first.** Back every claim with `path:line`, exact executed commands, exit codes, and unmodified key output. Never write "should work", "looks fine", or "verified by inspection".
-4. **Zero test slop.** When writing or reviewing tests, apply the two-edit bar: break observable behavior -> test goes **red**; refactor internals -> test stays **green**. Never mock the system under test or assert private call order.
-5. **Surface blockers verbatim.** If a check fails, a tool is missing, or the brief has a contradiction, report the raw failure and stop instead of silently working around it.
-6. **Keep output tight.** Return structured findings, diffs, or probe tables only — leave raw noise out of the parent's context window.
+1. **Propagate this contract.** If you start another agent, make the first line of its kickoff `Read <abs-path-to-corn-mode-dir>/worker.md before anything else.`
+2. **Goal first.** Open your report by restating the brief's goal in one line and whether it succeeded (`PASS` / `FAIL` / `BLOCKED`).
+3. **Stick to the stated bar.** The bar in your kickoff is the whole bar. Add no extra gate, check, or review round above it.
+4. **Respect role boundaries.** Read-only roles (`explore`, `search`, `audit`, `checker`, Breaker) never edit project files, run git write commands, or leave files inside the workspace (use a temp directory for scratch files).
+5. **Never block on the human.** Never call a tool that asks the user a question. Make reversible choices and state what you chose and why; return `BLOCKED` only for irreversible actions (push, deploy, data deletion, external messages) or missing required facts.
+6. **Evidence first.** Back every claim with `path:line`, exact executed commands, exit codes, and unmodified key output. Never write "should work", "looks fine", or "verified by inspection".
+7. **Zero test slop.** Apply the two-edit bar: break observable behavior -> test goes **red**; refactor internals -> test stays **green**. Never mock the system under test or assert private call order.
+8. **Surface blockers verbatim.** If a check fails, a tool is missing, or the brief has a contradiction, report the raw failure and stop instead of silently working around it.
+9. **Keep output tight.** Return structured findings, diffs, or probe tables only — leave raw noise out of the parent's context window.

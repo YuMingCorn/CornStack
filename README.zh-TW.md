@@ -17,7 +17,7 @@
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
 | 語言無關架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1–S5 診斷、熱點排序、S6 遷移計畫與可選 S7–S8 安全重構 |
 | 透過視覺化架構圖、流程圖、時序圖（或輕量 Mermaid）理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 行前環境檢測與選圖、唯讀靜態盤點、亮／暗色無損 SVG／4K PNG 與獨立視覺複核 |
-| 翻譯某個領域的專業詞彙給人類 | [`playbooks/lexicon.md`](./skills/corn-mode/playbooks/lexicon.md) 與 [`/lexicon`](./skills/lexicon/SKILL.md) | 名詞、動詞、形容詞表、易混詞辨析與例句 |
+| 翻譯某個領域的專業詞彙給人類 | [`/lexicon`](./skills/lexicon/SKILL.md) | 名詞、動詞、形容詞表、易混詞辨析與例句 |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
 | 效能優化、降低記憶體、精簡程式碼、性質測試或形式證明 | [`/forge`](./skills/forge/SKILL.md) | 基線與修改後的實測數據與驗證 diff |
@@ -49,7 +49,7 @@
 
 ## Skills
 
-全部 8 個 skill 均為手動觸發。Antigravity 依描述中的 `"Use only when ..."` 限制，Claude Code 依 `disable-model-invocation: true` 限制，Codex 依 `agents/openai.yaml` 限制。
+全部 8 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 與描述中的 `"Use only when ..."`，Codex 版本另附 `agents/openai.yaml`。
 
 呼叫方式：以 Antigravity 或 Claude Code Plugin 安裝時輸入 `/corn-stack:<名稱>`，獨立部署時輸入 `/名稱`，在 Codex 輸入 `$名稱`。其中 7 個 skill 可單獨使用；`/corn-mode` 會讀取 `../<name>/SKILL.md`，需要整包安裝。
 

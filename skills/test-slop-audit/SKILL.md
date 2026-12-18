@@ -1,6 +1,7 @@
 ---
 name: test-slop-audit
 description: "Statically audit a test suite for AI mock-slop, implementation spies, tautological assertions, and swallowed errors using audit_test_slop.py and the Two-Edit Bar. Use only when the user types /test-slop-audit."
+disable-model-invocation: true
 ---
 
 # Test Slop Audit (Kill Fake Green Suites)

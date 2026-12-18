@@ -1,6 +1,7 @@
 ---
 name: forge
 description: "Runs high-leverage codebase engineering in five modes: speed (100x faster), memory (100x less memory), prune (cut half the code without breaking behavior), props (turn past bug fixes into property tests), prove (find implicit invariants and prove them or find counterexamples), or all (run all five in sequence). Use only when the user types /forge."
+disable-model-invocation: true
 ---
 
 # Forge
@@ -12,8 +13,8 @@ Argument format: `[speed | memory | prune | props | prove | all] [target path or
 ## Shared rules
 
 1. **Measure before changing anything.** Capture the exact baseline (benchmark numbers, memory profile, line counts, bug-fix commits, or target scope) and verify the existing test suite first.
-2. **Pause before major changes.** Ask for approval before destructive deletions, large architectural rewrites, or installing new external tools or dependencies.
-3. **Never fake a target.** Do not weaken tests, drop edge cases, game benchmarks, or claim a proof from informal reading. If a target such as 100x speedup, 100x memory reduction, or 50% deletion hits a hard limit, report the exact measured number and the reason.
+2. **Autonomy boundary.** Proceed directly on reversible local edits in a git working tree once tests lock behavior; pause for explicit approval before public API removals, irreversible deletions outside git, or installing new external tools or dependencies.
+3. **Explain the number (never fake a target).** Do not weaken tests, drop edge cases, game benchmarks, or claim a proof from informal reading. For every reported speedup or memory reduction, name the active bottleneck/limiter, run repeated trials with variance/spread, verify zero error-rate regression under load, and rule out measurement artifacts (dead-code elimination, warm-cache skew, or skipped work). If a target hits a hard limit, report the exact measured number and the reason.
 
 ## Mode: `speed` (make this 100x faster)
 
@@ -35,7 +36,7 @@ Argument format: `[speed | memory | prune | props | prove | all] [target path or
 
 1. **Measure and lock behavior.** Count exact files and non-blank, non-comment LOC in scope. Run the test suite and check coverage of critical paths. Add characterization tests for uncovered public behavior before deleting anything.
 2. **Map removable complexity.** Find dead code, unused exports or flags, speculative abstractions, duplicate helpers, pass-through wrappers, and over-engineered indirection.
-3. **Pause for approval.** Present the prune plan by area with estimated LOC reduction and any API or behavior risks. Wait for approval before deleting.
+3. **Check public-API boundary.** If pruning requires breaking public APIs or removing user-facing features, pause for approval with the prune plan and estimated LOC cut; for internal dead code and pass-through wrappers in a git working tree with tests locking behavior, proceed directly in verifiable slices.
 4. **Delete in verifiable slices.** Remove or collapse one cohesive slice at a time. Run tests, typechecks, and linters after every slice. Keep public contracts intact.
 5. **Report.** Show before/after file count, LOC, exact reduction percentage, what was removed or collapsed, and verification results. If 50% cannot be cut without dropping features, report the safe ceiling and what remains irreducible.
 
@@ -64,7 +65,7 @@ Run the five passes in the order that builds safety and clean data layout before
 
 1. **`props`**: mine historical bugs into property tests to strengthen the safety net first.
 2. **`prove`**: extract implicit invariants, run formal/bounded checks, and turn any real counterexamples into reproducing tests before restructuring.
-3. **`prune`**: delete dead code and over-engineered complexity with the strengthened test suite guarding behavior, pausing for approval before deleting.
+3. **`prune`**: delete dead code and over-engineered complexity with the strengthened test suite guarding behavior (pausing only if public APIs or user-facing features would change).
 4. **`memory`**: profile and shrink memory footprint via streaming, compact layouts, and zero-copy structures on the simplified, verified codebase.
 5. **`speed`**: benchmark, profile, and optimize latency and throughput on the compact layout without silently undoing the memory gains (surface any space-time trade-off explicitly).
 
@@ -83,9 +84,9 @@ Lead with the key numbers first, then use short sections:
 
 ## Do not
 
-- Do not optimize speed or memory without a reproducible baseline benchmark and profiler data.
+- Do not optimize speed or memory without a reproducible baseline benchmark, repeated runs with spread, limiter identification, and profiler data.
 - Do not claim memory wins that silently trade RAM for unbounded temp/disk bloat or severe latency regressions without stating the trade-off.
-- Do not delete code before locking behavior with tests and getting approval on the prune plan.
+- Do not delete code before locking behavior with tests (or remove public APIs without approval).
 - Do not write single-input unit tests and label them property tests.
 - Do not call informal reading a formal proof; separate proved, bounded-checked, and unverified claims.
 - Do not weaken tests, skip edge cases, or hide unmet targets.

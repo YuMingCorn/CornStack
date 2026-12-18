@@ -39,16 +39,15 @@ Before scanning code or drafting a **Diagram Spec**, check prerequisites automat
    - Report detected output mode (`SVG + 4K PNG`, `SVG only`, or `Mermaid`),
    - State that the next step is **read-only Static Grounding** (inspecting files only — the target application will **not** be executed),
    - Confirm planned scan scope, output path (`--out`), and whether JSON **Diagram Spec** files will be kept in scratch or saved (`--save-spec`).
-3. **Conditional Diagram Picker**:
-   - If neither target nor diagram type is specified, pause and present this menu:
+3. **Diagram Type Selection (Do Not Block When Target Is Known)**:
+   - If a target path or topic is given without `--type` (e.g., `/arch-diagram src/auth`), **pick the best-fitting diagram type automatically and proceed** (state the chosen type in your brief prep note so the user can redirect afterward if desired).
+   - Only pause with the interactive picker when **neither** target nor diagram type is specified (in headless/autonomous runs, default to `arch` on the workspace root instead of pausing):
      1. **System Overview Architecture** (`C4 L1 Context / L2 Container`)
      2. **Single Module Internals** (`C4 L3 Component`)
      3. **Core Control / Business Flowchart** (`Flowchart`)
      4. **Cross-Module Runtime Sequence** (`Sequence`)
      5. **Full Diagram Suite** (1 Architecture + 1 Flowchart + 1 Sequence — best for unfamiliar repos)
      6. **Lightweight Inline Mermaid** (text-only for README / PR diffs)
-   - If only a target path is given (e.g., `/arch-diagram src/auth`), brief prep status and recommend 1–2 best-fitting diagram types for confirmation.
-   - If both target and diagram type are already clear, skip the picker, brief prep status, and proceed directly.
 
 *Done when*: prerequisites are detected, preparation steps are stated to the user, and target scope + diagram type are settled.
 

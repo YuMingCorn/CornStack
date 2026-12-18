@@ -13,7 +13,7 @@ Diagnose structural health, rank real **Hotspots** (`problem severity x change f
 
 Just describe what you need in plain language (for example: "做一次完整架構健檢", "找出 `src/` 的循環依賴與死碼", "查最近常一起改卻分散在不同資料夾的檔案", or "幫我把架構邊界規則寫進 CI"). The agent maps your request to the matching S1–S8 modules automatically.
 
-- If neither target scope nor goal is stated, ask one brief question to confirm the scope and state that the default run stops after Phase 3 (read-only diagnosis + migration plan) before any code edits.
+- If neither target scope nor goal is stated, default to auditing the current workspace root (read-only through Phase 3), state that scope explicitly, and proceed instead of blocking on a question.
 - **Default output location**: keep baseline JSON and audit reports in scratch/temp and present a concise summary in chat; write to `docs/arch-audit/` in the target repo only if the user asks to save them.
 
 ## Nine Core Principles
@@ -40,7 +40,7 @@ Load only the reference file(s) needed for the requested scope:
 | **S4 Evolutionary Coupling** | Which files always change together? How wide is change dispersion? | [`scripts/git_hotspots.py`](scripts/git_hotspots.py) + [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S5 Implicit Coupling** | Which dependencies are hidden (shared mutable state, config reads, magic strings, order assumptions)? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S6 Boundary Design** | How should modules be sliced, encapsulated, and migrated? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + optional `/arch-diagram` |
-| **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + `/test-slop-audit` + `verify.md` |
+| **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + `/test-slop-audit` + fresh `checker` |
 | **S8 Architecture Guardrails** | How do we encode boundaries as CI Architecture Fitness Functions? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) |
 
 ## Cross-Language S4 Measurement (`scripts/git_hotspots.py`)
@@ -59,12 +59,12 @@ uv run --no-project python -I "<skill_dir>/scripts/git_hotspots.py" "<repo_path>
 ## Lightweight Integration with Existing Skills
 
 - **Visualizing S2 dependency graphs or S6 current -> target boundaries**: invoke `/arch-diagram` (falls back to pure-text Mermaid if Python is absent).
-- **Verifying the S7 Safety Net before refactoring**: run `/test-slop-audit` on the test suite to reject mocked-SUT slop, then verify every refactoring batch via `corn-mode/playbooks/verify.md` (at minimum a fresh `checker`).
+- **Verifying the S7 Safety Net before refactoring**: run `/test-slop-audit` on the test suite to reject mocked-SUT slop, then verify every refactoring batch with a fresh `checker` (or `../corn-mode/playbooks/verify.md` when `corn-mode` is installed).
 - **Removing zero-value pass-through layers (S3/S6)**: optionally pair with `/forge prune`.
 
 ## Default Execution Boundary (Phase 0–6)
 
-For full end-to-end orchestration, follow `../corn-mode/playbooks/arch-audit.md`:
-1. **Default stop after Phase 3**: run Phase 0 (baseline), Phase 1 (read-only S1–S5, adaptive parallelism), Phase 2 (Hotspot ranking), and Phase 3 (S6 target structure + phased migration plan), then **pause for explicit user approval**.
+When `corn-mode` is installed, use `../corn-mode/playbooks/arch-audit.md` for subagent lane orchestration; standalone runs follow the same boundary directly:
+1. **Default stop after Phase 3**: run Phase 0 (baseline), Phase 1 (read-only S1–S5), Phase 2 (Hotspot ranking), and Phase 3 (S6 target structure + phased migration plan), then **pause for explicit user approval**.
 2. **Never edit production code or CI files** until the user approves the migration plan (or explicitly asks to refactor end-to-end).
 3. After Phase 4 (S7) and Phase 5 (S8), re-run Phase 1 against the Phase 0 baseline (Phase 6) and check all 4 stop conditions in [`references/design-refactor-guard.md`](references/design-refactor-guard.md).
