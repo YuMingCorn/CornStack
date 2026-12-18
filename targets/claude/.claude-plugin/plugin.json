@@ -6,10 +6,10 @@
     "name": "YuMingCorn",
     "url": "https://github.com/YuMingCorn"
   },
-  "homepage": "https://github.com/YuMingCorn/agent_setting",
+  "homepage": "https://github.com/YuMingCorn/CornStack",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YuMingCorn/agent_setting"
+    "url": "https://github.com/YuMingCorn/CornStack"
   },
   "license": "MIT",
   "keywords": [

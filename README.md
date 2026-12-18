@@ -107,7 +107,7 @@ Use one installation method per machine. Installing both the Antigravity plugin 
 Install the [`plugin.json`](./plugin.json) bundle to register skills under `/corn-stack:<name>`:
 
 ```powershell
-agy plugin install https://github.com/YuMingCorn/agent_setting
+agy plugin install https://github.com/YuMingCorn/CornStack
 ```
 
 ### Claude Code plugin
@@ -115,7 +115,7 @@ agy plugin install https://github.com/YuMingCorn/agent_setting
 Register [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) to install the generated `targets/claude` bundle under `/corn-stack:<name>`:
 
 ```text
-/plugin marketplace add YuMingCorn/agent_setting
+/plugin marketplace add YuMingCorn/CornStack
 /plugin install corn-stack@corn-stack-marketplace
 ```
 
@@ -124,8 +124,8 @@ Register [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) 
 On Windows, clone the repository and run [`deploy.ps1`](./deploy.ps1):
 
 ```powershell
-git clone https://github.com/YuMingCorn/agent_setting.git
-cd agent_setting
+git clone https://github.com/YuMingCorn/CornStack.git
+cd CornStack
 
 # Antigravity CLI only (default)
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1

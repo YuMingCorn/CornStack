@@ -107,7 +107,7 @@
 安裝 [`plugin.json`](./plugin.json) 封裝包，所有 skill 會註冊於 `/corn-stack:<名稱>` 下：
 
 ```powershell
-agy plugin install https://github.com/YuMingCorn/agent_setting
+agy plugin install https://github.com/YuMingCorn/CornStack
 ```
 
 ### Claude Code Plugin
@@ -115,7 +115,7 @@ agy plugin install https://github.com/YuMingCorn/agent_setting
 註冊 [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) 安裝 `targets/claude` 封裝包，所有 skill 會註冊於 `/corn-stack:<名稱>` 下：
 
 ```text
-/plugin marketplace add YuMingCorn/agent_setting
+/plugin marketplace add YuMingCorn/CornStack
 /plugin install corn-stack@corn-stack-marketplace
 ```
 
@@ -124,8 +124,8 @@ agy plugin install https://github.com/YuMingCorn/agent_setting
 在 Windows 上複製 repo 並執行 [`deploy.ps1`](./deploy.ps1)：
 
 ```powershell
-git clone https://github.com/YuMingCorn/agent_setting.git
-cd agent_setting
+git clone https://github.com/YuMingCorn/CornStack.git
+cd CornStack
 
 # 僅安裝到 Antigravity CLI（預設）
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1
