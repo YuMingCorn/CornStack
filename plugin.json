@@ -1,0 +1,27 @@
+{
+  "name": "corn-stack",
+  "version": "0.1.0",
+  "description": "Corn's personal agent stack: role-based subagents, adversarial code verification (/adversarial-qa), human-focused domain lexicon translation (/lexicon), first-principles analysis (/first-principle), prompt sharpening (/sharpen + /reframe), high-leverage optimization (/forge), and session review (/session-review) unified under /corn-stack:mode.",
+  "author": {
+    "name": "YuMingCorn",
+    "url": "https://github.com/YuMingCorn"
+  },
+  "homepage": "https://github.com/YuMingCorn/agent_setting",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YuMingCorn/agent_setting"
+  },
+  "license": "MIT",
+  "keywords": [
+    "corn-stack",
+    "agent-skills",
+    "playbook",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "adversarial-qa",
+    "lexicon",
+    "first-principle",
+    "subagents"
+  ]
+}

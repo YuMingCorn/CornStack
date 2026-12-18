@@ -2,8 +2,9 @@
 # - Default (no target switch): Antigravity only:
 #     agents               -> ~/.gemini/config/agents
 #     skills               -> ~/.agents/skills
-# - -Codex:  also deploy Codex copies from .\targets\codex\.
-# - -All:    deploy Antigravity and Codex.
+# - -Claude: deploy Claude Code copies from .\targets\claude\.
+# - -Codex:  deploy Codex copies from .\targets\codex\.
+# - -All:    deploy Antigravity, Claude Code, and Codex.
 # - Before copying, it compares the home copies with the repo:
 #     * A file that differs and is newer at home stops the deploy, so that a
 #       direct edit in the home folder is not overwritten. Run backup.ps1
@@ -13,20 +14,21 @@
 #       only with -Prune. Files the repo never had are never touched.
 # - Before copying, saves the current copies to %TEMP%\agent-deploy-backup\<timestamp>.
 # Usage:
-#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Codex] -DryRun
-#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Codex]
-#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Codex] -Prune
+#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Claude|-Codex] -DryRun
+#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Claude|-Codex]
+#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 [-All|-Claude|-Codex] -Prune
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
 [CmdletBinding()]
-param([switch]$Codex, [switch]$All, [switch]$DryRun, [switch]$Prune, [switch]$Force)
+param([switch]$Claude, [switch]$Codex, [switch]$All, [switch]$DryRun, [switch]$Prune, [switch]$Force)
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
 $home_ = $env:USERPROFILE
 $exclude = @('synced', '__pycache__')
 
-$doAgy   = $All -or (-not $Codex)
-$doCodex = $All -or $Codex
+$doAgy    = $All -or (-not $Claude -and -not $Codex)
+$doClaude = $All -or $Claude
+$doCodex  = $All -or $Codex
 
 # Each entry: @{ label; src; dst; hist = @(git source prefixes for -Prune) }
 $targets = @()
@@ -59,6 +61,20 @@ if ($doCodex) {
         src   = 'skills'
         dst   = '.agents\skills'
         hist  = @('skills', 'targets/codex/skills', 'portable/skills')
+    }
+}
+if ($doClaude) {
+    $targets += @{
+        label = 'claude-agents'
+        src   = 'targets\claude\agents'
+        dst   = '.claude\agents'
+        hist  = @('targets/claude/agents', 'agents', 'claude-only/agents')
+    }
+    $targets += @{
+        label = 'claude-skills'
+        src   = 'targets\claude\skills'
+        dst   = '.claude\skills'
+        hist  = @('targets/claude/skills', 'skills', 'claude-only/skills')
     }
 }
 

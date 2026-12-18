@@ -8,6 +8,8 @@
 #      the agent and skill counts in them are right.
 #   4. Running build.ps1 produces no diff in targets\ (so targets\ is up to date).
 #   5. The .ps1 files contain ASCII characters only.
+#   6. plugin.json and .claude-plugin\marketplace.json parse as valid JSON.
+#   7. Relative markdown links and skill path pointers under skills\ and READMEs exist.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -137,6 +139,79 @@ foreach ($f in (Get-ChildItem $repo -Filter '*.ps1')) {
     $bytes = [IO.File]::ReadAllBytes($f.FullName)
     $bad = @($bytes | Where-Object { $_ -gt 127 }).Count
     if ($bad -gt 0) { $problems.Add("$($f.Name): $bad non-ASCII bytes") }
+}
+
+# 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json)
+$pluginFile = Join-Path $repo 'plugin.json'
+if (-not (Test-Path $pluginFile)) {
+    $problems.Add('plugin.json: missing')
+} else {
+    try {
+        $pj = (Read-Text $pluginFile) | ConvertFrom-Json
+        if (-not $pj.name -or ($pj.name -cnotmatch '^[a-z0-9_-]+$')) {
+            $problems.Add('plugin.json: name must be lowercase letters, digits, - or _')
+        }
+    } catch {
+        $problems.Add("plugin.json: invalid JSON ($($_.Exception.Message))")
+    }
+}
+$marketFile = Join-Path $repo '.claude-plugin\marketplace.json'
+if (-not (Test-Path $marketFile)) {
+    $problems.Add('.claude-plugin/marketplace.json: missing')
+} else {
+    try {
+        $mj = (Read-Text $marketFile) | ConvertFrom-Json
+        if (-not $mj.name -or -not $mj.plugins -or $mj.plugins.Count -eq 0) {
+            $problems.Add('.claude-plugin/marketplace.json: needs name and at least one plugin entry')
+        } else {
+            foreach ($pe in $mj.plugins) {
+                if ($pe.source -is [string] -and $pe.source.StartsWith('./')) {
+                    $srcPath = Join-Path $repo ($pe.source.Substring(2).Replace('/', '\'))
+                    if (-not (Test-Path -LiteralPath $srcPath)) {
+                        $problems.Add(".claude-plugin/marketplace.json: plugin source '$($pe.source)' does not exist")
+                    }
+                }
+            }
+        }
+    } catch {
+        $problems.Add(".claude-plugin/marketplace.json: invalid JSON ($($_.Exception.Message))")
+    }
+}
+
+# 7. Internal relative links and skill path pointers
+$mdChecks = @(Get-ChildItem (Join-Path $repo 'skills') -Recurse -File -Filter '*.md' | Where-Object { $_.FullName -notmatch '\\synced\\' })
+foreach ($rm in @('README.md', 'README.zh-TW.md')) {
+    $p = Join-Path $repo $rm
+    if (Test-Path $p) { $mdChecks += Get-Item $p }
+}
+foreach ($mf in $mdChecks) {
+    $txt = Read-Text $mf.FullName
+    $relFile = $mf.FullName.Substring($repo.Length + 1).Replace('\', '/')
+    foreach ($m in [regex]::Matches($txt, '\[[^\]]+\]\(([^)]+)\)')) {
+        $href = $m.Groups[1].Value.Trim()
+        if ($href -match '^(https?://|#|mailto:)' -or $href.Contains('<')) { continue }
+        $clean = ($href -split '#')[0]
+        if (-not $clean) { continue }
+        $target = Join-Path $mf.DirectoryName ($clean.Replace('/', '\'))
+        if (-not (Test-Path -LiteralPath $target)) {
+            $problems.Add("${relFile}: broken relative link '$href'")
+        }
+    }
+    if ($relFile.StartsWith('skills/')) {
+        $skillName = $relFile.Split('/')[1]
+        $skillRoot = Join-Path (Join-Path $repo 'skills') $skillName
+        foreach ($m in [regex]::Matches($txt, '`((?:\.\./|playbooks/|references/|scripts/)[^`]+\.(?:md|py|ps1|json|yaml|yml|txt|sh))`')) {
+            $ptr = $m.Groups[1].Value.Trim()
+            if ($ptr.Contains('<') -or $ptr.Contains('*')) { continue }
+            $winPtr = $ptr.Replace('/', '\')
+            $targetLocal = Join-Path $mf.DirectoryName $winPtr
+            $targetSkill = Join-Path $skillRoot $winPtr
+            $ok = (Test-Path -LiteralPath $targetLocal) -or ((-not $ptr.StartsWith('..')) -and (Test-Path -LiteralPath $targetSkill))
+            if (-not $ok) {
+                $problems.Add("${relFile}: broken path pointer '$ptr'")
+            }
+        }
+    }
 }
 
 Write-Host "Checked $($agents.Count) shared agents, $($skills.Count) shared skills."
