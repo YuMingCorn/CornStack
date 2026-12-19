@@ -7,7 +7,7 @@ description: "Statically audit a test suite for AI mock-slop, implementation spi
 
 Audit an existing test suite before trusting its green checkmarks. Expose mocked-SUT tests, private-helper spies, tautologies, and swallowed errors using deterministic static scanning plus the **Two-Edit Bar**.
 
-Read-only by default: report violations and concrete rewrite targets; edit or delete tests only when the user asks to fix them.
+Read-only by default: report violations and concrete rewrite targets; edit or delete tests only when the user asks to fix them. If the user passes no path, auto-detect the repository's test directories (e.g., `tests/`, `test/`, `__tests__/`) instead of requiring CLI arguments.
 
 ---
 

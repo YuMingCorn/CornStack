@@ -1,7 +1,7 @@
 ---
 name: adversarial-qa
 description: "Run language-agnostic Zero-Trust three-layer adversarial QA (Guardrails + Atomic Skills + E2E Gate Playbook) against a real built artifact with 0-bug Hell-Mode Round 2 and optional Regression Defense Loop, returning a binary APPROVED or REJECTED verdict. Use only when the user types /adversarial-qa."
-argument-hint: "[target path, CLI, API, or build/run command]"
+argument-hint: "[optional target or leave blank to auto-detect]"
 disable-model-invocation: true
 ---
 
@@ -23,4 +23,4 @@ Language-agnostic black-box verification framework. Load each layer by role; do 
 
 ## Entry
 
-Load [references/constitution.md](references/constitution.md) first, then run [references/e2e-gate.md](references/e2e-gate.md) against the real built artifact.
+If the user passes no target or build command, inspect the workspace to detect the built artifact and entrypoint first (ask one concise question only if multiple runnable targets exist). Load [references/constitution.md](references/constitution.md) first, then run [references/e2e-gate.md](references/e2e-gate.md) against the real built artifact.

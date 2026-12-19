@@ -1,6 +1,6 @@
 **English** | [繁體中文](README.zh-TW.md)
 
-# corn-stack
+# corn-stack `v0.2.0`
 
 `corn-stack` is a focused skills playbook and subagent configuration for Antigravity CLI (`agy`), Claude Code, and Codex. It packages 7 subagents and 15 skills in a 4-layer architecture (**Mode** -> **Playbooks** -> **Skills** -> **Principles**; see [GLOSSARY.md](GLOSSARY.md) and `docs/adr/`), centered on [`/corn-mode`](./skills/corn-mode/SKILL.md) (invoked as `/corn-stack:corn-mode` when installed as a plugin).
 
@@ -8,7 +8,7 @@ Edit source files in `agents/` and `skills/`. Run [`build.ps1`](./build.ps1) to 
 
 ## Playbooks and routing
 
-Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mode` on a standalone install) to match a task to a playbook or skill. When `/corn-stack:corn-mode` delegates work to a subagent, it injects [`worker.md`](./skills/corn-mode/worker.md) so the subagent follows the same verification rules.
+Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mode` on a standalone install) and describe what you want in plain language — **no subcommands or flags to memorize**. All arguments are optional; calling a skill with no arguments triggers auto-detection or a short interactive prompt. When `/corn-stack:corn-mode` delegates work to a subagent, it injects [`worker.md`](./skills/corn-mode/worker.md) so the subagent follows the same verification rules.
 
 | Task | Route | Output |
 |---|---|---|
@@ -25,17 +25,19 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (or `/corn-mod
 
 ### Usage examples
 
+Just talk in plain language (or run with zero arguments for interactive setup/detection):
+
 ```text
-/corn-stack:corn-mode setup medium
-/corn-stack:corn-mode verify src/auth
-/corn-stack:corn-mode slop-audit tests/
-/corn-stack:corn-mode arch-audit src/
-/corn-stack:corn-mode diagram src/runtime --type seq
-/corn-stack:corn-mode lexicon distributed consensus
-/corn-stack:corn-mode analyze the principles behind our cache invalidation race
-/corn-stack:corn-mode bugfix CLI hangs on Windows when stdin is empty
-/corn-stack:corn-mode build dry-run diff output for the exporter
-/corn-stack:corn-mode forge prune src/parser
+/corn-stack:setup-corn-stack
+/corn-stack:corn-mode verify my changes in src/auth before release
+/corn-stack:corn-mode check whether tests/ has fake green or mock-slop tests
+/corn-stack:corn-mode audit the architecture and hotspots in src/
+/corn-stack:corn-mode draw a sequence diagram of src/runtime
+/corn-stack:corn-mode explain the key vocabulary of distributed consensus
+/corn-stack:corn-mode break down the cache invalidation race from first principles
+/corn-stack:corn-mode fix the bug where the CLI hangs on Windows when stdin is empty
+/corn-stack:corn-mode add dry-run diff preview to the exporter
+/corn-stack:corn-mode prune dead code in src/parser without breaking behavior
 ```
 
 ## Rules

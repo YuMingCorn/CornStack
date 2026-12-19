@@ -1,7 +1,7 @@
 ---
 name: forge
 description: "Runs high-leverage codebase engineering in five modes: speed (100x faster), memory (100x less memory), prune (cut half the code without breaking behavior), props (turn past bug fixes into property tests), prove (find implicit invariants and prove them or find counterexamples), or all (run all five in sequence). Use only when the user types /forge."
-argument-hint: "[speed | memory | prune | props | prove | all] [target path or scope]"
+argument-hint: "[optional optimization goal or path]"
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Run one of five high-leverage engineering passes on a codebase or module, grounded in measurements, tests, or formal checks.
 
-Argument format: `[speed | memory | prune | props | prove | all] [target path or scope]`. If no mode is given, ask which mode to run before touching any file. Talk to the user in the language they use.
+Describe the goal in plain language (or pass an optional mode such as `speed`, `memory`, `prune`, `props`, `prove`, or `all`). If neither a goal nor a mode is given, ask which pass to run before touching any file. Talk to the user in the language they use.
 
 ## Shared rules
 

@@ -1,7 +1,7 @@
 ---
 name: test-slop-audit
 description: "Statically audit a test suite for AI mock-slop, implementation spies, tautological assertions, and swallowed errors using audit_test_slop.py and the Two-Edit Bar. Use only when the user types /test-slop-audit."
-argument-hint: "[tests directory] [--e2e-dir <e2e directory>]"
+argument-hint: "[optional tests path or leave blank to auto-detect]"
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Audit an existing test suite before trusting its green checkmarks. Expose mocked-SUT tests, private-helper spies, tautologies, and swallowed errors using deterministic static scanning plus the **Two-Edit Bar**.
 
-Read-only by default: report violations and concrete rewrite targets; edit or delete tests only when the user asks to fix them.
+Read-only by default: report violations and concrete rewrite targets; edit or delete tests only when the user asks to fix them. If the user passes no path, auto-detect the repository's test directories (e.g., `tests/`, `test/`, `__tests__/`) instead of requiring CLI arguments.
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: arch-audit
 description: "Language-agnostic software architecture health audit, hotspot analysis, boundary design, safe refactoring, and CI guardrails (S1-S8). Supports natural-language requests with read-only diagnosis through Phase 3 by default and a zero-dependency cross-language git hotspot scanner. Use only when the user types /arch-audit."
-argument-hint: "[target repo or natural-language audit request]"
+argument-hint: "[optional path or question]"
 disable-model-invocation: true
 ---
 

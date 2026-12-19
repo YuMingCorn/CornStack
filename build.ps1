@@ -20,17 +20,17 @@ $claudeAgentConfig = @{
     'worker'       = @{}
 }
 
-# Claude Code per-skill argument hints shown in the slash-command menu.
+# Claude Code per-skill argument hints shown in the slash-command menu (all optional, natural language first).
 $claudeSkillHints = @{
-    'adversarial-qa'   = "[target path, CLI, API, or build/run command]"
-    'arch-audit'       = "[target repo or natural-language audit request]"
-    'arch-diagram'     = "[target] [--type arch|flow|seq|suite|mermaid] [--theme light|dark] [--out <dir>] [--save-spec] [--svg-only] [--draft]"
-    'corn-mode'        = "[describe your task, or: setup | verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix]"
-    'first-principle'  = "[the problem to think through; default: the user's latest request]"
-    'forge'            = "[speed | memory | prune | props | prove | all] [target path or scope]"
-    'lexicon'          = "[domain, topic, file path, or codebase area; default: current topic]"
-    'setup-corn-stack' = "[small | medium | large]"
-    'test-slop-audit'  = "[tests directory] [--e2e-dir <e2e directory>]"
+    'adversarial-qa'   = "[optional target or leave blank to auto-detect]"
+    'arch-audit'       = "[optional path or question]"
+    'arch-diagram'     = "[optional path or topic]"
+    'corn-mode'        = "[describe what you want in plain language]"
+    'first-principle'  = "[optional problem to break down]"
+    'forge'            = "[optional optimization goal or path]"
+    'lexicon'          = "[optional domain, topic, or path]"
+    'setup-corn-stack' = "[leave blank for interactive model setup]"
+    'test-slop-audit'  = "[optional tests path or leave blank to auto-detect]"
 }
 
 # Fallback tool mapping from Antigravity tool names to Claude Code tool names.

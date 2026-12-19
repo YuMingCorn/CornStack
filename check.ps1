@@ -168,8 +168,9 @@ foreach ($f in (Get-ChildItem $repo -Filter '*.ps1')) {
     if ($bad -gt 0) { $problems.Add("$($f.Name): $bad non-ASCII bytes") }
 }
 
-# 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json)
+# 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json) and version parity
 $pluginFile = Join-Path $repo 'plugin.json'
+$pluginVersion = $null
 if (-not (Test-Path $pluginFile)) {
     $problems.Add('plugin.json: missing')
 } else {
@@ -177,6 +178,11 @@ if (-not (Test-Path $pluginFile)) {
         $pj = (Read-Text $pluginFile) | ConvertFrom-Json
         if (-not $pj.name -or ($pj.name -cnotmatch '^[a-z0-9_-]+$')) {
             $problems.Add('plugin.json: name must be lowercase letters, digits, - or _')
+        }
+        if (-not $pj.version -or ($pj.version -cnotmatch '^\d+\.\d+\.\d+$')) {
+            $problems.Add('plugin.json: version must be semver (MAJOR.MINOR.PATCH)')
+        } else {
+            $pluginVersion = $pj.version
         }
     } catch {
         $problems.Add("plugin.json: invalid JSON ($($_.Exception.Message))")
@@ -192,6 +198,9 @@ if (-not (Test-Path $marketFile)) {
             $problems.Add('.claude-plugin/marketplace.json: needs name and at least one plugin entry')
         } else {
             foreach ($pe in $mj.plugins) {
+                if ($pluginVersion -and ($pe.version -cne $pluginVersion)) {
+                    $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' version '$($pe.version)' differs from plugin.json '$pluginVersion'")
+                }
                 if ($pe.source -is [string] -and $pe.source.StartsWith('./')) {
                     $srcPath = Join-Path $repo ($pe.source.Substring(2).Replace('/', '\'))
                     if (-not (Test-Path -LiteralPath $srcPath)) {
@@ -202,6 +211,16 @@ if (-not (Test-Path $marketFile)) {
         }
     } catch {
         $problems.Add(".claude-plugin/marketplace.json: invalid JSON ($($_.Exception.Message))")
+    }
+}
+if ($pluginVersion) {
+    foreach ($rm in @('README.md', 'README.zh-TW.md')) {
+        $rp = Join-Path $repo $rm
+        if (Test-Path $rp) {
+            if (-not (Read-Text $rp).Contains("``v$pluginVersion``")) {
+                $problems.Add("${rm}: missing matching version badge ``v$pluginVersion``")
+            }
+        }
     }
 }
 

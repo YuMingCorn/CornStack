@@ -1,14 +1,14 @@
 [English](README.md) | **繁體中文**
 
-# corn-stack
+# corn-stack `v0.2.0`
 
-`corn-stack` 是為 Antigravity CLI（`agy`）、Claude Code 與 Codex 建置的精簡 skills playbook 與 subagent 設定套件。本套件採用四層架構（**Mode** -> **Playbooks** -> **Skills** -> **Principles**，詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`），包含 7 個 subagent 與 15 個 skill，並以 [`/corn-mode`](./skills/corn-mode/SKILL.md) 作為統一入口（Plugin 模式呼叫為 `/corn-stack:corn-mode`）。
+`corn-stack` 是為 Antigravity CLI、Claude Code 與 Codex 建置的精簡 skills playbook 與 subagent 設定套件。本套件採用四層架構（**Mode** -> **Playbooks** -> **Skills** -> **Principles**，詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`），包含 7 個 subagent 與 15 個 skill，並以 [`/corn-mode`](./skills/corn-mode/SKILL.md) 作為統一入口（Plugin 模式呼叫為 `/corn-stack:corn-mode`）。
 
 請只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會自動產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
 ## Playbook 與路由規則
 
-輸入 [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md)（獨立安裝為 `/corn-mode`）即可依任務類型對應到劇本或 skill。`/corn-stack:corn-mode` 派發子代理時會注入 [`worker.md`](./skills/corn-mode/worker.md)，確保子代理遵守同一套驗證規範。
+直接輸入 [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md)（獨立安裝為 `/corn-mode`）並用自然語言描述需求即可——**不需要背任何子指令或參數**。所有參數皆為選填，零參數呼叫也會自動偵測或透過簡短互動引導。`/corn-stack:corn-mode` 派發子代理時會注入 [`worker.md`](./skills/corn-mode/worker.md)，確保子代理遵守同一套驗證規範。
 
 | 任務類型 | 路由目標 | 產出 |
 |---|---|---|
@@ -25,17 +25,19 @@
 
 ### 指令範例
 
+直接用自然語言描述需求即可（設定與偵測類指令亦可零參數呼叫）：
+
 ```text
-/corn-stack:corn-mode setup medium
-/corn-stack:corn-mode verify src/auth
-/corn-stack:corn-mode slop-audit tests/
-/corn-stack:corn-mode arch-audit src/
-/corn-stack:corn-mode diagram src/runtime --type seq
-/corn-stack:corn-mode lexicon 分散式共識
-/corn-stack:corn-mode 分析快取失效發生競態條件的原理
-/corn-stack:corn-mode bugfix Windows 下標準輸入為空時 CLI 會卡住
-/corn-stack:corn-mode build 幫匯出器加上 dry-run 差異預覽
-/corn-stack:corn-mode forge prune src/parser
+/corn-stack:setup-corn-stack
+/corn-stack:corn-mode 幫我完整驗證 src/auth 的改動再發佈
+/corn-stack:corn-mode 檢查 tests/ 裡面有沒有假綠或 mock 灌水測試
+/corn-stack:corn-mode 幫我做 src/ 的架構健檢與熱點分析
+/corn-stack:corn-mode 畫一張 src/runtime 的時序圖
+/corn-stack:corn-mode 翻譯分散式共識的核心領域詞彙
+/corn-stack:corn-mode 從第一性原理分析快取失效發生競態條件的原因
+/corn-stack:corn-mode 修一下 Windows 下標準輸入為空時 CLI 會卡住的 bug
+/corn-stack:corn-mode 幫匯出器加上 dry-run 差異預覽功能
+/corn-stack:corn-mode 幫我精簡 src/parser 的多餘程式碼但不能破壞行為
 ```
 
 ## 執行規範

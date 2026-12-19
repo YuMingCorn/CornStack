@@ -1,7 +1,7 @@
 ---
 name: setup-corn-stack
 description: "Configure per-role model choices and reasoning budget for corn-stack's 7 specialized subagents using versionless tiers or confirmed harness models. Use only when the user types /setup-corn-stack."
-argument-hint: "[small | medium | large]"
+argument-hint: "[leave blank for interactive model setup]"
 disable-model-invocation: true
 ---
 

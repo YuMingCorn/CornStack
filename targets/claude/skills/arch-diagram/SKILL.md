@@ -1,7 +1,7 @@
 ---
 name: arch-diagram
 description: "Turn source code or system specs into human-readable Clean SaaS 4K PNG and lossless SVG diagrams (C4 Architecture, Flowchart, Sequence, or Mermaid fallback) via Preflight guidance, read-only Static Grounding, strict geometry linting, and Independent Visual Check. Use only when the user types /arch-diagram."
-argument-hint: "[target] [--type arch|flow|seq|suite|mermaid] [--theme light|dark] [--out <dir>] [--save-spec] [--svg-only] [--draft]"
+argument-hint: "[optional path or topic]"
 disable-model-invocation: true
 ---
 

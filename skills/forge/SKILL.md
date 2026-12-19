@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Run one of five high-leverage engineering passes on a codebase or module, grounded in measurements, tests, or formal checks.
 
-Argument format: `[speed | memory | prune | props | prove | all] [target path or scope]`. If no mode is given, ask which mode to run before touching any file. Talk to the user in the language they use.
+Describe the goal in plain language (or pass an optional mode such as `speed`, `memory`, `prune`, `props`, `prove`, or `all`). If neither a goal nor a mode is given, ask which pass to run before touching any file. Talk to the user in the language they use.
 
 ## Shared rules
 

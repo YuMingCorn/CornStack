@@ -1,7 +1,7 @@
 ---
 name: lexicon
 description: "Translates a domain's specialist vocabulary for humans into verified Nouns, Verbs, and Adjectives (original term, Chinese translation, plain intuition, usage boundary, combinations, and A-vs-B distinctions) from a topic, codebase, or document. Use only when the user types /lexicon."
-argument-hint: "[domain, topic, file path, or codebase area; default: current topic]"
+argument-hint: "[optional domain, topic, or path]"
 disable-model-invocation: true
 ---
 

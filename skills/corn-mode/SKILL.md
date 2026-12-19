@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Single entrypoint and intent router for `corn-stack` (`/corn-stack:corn-mode` in plugin installs, `/corn-mode` standalone, or `$corn-mode` in Codex). Read the user's request, match the first fitting row below, load only that playbook or skill, copy multi-step playbook steps into the checklist tool (`update_steps` in Antigravity) before executing, and enforce the rules below across every subagent.
 
-Optional argument: `[describe the task in natural language, or: verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix | setup]`.
+All arguments are optional: describe what you want in plain natural language, or invoke with no arguments and ask the user what they want to work on.
 
 ---
 

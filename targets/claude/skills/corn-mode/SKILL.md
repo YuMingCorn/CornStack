@@ -1,7 +1,7 @@
 ---
 name: corn-mode
 description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), and measured optimization (/forge). Use only when the user types /corn-mode or /corn-stack:corn-mode."
-argument-hint: "[describe your task, or: setup | verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix]"
+argument-hint: "[describe what you want in plain language]"
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Single entrypoint and intent router for `corn-stack` (`/corn-stack:corn-mode` in plugin installs, `/corn-mode` standalone, or `$corn-mode` in Codex). Read the user's request, match the first fitting row below, load only that playbook or skill, copy multi-step playbook steps into the checklist tool (`update_steps` in Antigravity) before executing, and enforce the rules below across every subagent.
 
-Optional argument: `[describe the task in natural language, or: verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix | setup]`.
+All arguments are optional: describe what you want in plain natural language, or invoke with no arguments and ask the user what they want to work on.
 
 ---
 

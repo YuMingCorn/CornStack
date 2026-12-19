@@ -21,4 +21,4 @@ Language-agnostic black-box verification framework. Load each layer by role; do 
 
 ## Entry
 
-Load [references/constitution.md](references/constitution.md) first, then run [references/e2e-gate.md](references/e2e-gate.md) against the real built artifact.
+If the user passes no target or build command, inspect the workspace to detect the built artifact and entrypoint first (ask one concise question only if multiple runnable targets exist). Load [references/constitution.md](references/constitution.md) first, then run [references/e2e-gate.md](references/e2e-gate.md) against the real built artifact.
