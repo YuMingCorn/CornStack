@@ -2,7 +2,7 @@
 
 # corn-stack `v0.3.0`
 
-`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 15 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
+`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 16 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
 
 請只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
@@ -108,7 +108,8 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 | 任務類型 | 路由目標 | 產出 |
 |---|---|---|
-| 設定 7 個子代理的模型選擇與推理預算（`small`、`medium` 或 `large`） | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | 使用者層級模型設定檔（`corn-stack-models.md`） |
+| 將反覆踩坑或高代價錯誤凝鍊為檢查、原則、playbook 或 skill | [`/reflect`](./skills/reflect/SKILL.md) | 脫敏後的提案（預設唯讀，核准才改檔） |
+| 透過互動選項（保留推薦預設 `small`、`medium`、`large` 或自訂）設定 7 個子代理的模型與推理 effort | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | 使用者層級模型與 effort 設定檔（`corn-stack-models.md`） |
 | 分析底層原理或檢驗設計前提 | [`/first-principle`](./skills/first-principle/SKILL.md) | 公理清單、重建解法與風險對照 |
 | 靜態稽核測試集是否 mock 灌水或永真斷言 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | 掃描報告、雙改條件分類與重寫清單 |
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
@@ -149,12 +150,12 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 ## Skills
 
-全部 15 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
+全部 16 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
 
-呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（8 個獨立能力），最後指向 Principles（6 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
+呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（9 個獨立能力），最後指向 Principles（6 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
 
 <details>
-<summary>全部 15 個 skill（依四層架構分組）</summary>
+<summary>全部 16 個 skill（依四層架構分組）</summary>
 
 ### Mode（1）
 
@@ -162,18 +163,19 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 |---|---|---|
 | [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），管理 `playbooks/` 並協調各 Skill、Principle 與子代理。 |
 
-### Skills（8）
+### Skills（9）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
-| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
-| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），支援自然語言自動路由、零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) 熱點掃描（無 Python 自動降級原生 `git log`）、預設 Phase 3 唯讀停靠核准與 CI 適應度函數守護。 |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以唯讀靜態盤點紀錄相對路徑 `path:line` 證據，經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 與 `--strict` 檢查產出亮暗色無損 SVG、4K PNG、離線 HTML Diagram Viewer 與套件 Markdown Diagram Guide，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
+| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與上限 2 輪的可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
+| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），支援自然語言路由、確定性 Hotspot 評分、統一信心等級、ADR 觸發規則、Ratchet 基線、限期 Waiver、治理節奏分類，以及零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py)（支援 `--exclude`、`--boundary-map`、`--since-ref`、`--git-timeout`、跨 commit 改名合併、未截斷總數、`--strict-compare`、`--fail-on-regression` 與嚴格參數／基線驗證，無 Python 時降級原生 `git log`）。 |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以唯讀靜態盤點紀錄相對路徑 `path:line` 證據（`--strict` 自動檢查絕對路徑外洩），經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG（含逾時與錯誤訊息保留）、離線 HTML Diagram Viewer（強化 JSON 跳脫與 `vscode://` URL 編碼）與套件 Markdown Diagram Guide，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將模糊的自然語言描述轉成經核對的精準領域專有名詞，並產出可複製的升級版 Prompt（Prompt Elevation），輸入過於模糊時提供 1 輪輕量收斂提問。唯讀。 |
-| [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型或層級，依 `small`、`medium` 或 `large` 預算映射 7 個子代理角色，寫入 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`。 |
-| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集，依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件揪出 mock-SUT、spy、永真斷言與吞例外測試。 |
+| [`/reflect`](./skills/reflect/SKILL.md) | Antigravity CLI、Claude Code、Codex | 唯讀經驗沉澱迴圈，依嚴格門檻（`>= 2` 次或高代價錯誤）將開發摩擦轉成脫敏提案，優先路由至結構檢查、原則、playbook 或 skill（僅於 `corn-stack` 內且經核准才寫入）。 |
+| [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型、層級與 effort 等級，提供含推薦預設（`small`、`medium`、`large`）的互動選項讓使用者依群組或單一角色選擇模型與 effort，寫入含 `# defaults: 1` 版號的 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`（不支援獨立 effort 參數或已內嵌於模型名稱時自動省略 `effort=`）。 |
+| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集（空測試目錄回傳 `UNVERIFIED`，支援別名 Python mock、吞例外、JS/TS 區塊註解略過與變數永真／空 `catch`，並標記 Go/Rust 部分正則覆蓋），依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件分類違規。 |
 
 ### Principles（6）
 
@@ -221,10 +223,13 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | 指向 `./targets/claude` 的 Claude Code Marketplace 清單檔。 |
 | [`GLOSSARY.md`](./GLOSSARY.md) | 編排、圖表視覺化、領域翻譯、架構健檢與對抗驗證的核心領域詞彙表。 |
 | `agents/` | 7 個 subagent，Antigravity CLI 格式。來源檔。 |
-| `skills/` | 15 個 skill，Agent Skills 格式。來源檔。 |
+| `skills/` | 16 個 skill，Agent Skills 格式。來源檔。 |
+| `evals/` | 純文字 skill 的輕量配對評估案例（`evals/<skill>.md`），供按需驗證且不打包進 `targets/`。 |
+| [`docs/roadmap.md`](./docs/roadmap.md) | 7 大主題能力地圖、演進波次與事件驅動修剪觸發條件（見 [ADR 0004](./docs/adr/0004-distillation-meta-loop.md)）。 |
 | `targets/` | 自動產生的 Claude Code（`targets/claude/`）與 Codex（`targets/codex/`）版本，勿手動編輯。 |
-| [`build.ps1`](./build.ps1) | 從 `agents/`、`skills/` 與 `plugin.json` 重新產生 `targets/`。 |
-| [`check.ps1`](./check.ps1) | 檢查 agents、skills、雙語 README 同步、`targets/`、純 ASCII `.ps1`、清單檔、內部連結與分層 skill 邊界。 |
+| `tests/` | 內建 Python 腳本的零 mock `unittest` CLI 驗證測試集（由 `check.ps1` 自動執行與自檢）。 |
+| [`build.ps1`](./build.ps1) | 透過同磁碟暫存目錄原子置換重新產生 `targets/`（支援 `-OutDir` 與二進位安全複製）。 |
+| [`check.ps1`](./check.ps1) | 非破壞性驗證 agents、skills、雙語 README 同步、`targets/`、遞迴純 ASCII `.ps1`、清單檔、Codex `openai.yaml`、連結、分層邊界、Python 語法、`tests/` 與 `audit_test_slop.py --strict`。 |
 
 <details>
 <summary>修改流程</summary>

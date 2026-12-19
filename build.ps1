@@ -2,12 +2,19 @@
 # Source of truth: .\agents\*.md (Antigravity format), .\skills\<name>\ (Agent Skills format),
 # and .\plugin.json (plugin metadata).
 # Never edit files under .\targets\ by hand; rerun this script instead.
-# Usage: powershell -ExecutionPolicy Bypass -File .\build.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File .\build.ps1 [-OutDir <path>]
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
+
+param(
+    [string]$OutDir = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
-$out  = Join-Path $repo 'targets'
+$out  = if ($OutDir) { [IO.Path]::GetFullPath($OutDir) } else { Join-Path $repo 'targets' }
+$outParent = Split-Path $out -Parent
+if (-not (Test-Path $outParent)) { New-Item -ItemType Directory -Force $outParent | Out-Null }
+$stage = Join-Path $outParent (".corn_stack_stage_" + [Guid]::NewGuid().ToString('N'))
 
 # Claude Code per-agent tool boundaries. Model is intentionally omitted so agents inherit the session model.
 $claudeAgentConfig = @{
@@ -29,6 +36,7 @@ $claudeSkillHints = @{
     'first-principle'  = "[optional problem to break down]"
     'forge'            = "[optional optimization goal or path]"
     'lexicon'          = "[optional fuzzy request, topic, or path]"
+    'reflect'          = "[optional focus area, diff range, or lesson notes]"
     'setup-corn-stack' = "[leave blank for interactive model setup]"
     'test-slop-audit'  = "[optional tests path or leave blank to auto-detect]"
 }
@@ -102,12 +110,18 @@ function Format-Quoted([string]$s) {
     return '"' + $s.Replace('\', '\\').Replace('"', '\"') + '"'
 }
 
-if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+# Binary extensions copied as raw bytes instead of UTF-8 text.
+$binaryExts = @('.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tiff', '.woff', '.woff2', '.ttf', '.otf', '.pdf', '.zip', '.tar', '.gz')
+
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force $stage | Out-Null
+
+try {
 
 # ---- Claude Code Plugin Manifest (generated from root plugin.json) ----
 $pluginJsonPath = Join-Path $repo 'plugin.json'
 if (Test-Path $pluginJsonPath) {
-    Write-Text (Join-Path $out 'claude\.claude-plugin\plugin.json') (Read-Text $pluginJsonPath)
+    Write-Text (Join-Path $stage 'claude\.claude-plugin\plugin.json') (Read-Text $pluginJsonPath)
 }
 
 # ---- Shared Agents (Antigravity source -> Claude Code & Codex) ----
@@ -133,7 +147,7 @@ foreach ($f in $agentFiles) {
         if ($mapped.Count -gt 0) { $cl += "tools: $($mapped -join ', ')" }
     }
     $cl += '---'
-    Write-Text (Join-Path $out "claude\agents\$name.md") (($cl -join "`n") + "`n" + $doc.body)
+    Write-Text (Join-Path $stage "claude\agents\$name.md") (($cl -join "`n") + "`n" + $doc.body)
 
     # Codex: TOML. No model = inherit. Tool limits are enforced by instructions.
     $cx = @(
@@ -144,7 +158,7 @@ foreach ($f in $agentFiles) {
         $doc.body,
         "'''"
     )
-    Write-Text (Join-Path $out "codex\agents\$name.toml") ($cx -join "`n")
+    Write-Text (Join-Path $stage "codex\agents\$name.toml") ($cx -join "`n")
     Write-Host "Built agent $name"
 }
 
@@ -158,7 +172,7 @@ foreach ($d in $skillDirs) {
     if ($doc.fm['description'].Length -gt 1024) { throw "skills/$s/SKILL.md: description is over 1024 characters" }
 
     # Claude Code skill copy (adds disable-model-invocation and optional argument-hint).
-    $clDst = Join-Path $out "claude\skills\$s"
+    $clDst = Join-Path $stage "claude\skills\$s"
     $clFm = @('---', "name: $s", "description: $(Format-Quoted $doc.fm['description'])")
     if ($claudeSkillHints.ContainsKey($s)) {
         $clFm += "argument-hint: $(Format-Quoted $claudeSkillHints[$s])"
@@ -168,7 +182,7 @@ foreach ($d in $skillDirs) {
     Write-Text (Join-Path $clDst 'SKILL.md') (($clFm -join "`n") + "`n`n" + $doc.body)
 
     # Codex skill copy (Agent Skills frontmatter + agents/openai.yaml).
-    $cxDst = Join-Path $out "codex\skills\$s"
+    $cxDst = Join-Path $stage "codex\skills\$s"
     $cxFm = @('---', "name: $s", "description: $(Format-Quoted $doc.fm['description'])", '---')
     Write-Text (Join-Path $cxDst 'SKILL.md') (($cxFm -join "`n") + "`n`n" + $doc.body)
     Write-Text (Join-Path $cxDst 'agents\openai.yaml') "policy:`n  allow_implicit_invocation: false"
@@ -176,9 +190,27 @@ foreach ($d in $skillDirs) {
     # Copy any companion files (scripts, references, playbooks, etc.) into both targets.
     Get-ChildItem $srcDir -Recurse -File | Where-Object { $_.Name -ne 'SKILL.md' -and $_.FullName -notmatch '\\__pycache__\\' } | ForEach-Object {
         $rel = $_.FullName.Substring($srcDir.Length + 1)
-        $content = Read-Text $_.FullName
-        Write-Text (Join-Path $clDst $rel) $content
-        Write-Text (Join-Path $cxDst $rel) $content
+        $clTarget = Join-Path $clDst $rel
+        $cxTarget = Join-Path $cxDst $rel
+        if ($binaryExts -contains $_.Extension.ToLowerInvariant()) {
+            foreach ($dest in @($clTarget, $cxTarget)) {
+                $destDir = Split-Path $dest -Parent
+                if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Force $destDir | Out-Null }
+                [IO.File]::Copy($_.FullName, $dest, $true)
+            }
+        } else {
+            $content = Read-Text $_.FullName
+            Write-Text $clTarget $content
+            Write-Text $cxTarget $content
+        }
     }
     Write-Host "Built skill $s"
+}
+
+# Swap staging directory into target output only after all builds succeed (same volume).
+if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+Move-Item -Path $stage -Destination $out
+
+} finally {
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }
 }

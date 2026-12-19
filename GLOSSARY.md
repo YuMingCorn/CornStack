@@ -88,6 +88,22 @@ _Avoid_: Coverage percentage, manual spot-check
 An automated, repeatable check in continuous integration that enforces architectural boundaries, **Dependency** directions, or complexity ceilings.
 _Avoid_: Wiki rule, tribal convention
 
+**Architectural Drift**:
+The gradual divergence of a codebase's actual structure and **Dependencies** from its intended **Module** boundaries over successive changes.
+_Avoid_: Bad style, messy code
+
+**Evolutionary Coupling**:
+The tendency of files or **Modules** to change together across version history, revealing hidden **Dependencies** or misplaced boundaries.
+_Avoid_: Static coupling, import graph
+
+**Ratchet**:
+A one-way baseline freeze that lets enforcement start immediately on existing violations by blocking any new ones while allowing the ceiling only to move downward.
+_Avoid_: Ignore-all, disabled lint
+
+**Waiver**:
+A time-boxed, owner-attributed exception to a single **Architecture Fitness Function** rule that expires automatically unless resolved or explicitly renewed.
+_Avoid_: Permanent disable, silent skip
+
 ### Adversarial Verification
 
 **Breaker**:

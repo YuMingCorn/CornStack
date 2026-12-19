@@ -2,11 +2,9 @@
 
 # corn-stack `v0.3.0`
 
-`corn-stack` packages 7 subagents and 15 skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes skills in four one-way layers: Mode, Playbooks, Skills, and Principles (defined in [GLOSSARY.md](GLOSSARY.md) and `docs/adr/`).
+`corn-stack` packages 7 subagents and 16 skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes skills in four one-way layers: Mode, Playbooks, Skills, and Principles (defined in [GLOSSARY.md](GLOSSARY.md) and `docs/adr/`).
 
 Edit source files in `agents/` and `skills/`. Run [`build.ps1`](./build.ps1) to generate the Claude Code and Codex outputs in `targets/`.
-
-![Corn Stack 4-layer architecture](./docs/diagrams/skills-architecture.svg)
 
 ## Quick start
 
@@ -108,7 +106,8 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` 
 
 | Task | Route | Output |
 |---|---|---|
-| Configure per-role subagent model choices and reasoning budget (`small`, `medium`, or `large`) | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | User-level model config (`corn-stack-models.md`) |
+| Distill repeated friction or high-cost bugs into checks, principles, playbooks, or skills | [`/reflect`](./skills/reflect/SKILL.md) | Sanitized, copy-paste-ready proposal (read-only by default) |
+| Configure per-role subagent model and reasoning effort via interactive options with recommended presets (`small`, `medium`, `large`, or `custom`) | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | User-level model & effort config (`corn-stack-models.md`) |
 | Analyze underlying principles or test design assumptions | [`/first-principle`](./skills/first-principle/SKILL.md) | Axioms, rebuilt solution, and trade-offs |
 | Audit a test suite for AI mock-slop and tautologies | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Scanner output, Two-Edit Bar classification, and rewrite targets |
 | Run full verification and black-box adversarial QA | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md), [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md), and [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Evidence log and binary verdict (`APPROVED` or `REJECTED`) |
@@ -149,12 +148,12 @@ Describe the task in plain language. Replace `/corn-stack:` with `$` in Codex:
 
 ## Skills
 
-All 15 skills require manual invocation. Every source `SKILL.md` sets `disable-model-invocation: true` and includes `"Use only when ..."` in its description. Codex targets also include `agents/openai.yaml`.
+All 16 skills require manual invocation. Every source `SKILL.md` sets `disable-model-invocation: true` and includes `"Use only when ..."` in its description. Codex targets also include `agents/openai.yaml`.
 
-Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Dependencies point strictly downward from Mode (`/corn-mode`) to Playbooks (`skills/corn-mode/playbooks/*.md`), to Skills (8 standalone capabilities), and to Principles (6 leaf rule skills). Standard Skills and Principles never depend upward on `/corn-mode` or laterally on sibling Skills.
+Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Dependencies point strictly downward from Mode (`/corn-mode`) to Playbooks (`skills/corn-mode/playbooks/*.md`), to Skills (9 standalone capabilities), and to Principles (6 leaf rule skills). Standard Skills and Principles never depend upward on `/corn-mode` or laterally on sibling Skills.
 
 <details>
-<summary>All 15 skills (grouped by layer)</summary>
+<summary>All 16 skills (grouped by layer)</summary>
 
 ### Mode (1)
 
@@ -162,18 +161,19 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 |---|---|---|
 | [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:corn-mode` in plugin installs) that owns `playbooks/` and coordinates Skills, Principles, and subagents. |
 
-### Skills (8)
+### Skills (9)
 
 | Skill | Supported tools | Function |
 |---|---|---|
-| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic Zero-Trust QA gate with adversarial attack probes, 0-bug Hell-Mode Round 2, and optional Regression Defense Loop. Outputs binary `APPROVED` or `REJECTED`. |
-| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1 to S8) with natural-language routing, zero-dependency [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) scanner (with `git log` fallback), read-only stop after Phase 3 by default, and CI fitness function guardrails. |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs preflight checks (degrading from SVG, 4K PNG, and HTML to SVG and HTML, or to pure-text Mermaid when browser or Python is absent), grounds elements with repo-relative `path:line` evidence, renders light and dark SVGs, 4K PNGs, offline HTML Diagram Viewers, and Markdown Diagram Guides via [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) with `--strict` linting, and verifies output via a fresh `checker` against [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md). |
+| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic Zero-Trust QA gate with adversarial attack probes, 0-bug Hell-Mode Round 2, and optional 2-round-capped Regression Defense Loop. Outputs binary `APPROVED` or `REJECTED`. |
+| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1 to S8) with natural-language routing, deterministic Hotspot scoring, unified confidence levels, ADR triggers, Ratchet baselines, expiring waivers, governance cadence, and stdlib-only [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) (supporting `--exclude`, `--boundary-map`, `--since-ref`, `--git-timeout`, rename unification, untruncated totals, `--strict-compare`, `--fail-on-regression`, and strict input/baseline validation, with `git log` fallback). |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs preflight checks (degrading from SVG, 4K PNG, and HTML to SVG and HTML, or to pure-text Mermaid when browser or Python is absent), grounds elements with repo-relative `path:line` evidence (enforced by `--strict` privacy lint), renders light and dark SVGs, 4K PNGs (with timeout and error reporting), offline HTML Diagram Viewers (hardened JSON escaping and URL-encoded `vscode://` links), and Markdown Diagram Guides via [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py), and verifies output via a fresh `checker` against [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md). |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI, Claude Code, Codex | Separates assumptions into axioms, conventions, and unverified beliefs, then derives a solution from axioms alone. |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes against a captured baseline. |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI, Claude Code, Codex | Turns a fuzzy natural-language request into verified domain terms and a ready-to-copy prompt (Prompt Elevation), with 1-round scoping when input is too vague. Read-only. |
-| [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI, Claude Code, Codex | Detects available models or tiers, maps `small`, `medium`, or `large` reasoning budgets across the 7 subagent roles, and writes `~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`. |
-| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) against a test directory and classifies mocked-SUT, spy, tautology, and error-swallowing violations using [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md). |
+| [`/reflect`](./skills/reflect/SKILL.md) | Antigravity CLI, Claude Code, Codex | Read-only distillation meta-loop that turns repeated friction (`>= 2` hits) or high-cost bugs into sanitized proposals routed strictly to structural checks, principles, playbooks, or skills (edits only after approval inside `corn-stack`). |
+| [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI, Claude Code, Codex | Detects available models, tiers, and effort levels, lets the user pick a recommended preset (`small`, `medium`, or `large`) or choose per-group / per-role model and effort via interactive options, and writes schema-versioned (`# defaults: 1`) `~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md` (omitting `effort=` when unsupported by the harness or embedded in a concrete slug). |
+| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) against a test directory (returning `UNVERIFIED` on empty suites, detecting aliased Python mocks, swallowed errors, JS/TS comment-safe tautologies/empty catches, and flagging partial Go/Rust regex coverage) and classifies violations using [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md). |
 
 ### Principles (6)
 
@@ -221,10 +221,13 @@ Tool differences:
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace catalog pointing to `./targets/claude`. |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Canonical domain terminology for orchestration, diagramming, domain translation, architecture health, and verification. |
 | `agents/` | 7 subagents in Antigravity CLI format. Source of truth. |
-| `skills/` | 15 skills in Agent Skills format. Source of truth. |
+| `skills/` | 16 skills in Agent Skills format. Source of truth. |
+| `evals/` | Lightweight paired eval cases (`evals/<skill>.md`) for on-demand verification of prose skills; excluded from `targets/`. |
+| [`docs/roadmap.md`](./docs/roadmap.md) | 7-theme capability map, rollout waves, and event-driven pruning triggers ([ADR 0004](./docs/adr/0004-distillation-meta-loop.md)). |
 | `targets/` | Generated Claude Code (`targets/claude/`) and Codex (`targets/codex/`) copies. Do not edit manually. |
-| [`build.ps1`](./build.ps1) | Regenerates `targets/` from `agents/`, `skills/`, and `plugin.json`. |
-| [`check.ps1`](./check.ps1) | Validates agents, skills, README sync, `targets/`, ASCII-only `.ps1`, manifests, internal links, and layered skill boundaries. |
+| `tests/` | Zero-mock `unittest` CLI verification suite for the bundled Python scripts (run and self-audited by `check.ps1`). |
+| [`build.ps1`](./build.ps1) | Regenerates `targets/` via same-volume staging swap (`-OutDir` supported) with binary-safe companion copy. |
+| [`check.ps1`](./check.ps1) | Non-mutating validation of agents, skills, README sync, `targets/`, recursive ASCII-only `.ps1`, manifests, Codex `openai.yaml`, links, layered boundaries, Python syntax, `tests/`, and `audit_test_slop.py --strict`. |
 
 <details>
 <summary>Editing workflow</summary>

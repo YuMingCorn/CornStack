@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), and measured optimization (/forge). Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
 disable-model-invocation: true
 ---
 
@@ -27,6 +27,7 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `search`, `builder`, fresh `checker` |
 | **Fix a bug / hard regression（修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `search`, `builder`, fresh `checker` |
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> [`playbooks/verify.md`](playbooks/verify.md) | `search`, `builder`, fresh `checker` |
+| **Distill lessons / repeated friction into rules, checks, or skills（沉澱踩坑與經驗回流）** | `../reflect/SKILL.md` (`/reflect`) | `self` (read-only proposal) |
 | **Configure per-role model strength / reasoning budget（設定各角色模型強度與推理預算）** | `../setup-corn-stack/SKILL.md` (`/setup-corn-stack`) | `self` (interactive setup) |
 
 ---
@@ -49,7 +50,9 @@ Load the matching leaf principle skill on demand when a review, refactor, optimi
 ## Reply Contract
 
 - Lead with the verdict or what changed for the user.
+- Name each `principle-*` skill that shaped a decision and the specific choice it changed; cite only principles whose leaf `SKILL.md` you read this session.
 - Back every claim with raw evidence or an explicit label (`measured`, `inferred`, or `guess`).
+- State explicit Exit Criteria results and list every unverified or out-of-scope item plainly as a known limitation (`UNVERIFIED` never softens into `PASS`).
 - Never hand the human a check you can run yourself.
 
 ---
@@ -58,10 +61,15 @@ Load the matching leaf principle skill on demand when a review, refactor, optimi
 
 Models update constantly, so **never pin versioned model slugs** in prompts or agent configs. Default to **`inherit`** (follow the active session model) and step up or down with versionless capability tiers only when the task warrants it:
 
-- **User model overrides (`/setup-corn-stack`):** Before dispatching subagents, check `~/.claude/rules/corn-stack-models.md` (Claude Code) or `~/.agents/corn-stack-models.md` (Antigravity / Codex / other harnesses) written by `/setup-corn-stack` and apply any configured per-role model strength or reasoning budget; if absent, fall back to **`inherit`** and the built-in versionless tiers below.
+- **User model overrides (`/setup-corn-stack`):** Before dispatching subagents, check `~/.claude/rules/corn-stack-models.md` (Claude Code) or `~/.agents/corn-stack-models.md` (Antigravity / Codex / other harnesses) written by `/setup-corn-stack` and apply any configured per-role model and effort (`<model>` and optional `effort=<level>`):
+  - If absent or malformed, fall back cleanly to **`inherit`** and the built-in versionless tiers below (do not block the run; note the issue once).
+  - If `# defaults: 1` is missing, still honor valid role lines and tell the user once per session to rerun `/setup-corn-stack`.
+  - Drop any unsupported `effort=` suffix on harnesses whose subagent tool has no separate effort parameter (e.g., Antigravity `invoke_subagent`).
+  - **Rejected-slug fallback:** If a subagent tool rejects a model slug, never pass it again this session. Fall back to the role's default tier, then the closest valid slug in the same family, then omit `model` (`inherit`), and report the fallback.
 - **Mandatory worker contract:** When dispatching `builder`, `worker`, `checker`, or a Breaker during a `/corn-stack:corn-mode` (or `/corn-mode`) run, start the prompt with:
   `Read <abs-path-to-corn-mode-dir>/worker.md before anything else.`
   followed by the goal, scope, and exact completion criterion.
+- **Separate shared state before parallelizing:** Give parallel subagents read-only scopes or distinct scratch files/directories; never let two parallel subagents write the same file or branch.
 - **Fresh by default:** Give retries, fix rounds, and re-verification passes to a **fresh subagent** with the original brief and latest evidence. Reuse an active subagent only when it holds expensive workspace state.
 - **Cross-harness dispatch & situational tiers:**
 

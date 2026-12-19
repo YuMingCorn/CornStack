@@ -1,6 +1,6 @@
 # Diagnostic Checks (S1–S5, Strictly Read-Only)
 
-All five diagnostic modules are **strictly read-only**. Never edit project files during Phase 1. Pair every finding with reproducible evidence (`path:line`, tool output, or `git_hotspots.py` metrics) and rank relatively within the target codebase.
+All five diagnostic modules are **strictly read-only**. Never edit project files during Phase 0–1. Pair every finding with reproducible evidence (`path:line`, tool output, or `git_hotspots.py` metrics) and rank relatively within the target codebase.
 
 ---
 
@@ -18,6 +18,27 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
 
 ---
 
+## Confidence Calibration (Unified for S1–S5)
+
+Assign one confidence label to every reported finding:
+
+- **`high`**: confirmed directly by an AST/compiler/static analyzer, test, or complete import/Git scan with no dynamic-indirection blind spots.
+- **`medium`**: inferred from naming/grep/partial static inspection where dynamic loading, reflection, DI, or macro-generated code could alter reachability or coupling.
+- **`low`**: heuristic guess from manual sampling or Python-absent fallback (`git log` approximation); never delete code or enforce a blocking CI rule solely on `low` confidence.
+
+---
+
+## Phase 0: Baseline Checklist
+
+Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apples:
+
+1. **Snapshot identity**: target repo path, scope subpath, and current `HEAD` commit SHA (plus optional refactor tag if starting S7).
+2. **S4 command & config**: exact `--days` / `--since-ref`, `--exclude` globs (tests, docs, lockfiles, generated/build outputs), `--boundary-map` file (if used), and `--json` baseline output.
+3. **Structural counts**: S1 dead-code candidate count, S2 cycle count & reverse-`I` violation count, S3 top-percentile complexity snapshot.
+4. **Existing Safety Net status**: test command, current exit code, and pass/fail count.
+
+---
+
 ## S1: Inventory & Reachability
 
 - **Answers**: What modules exist? Which are unreachable dead code? Which have no clear home?
@@ -25,7 +46,7 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
 - **Inputs**: Module inventory, all **Entry Points** (main, CLI, HTTP routes, tests, cron/jobs, exported public APIs), reference graph.
 - **Rules**:
   - Unreachable from every Entry Point -> candidate dead code.
-  - Account for dynamic loading, reflection, DI containers, plugin manifests, and external consumers -> confirm before marking deletable (assign confidence: `high` / `medium` / `low`).
+  - Account for dynamic loading, reflection, DI containers, plugin manifests, and external consumers before marking deletable.
   - A module whose members never collaborate and are imported by unrelated callers -> junk-drawer module.
 - **Output**: Deletable candidate list (with confidence & `path:line`), unowned members with suggested homes.
 
@@ -35,11 +56,13 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
 - **Vocabulary**: Afferent Coupling (`Ca`, incoming), Efferent Coupling (`Ce`, outgoing), Instability (`I = Ce / (Ca + Ce)`), Dependency Structure Matrix (`DSM`), Circular Dependency, Stable Dependencies Principle.
 - **Inputs**: Inter-module dependency graph.
 - **Rules**:
-  - Any circular dependency -> must be broken (extract shared contract, invert dependency, or merge tightly coupled peers).
+  - Check **both** top-level subpackage/package graphs and **module-level (file-level) runtime graphs** (excluding `TYPE_CHECKING`/type-only blocks, but including deferred in-function imports). Subpackage-level graphs can report zero cycles while module-level cycles hide behind deferred imports.
+  - Flag high counts of deferred in-function imports as a cycle-masking smell and trace whether they conceal runtime SCCs.
+  - Any circular dependency -> must be broken (extract pure leaf contract/types downward, invert dependency, or merge tightly coupled peers).
   - Dependencies should point from unstable (high `I`) to stable (low `I`); reverse arrows are violations.
   - Stable modules (low `I`) should be abstract; stable + concrete = painful to change.
   - After topological ordering, cells crossing the DSM diagonal expose reverse or cyclic dependencies.
-- **Output**: Dependency graph (optionally rendered as an architecture diagram), per-module `Ca`/`Ce`/`I` table, cycle & direction violation list.
+- **Output**: Dependency graph (optionally rendered as an architecture diagram), per-module `Ca`/`Ce`/`I` table, cycle & direction violation list (with confidence).
 
 ## S3: Complexity & Responsibility
 
@@ -50,19 +73,25 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
   - Rank by project-relative top percentile (avoid arbitrary global cutoffs).
   - If a module's members partition into `N > 1` disconnected components (`LCOM4 = N`) -> concrete candidate to split into `N` modules.
   - A single unit mixing I/O, business rules, format conversion, and control orchestration -> Separation of Concerns violation.
-- **Output**: Top complexity ranking (`path:line`), cluster-based split proposals.
+  - **Anti-over-engineering (KISS / Deep Module check)**: also flag zero-value pass-through wrappers, single-implementation abstract interfaces/factories with no second variation axis, and stateless classes that hold no invariants (prefer plain data structures + pure functions in multi-paradigm languages).
+- **Output**: Top complexity ranking (`path:line`, confidence), cluster-based split proposals, and over-abstraction / pass-through pruning candidates.
 
 ## S4: Evolutionary Coupling
 
 - **Answers**: Which files actually change together over time? How wide does a single change ripple?
 - **Vocabulary**: Temporal Coupling, Change Dispersion, Shotgun Surgery, Common Closure Principle (`CCP`).
-- **Inputs**: Git commit history via `scripts/git_hotspots.py` (or native `git log --numstat` fallback).
-- **Rules**:
+- **Inputs**: Git commit history via `scripts/git_hotspots.py` (or native `git log -M --numstat` fallback).
+- **Noise & Boundary Rules**:
+  - Exclude non-structural co-change noise with repeatable `--exclude` globs (e.g., `**/tests/**`, `*.md`, `*.lock`, `package-lock.json`, generated/build dirs) and record the exact globs in Phase 0 baseline.
+  - Run a **production-only Shotgun Surgery pass** scoped to the source package with `--module-depth` or `--boundary-map` matched to real subpackage depth (e.g., `src/<pkg>/<subpkg>/...`), and separate routine release/version-bump metadata (version files, changelogs, lockfiles, docs) so release noise never masks real cross-subpackage co-change.
+  - Use `--boundary-map <json>` when folder depth varies across packages or monorepo apps (instead of relying only on `--module-depth 2`).
+  - Bulk commits (> 30 analyzed files by default) are excluded and reported transparently.
+  - Deleted paths remain visible with `exists: false` (`[deleted]`) for historical honesty; cross-commit renames are unified newest-to-oldest.
+- **Interpretation Rules**:
   - Files frequently changing together in different modules -> wrong boundary or hidden implicit coupling.
   - Files inside the same module that never change together -> weak cohesion.
   - High average modules touched per commit -> Shotgun Surgery signal.
-  - Exclude bulk formatting / mass-rename commits (> 30 files by default) and report the excluded count transparently.
-- **Output**: Co-change file pairs, change dispersion metric (saved as baseline), and **Hotspot** table combining S3 problem severity with S4 change frequency.
+- **Output**: Co-change file pairs, full untruncated `cross_module_coupled_pairs` count, change dispersion metric (saved as baseline JSON).
 
 ## S5: Implicit Coupling
 
@@ -73,4 +102,27 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
   - Same external state read/written across scattered sites -> converge behind one owning boundary.
   - Untyped/unstructured blobs crossing boundaries -> define an explicit typed contract or schema.
   - Implicit naming or call-order conventions -> make explicit in types, state machines, or API signatures.
-- **Output**: Implicit dependency inventory (`path:line`) with convergence recommendations.
+- **Output**: Implicit dependency inventory (`path:line`, confidence) with convergence recommendations.
+
+---
+
+## Phase 2: Deterministic Hotspot Scoring Rubric
+
+Rank candidate **Modules** (not raw isolated files only) using:
+
+`Hotspot Score = Severity (1..5) × Change Frequency (1..5)` (range `1..25`)
+
+- **Severity (highest applicable problem across S2, S3, S5)**:
+  - `5`: Participates in a circular dependency (S2) or confirmed global mutable-state corruption/race risk (S5).
+  - `4`: Reverse-`I` dependency violation (S2) or God Module / top-5% complexity with `LCOM4 >= 3` (S3).
+  - `3`: Significant cross-module implicit coupling (S5) or top-15% complexity / `LCOM4 == 2` (S3).
+  - `2`: Minor junk-drawer leakage (S1) or moderate complexity outlier (top-30%).
+  - `1`: Clean structurally, or S1 orphan dead code only (handle via direct deletion, not heavy refactoring).
+- **Change Frequency (relative quintile from S4 commits in window)**:
+  - `5`: Top 20% most-changed modules
+  - `4`: 60th–80th percentile
+  - `3`: 40th–60th percentile
+  - `2`: 20th–40th percentile
+  - `1`: Bottom 20% (or zero changes in window -> low priority regardless of ugliness)
+- **Tie-breaker**: higher count of cross-module temporal coupling pairs touching that module (S4), then higher `Ca` (blast radius from S2).
+- **Low-confidence rule**: tag any score driven by `low`-confidence findings as `provisional` and confirm before scheduling S7 refactoring.

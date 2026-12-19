@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import math
 import re
 import sys
 from dataclasses import asdict, dataclass, field
@@ -55,15 +56,12 @@ SPY_ATTR_PREFIXES = (
 
 ASSERT_CALL_PREFIXES = (
     "assert",
-    "verify",
-    "check",
     "expect",
     "raises",
     "warns",
     "fail",
     "wait_until",
     "wait_for",
-    "require",
 )
 
 JS_TS_EXTS = frozenset({".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"})
@@ -73,10 +71,19 @@ JS_MOCK_RE = re.compile(
     r"\b(?:jest|vi|sinon)\s*\.\s*(?:mock|spyOn|fn|stub|fake)\b|\bmockImplementation\b|\bmockReturnValue\b"
 )
 JS_SPY_RE = re.compile(r"\.\s*(?:toHaveBeenCalled|toHaveBeenCalledWith|toHaveBeenCalledTimes)\b")
-JS_TAUTOLOGY_RE = re.compile(r"expect\s*\(\s*(?:true|false|1|0)\s*\)\s*\.\s*toBe\s*\(\s*(?:true|false|1|0)\s*\)")
+JS_TAUTOLOGY_RE = re.compile(
+    r"expect\s*\(\s*(?:true|false|1|0)\s*\)\s*\.\s*toBe\s*\(\s*(?:true|false|1|0)\s*\)"
+    r"|expect\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*\1\s*\)"
+)
+JS_EMPTY_CATCH_RE = re.compile(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}")
+JS_SKIP_RE = re.compile(r"\b(?:it|test|describe)\s*\.\s*skip\s*\(")
+JS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 JS_TEST_RE = re.compile(r"\b(?:it|test)\s*\(")
 GO_TEST_RE = re.compile(r"^func\s+Test\w+\s*\(", re.MULTILINE)
+GO_SKIP_RE = re.compile(r"\bt\.Skip(?:f|Now)?\s*\(")
 RUST_TEST_RE = re.compile(r"#\[(?:tokio::)?test\]")
+RUST_IGNORE_RE = re.compile(r"#\[ignore\b")
+RUST_TAUTOLOGY_RE = re.compile(r"\bassert!\s*\(\s*true\s*\)|\bassert_eq!\s*\(\s*([A-Za-z_]\w*)\s*,\s*\1\s*\)")
 
 
 @dataclass
@@ -96,11 +103,13 @@ class SuiteMetrics:
     non_e2e_tests: int = 0
     e2e_mock_hits: int = 0
     non_e2e_mock_hits: int = 0
+    non_e2e_mock_imports: int = 0
     spy_hits: int = 0
     tautology_hits: int = 0
     swallowed_except_hits: int = 0
     assertionless_tests: int = 0
     weak_not_none_only_tests: int = 0
+    partial_language_files: int = 0
     findings: list[Finding] = field(default_factory=list)
 
 
@@ -133,11 +142,21 @@ def _expr_equal(left: ast.expr, right: ast.expr) -> bool:
 
 def _is_tautological_assert(node: ast.Assert) -> str | None:
     test = node.test
-    if isinstance(test, ast.Constant) and test.value is True:
-        return "assert True"
+    if isinstance(test, ast.Constant) and bool(test.value) is True:
+        if test.value is True:
+            return "assert True"
+        return f"assert constant truthy ({test.value!r})"
     if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-        if isinstance(test.operand, ast.Constant) and test.operand.value is False:
-            return "assert not False"
+        if isinstance(test.operand, ast.Constant) and bool(test.operand.value) is False:
+            return f"assert not {test.operand.value!r}"
+        if isinstance(test.operand, ast.Compare) and len(test.operand.ops) == 1 and len(test.operand.comparators) == 1:
+            op = test.operand.ops[0]
+            comp = test.operand.comparators[0]
+            if isinstance(op, (ast.NotEq, ast.IsNot)) and _expr_equal(test.operand.left, comp):
+                return f"tautological negated compare ({ast.unparse(test)})"
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        if any(isinstance(v, ast.Constant) and bool(v.value) is True for v in test.values):
+            return f"tautological or-truthy ({ast.unparse(test)})"
     if isinstance(test, ast.Compare) and len(test.ops) == 1 and len(test.comparators) == 1:
         op = test.ops[0]
         comp = test.comparators[0]
@@ -183,6 +202,21 @@ def _is_broad_handler(handler: ast.ExceptHandler) -> bool:
     return False
 
 
+def _is_swallow_only_body(body: list[ast.stmt]) -> bool:
+    if len(body) != 1:
+        return False
+    stmt = body[0]
+    if isinstance(stmt, ast.Pass):
+        return True
+    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and stmt.value.value is Ellipsis:
+        return True
+    if isinstance(stmt, ast.Continue):
+        return True
+    if isinstance(stmt, ast.Return) and stmt.value is None:
+        return True
+    return False
+
+
 def _collect_swallowed_excepts(node: ast.AST, in_finally: bool = False) -> list[ast.ExceptHandler]:
     hits: list[ast.ExceptHandler] = []
     if isinstance(node, ast.Try):
@@ -190,8 +224,7 @@ def _collect_swallowed_excepts(node: ast.AST, in_finally: bool = False) -> list[
             hits.extend(_collect_swallowed_excepts(child, in_finally))
         expected_error_idiom = _try_raises_on_no_error(node)
         for handler in node.handlers:
-            is_pass_only = len(handler.body) == 1 and isinstance(handler.body[0], ast.Pass)
-            if not in_finally and is_pass_only:
+            if not in_finally and _is_swallow_only_body(handler.body):
                 if _is_broad_handler(handler) or not expected_error_idiom:
                     hits.append(handler)
             for child in handler.body:
@@ -247,9 +280,24 @@ def _scan_python(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
         return
 
     rel = str(path)
+    aliased_mock_calls: dict[str, str] = {}
+    aliased_mock_modules: set[str] = set()
+
+    # Pre-pass: collect aliased mock imports so `from unittest.mock import patch as p; p(...)` is caught.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and "unittest.mock" in node.module:
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                if alias.name in MOCK_CALL_NAMES:
+                    aliased_mock_calls[bound] = alias.name
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "unittest.mock" or alias.name.endswith(".mock"):
+                    bound = alias.asname or alias.name.split(".")[-1]
+                    aliased_mock_modules.add(bound)
 
     for node in ast.walk(tree):
-        # 1. Mock imports
+        # 1. Mock imports (E2E breach immediately; non-E2E tracked separately to avoid double-counting calls)
         if isinstance(node, ast.ImportFrom) and node.module and "unittest.mock" in node.module:
             if is_e2e:
                 metrics.e2e_mock_hits += 1
@@ -257,7 +305,7 @@ def _scan_python(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
                     Finding(rel, node.lineno, "e2e_mock_breach", "error", f"import from {node.module} inside E2E suite")
                 )
             else:
-                metrics.non_e2e_mock_hits += 1
+                metrics.non_e2e_mock_imports += 1
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name == "unittest.mock" or alias.name.endswith(".mock"):
@@ -267,12 +315,18 @@ def _scan_python(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
                             Finding(rel, node.lineno, "e2e_mock_breach", "error", f"import {alias.name} inside E2E suite")
                         )
                     else:
-                        metrics.non_e2e_mock_hits += 1
+                        metrics.non_e2e_mock_imports += 1
 
         # 2. Mock / spy calls
         if isinstance(node, ast.Call):
             recv, name = _call_name(node)
-            if name in MOCK_CALL_NAMES or (recv in MOCK_RECEIVERS and name in MOCK_ATTR_NAMES):
+            is_mock_call = (
+                name in MOCK_CALL_NAMES
+                or name in aliased_mock_calls
+                or (recv in MOCK_RECEIVERS and name in MOCK_ATTR_NAMES)
+                or (recv in aliased_mock_modules and name in MOCK_CALL_NAMES)
+            )
+            if is_mock_call:
                 if is_e2e:
                     metrics.e2e_mock_hits += 1
                     metrics.findings.append(
@@ -318,13 +372,27 @@ def _scan_python(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
                         )
             for handler in _collect_swallowed_excepts(node):
                 metrics.swallowed_except_hits += 1
+                swallow_kind = "pass"
+                if handler.body:
+                    stmt = handler.body[0]
+                    if isinstance(stmt, ast.Return):
+                        swallow_kind = "return"
+                    elif isinstance(stmt, ast.Continue):
+                        swallow_kind = "continue"
+                    elif isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and stmt.value.value is Ellipsis:
+                        swallow_kind = "..."
                 metrics.findings.append(
-                    Finding(rel, handler.lineno, "swallowed_exception", "error", f"{node.name}: except ...: pass hides failures")
+                    Finding(rel, handler.lineno, "swallowed_exception", "error", f"{node.name}: except ...: {swallow_kind} hides failures")
                 )
 
 
+def _strip_block_comments_preserve_lines(text: str) -> str:
+    return JS_BLOCK_COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
 def _scan_js_ts(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    raw_text = path.read_text(encoding="utf-8", errors="replace")
+    text = _strip_block_comments_preserve_lines(raw_text)
     rel = str(path)
     tests_in_file = len(JS_TEST_RE.findall(text))
     metrics.total_tests += tests_in_file
@@ -350,16 +418,42 @@ def _scan_js_ts(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
         if JS_TAUTOLOGY_RE.search(line):
             metrics.tautology_hits += 1
             metrics.findings.append(Finding(rel, idx, "tautology", "error", stripped[:100]))
+        if JS_EMPTY_CATCH_RE.search(line):
+            metrics.swallowed_except_hits += 1
+            metrics.findings.append(Finding(rel, idx, "swallowed_exception", "error", stripped[:100]))
+        if JS_SKIP_RE.search(line):
+            metrics.findings.append(Finding(rel, idx, "skipped_test", "warn", stripped[:100]))
 
 
 def _scan_go_rust(path: Path, is_e2e: bool, metrics: SuiteMetrics) -> None:
-    text = path.read_text(encoding="utf-8", errors="replace")
-    count = len(GO_TEST_RE.findall(text)) if path.suffix == ".go" else len(RUST_TEST_RE.findall(text))
+    raw_text = path.read_text(encoding="utf-8", errors="replace")
+    text = _strip_block_comments_preserve_lines(raw_text)
+    rel = str(path)
+    is_go = path.suffix == ".go"
+    count = len(GO_TEST_RE.findall(text)) if is_go else len(RUST_TEST_RE.findall(text))
     metrics.total_tests += count
+    metrics.partial_language_files += 1
     if is_e2e:
         metrics.e2e_tests += count
     else:
         metrics.non_e2e_tests += count
+
+    lang = "Go" if is_go else "Rust"
+    metrics.findings.append(
+        Finding(rel, 1, "partial_language_coverage", "warn", f"{lang} regex-only scan (manual Two-Edit Bar review required)")
+    )
+    for idx, line in enumerate(text.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("//"):
+            continue
+        if is_go and GO_SKIP_RE.search(line):
+            metrics.findings.append(Finding(rel, idx, "skipped_test", "warn", stripped[:100]))
+        elif not is_go:
+            if RUST_IGNORE_RE.search(line):
+                metrics.findings.append(Finding(rel, idx, "skipped_test", "warn", stripped[:100]))
+            if RUST_TAUTOLOGY_RE.search(line):
+                metrics.tautology_hits += 1
+                metrics.findings.append(Finding(rel, idx, "tautology", "error", stripped[:100]))
 
 
 def scan_paths(paths: list[Path], e2e_dir: Path | None) -> SuiteMetrics:
@@ -397,9 +491,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="+", type=Path, help="Test directories or files to scan.")
     parser.add_argument("--e2e-dir", type=Path, default=None, help="Directory where zero mocks and zero spies are enforced.")
     parser.add_argument("--max-mock-ratio", type=float, default=0.5, help="Max mock sites per non-E2E test in --strict mode (default: 0.5).")
-    parser.add_argument("--strict", action="store_true", help="Exit 1 when hard slop violations or threshold breaches are found.")
+    parser.add_argument("--strict", action="store_true", help="Exit 1 when hard slop violations or threshold breaches are found, or 2 when UNVERIFIED (0 tests found).")
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     args = parser.parse_args(argv)
+
+    if not math.isfinite(args.max_mock_ratio) or args.max_mock_ratio < 0.0:
+        print(f"error: --max-mock-ratio must be a finite non-negative number (got {args.max_mock_ratio!r})", file=sys.stderr)
+        return 2
 
     missing = [str(p) for p in args.paths if not p.exists()]
     if missing:
@@ -411,7 +509,12 @@ def main(argv: list[str] | None = None) -> int:
     hard_errors = [f for f in metrics.findings if f.severity == "error"]
     ratio_breach = metrics.non_e2e_tests > 0 and mock_ratio > args.max_mock_ratio
 
-    verdict = "REJECTED" if (hard_errors or ratio_breach) else "APPROVED"
+    if metrics.files_scanned == 0 or metrics.total_tests == 0:
+        verdict = "UNVERIFIED"
+    elif hard_errors or ratio_breach:
+        verdict = "REJECTED"
+    else:
+        verdict = "APPROVED"
 
     if args.json:
         payload = asdict(metrics)
@@ -434,6 +537,10 @@ def main(argv: list[str] | None = None) -> int:
             f"Swallowed Except: {metrics.swallowed_except_hits} | "
             f"Assertionless: {metrics.assertionless_tests} | Weak-Only: {metrics.weak_not_none_only_tests}"
         )
+        if verdict == "UNVERIFIED":
+            print("[UNVERIFIED] no test functions found in scanned path(s); empty suite cannot be APPROVED")
+        if metrics.partial_language_files > 0:
+            print(f"[WARN] {metrics.partial_language_files} Go/Rust file(s) used partial regex coverage; manual review required")
         if ratio_breach:
             print(f"[ERROR] non_e2e_mock_ratio {mock_ratio:.2f} exceeds limit {args.max_mock_ratio:.2f}")
         for f in metrics.findings[:50]:
@@ -441,8 +548,11 @@ def main(argv: list[str] | None = None) -> int:
         if len(metrics.findings) > 50:
             print(f"... and {len(metrics.findings) - 50} more findings (use --json for full list)")
 
-    if args.strict and verdict == "REJECTED":
-        return 1
+    if args.strict:
+        if verdict == "UNVERIFIED":
+            return 2
+        if verdict == "REJECTED":
+            return 1
     return 0
 
 

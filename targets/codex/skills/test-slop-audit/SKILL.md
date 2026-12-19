@@ -39,8 +39,8 @@ Reject any test that mocks the system under test, spies on private helpers (`ass
 ### 3. Deliver Verdict & Rewrite Plan
 
 Return:
-- **Verdict**: `CLEAN` (0 blocking violations) or `SLOP DETECTED` (count of blocking violations)
-- **Raw scanner output** and exit code
+- **Verdict**: `CLEAN` (0 blocking violations, >= 1 test scanned), `SLOP DETECTED` (blocking violations or mock-ratio breach), or `UNVERIFIED` (0 tests found — exit code `2` under `--strict`)
+- **Raw scanner output** and exit code (including any partial-coverage Go/Rust warnings)
 - **Findings table** (`path:line`, slop class, why it lies, required zero-mock replacement)
 
 For full runtime verification after the suite is clean, follow up with live black-box end-to-end verification against the real built artifact.

@@ -35,9 +35,10 @@ Stateful release gate driving the real built artifact through its native toolcha
 6. **S4 `FINAL_GATE` (`Strict Pass/Fail`, `Unverified = Fail`):**
    - `APPROVED`: `failed == 0`, `unverified == 0`, every acceptance criterion proven live, all 3 Breaker skills met minimum probes, and `S3` passed 3 chained probes.
    - `REJECTED`: any `FAIL`, any `UNVERIFIED`, or any unproven criterion / skipped attack class. List all unexecuted checks under `unverified_risk_zone` as `UNVERIFIED (FAIL)`.
-7. **S5 `REGRESSION_DEFENSE_LOOP` (only when `enable_defense_loop` is `true` and `S4` is `REJECTED`):**
+7. **S5 `REGRESSION_DEFENSE_LOOP` (only when `enable_defense_loop` is `true` and `S4` is `REJECTED`, max 2 rounds):**
    - Dispatch **Builder** running [probes/defense-remediation.md](probes/defense-remediation.md); require `approval_status: "PENDING_FRESH_BREAKER"` with red-before-fix and green-after-fix zero-mock evidence.
-   - Dispatch a **fresh Breaker** to re-run every failed MRE, `S1`, and `S3` on `touched_boundaries` until `S4` returns `APPROVED`.
+   - Dispatch a **fresh Breaker** to re-run every failed MRE, `S1`, and `S3` on `touched_boundaries`.
+   - Cap `S5` at **2 rounds** (prevent infinite loops). If round 2 still returns `REJECTED`, halt, keep verdict `REJECTED`, and report remaining `defect_reports` and `unverified_risk_zone` as known blockers.
 
 ## Output Schema
 

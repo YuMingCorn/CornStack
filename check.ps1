@@ -6,11 +6,13 @@
 #      disable-model-invocation is true, and description asks for manual invocation.
 #   3. Both READMEs list every agent as `name` and every skill as `/name`, and
 #      the agent and skill counts in them are right.
-#   4. Running build.ps1 produces no diff in targets\ (so targets\ is up to date).
-#   5. The .ps1 files contain ASCII characters only.
-#   6. plugin.json and .claude-plugin\marketplace.json parse as valid JSON.
-#   7. Relative markdown links and skill path pointers under skills\ and READMEs exist.
+#   4. Running build.ps1 into a temp dir produces no diff in targets\ (non-mutating check).
+#   5. All .ps1 files in the repo (excluding .git, targets\, and local-backups\) contain ASCII characters only.
+#   6. plugin.json, targets\claude\.claude-plugin\plugin.json, and .claude-plugin\marketplace.json are valid and match version;
+#      targets\codex\skills\<name>\agents\openai.yaml enforces allow_implicit_invocation: false.
+#   7. Relative markdown links and skill path pointers under agents\, skills\, docs\, evals\, and READMEs exist (skipping fenced code blocks).
 #   8. Layered skill architecture boundaries: directory hygiene and one-way dependencies.
+#   9. Closed-loop Python verification: ast.parse syntax check scripts, run tests\ via unittest, and self-audit tests\ with audit_test_slop.py --strict.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -48,6 +50,8 @@ function Read-Frontmatter([string]$path) {
             $k = $Matches[1]; $v = $Matches[2].Trim()
             if ($v -eq '') { $fm[$k] = @(); $listKey = $k }
             else { $fm[$k] = Unquote-Yaml $v; $listKey = $null }
+        } elseif ($line.Trim()) {
+            throw "$path has unparseable frontmatter line: $line"
         }
     }
     return $fm
@@ -92,7 +96,8 @@ function Get-TreeSnapshot([string]$dir) {
 # 1. Shared Antigravity Agents
 $agents = @()
 foreach ($f in (Get-ChildItem (Join-Path $repo 'agents') -Filter '*.md' | Sort-Object Name)) {
-    $fm = Read-Frontmatter $f.FullName
+    try { $fm = Read-Frontmatter $f.FullName }
+    catch { $problems.Add("agents/$($f.Name): $($_.Exception.Message)"); continue }
     if (-not $fm['name'] -or -not $fm['description']) { $problems.Add("agents/$($f.Name): needs name and description"); continue }
     if ($fm['name'] -cne $f.BaseName) { $problems.Add("agents/$($f.Name): name '$($fm['name'])' differs from the file name") }
     if ($fm['name'] -cnotmatch '^[a-z0-9_-]+$') { $problems.Add("agents/$($f.Name): name must be lowercase letters, digits, - or _") }
@@ -113,7 +118,8 @@ $skills = @()
 foreach ($d in (Get-ChildItem (Join-Path $repo 'skills') -Directory | Where-Object { $_.Name -ne 'synced' } | Sort-Object Name)) {
     $file = Join-Path $d.FullName 'SKILL.md'
     if (-not (Test-Path $file)) { $problems.Add("skills/$($d.Name): no SKILL.md"); continue }
-    $fm = Read-Frontmatter $file
+    try { $fm = Read-Frontmatter $file }
+    catch { $problems.Add("skills/$($d.Name)/SKILL.md: $($_.Exception.Message)"); continue }
     if ($fm['name'] -cne $d.Name) { $problems.Add("skills/$($d.Name)/SKILL.md: name '$($fm['name'])' differs from the folder name") }
     if (-not $fm['description']) { $problems.Add("skills/$($d.Name)/SKILL.md: no description") }
     elseif ($fm['description'].Length -gt 1024) { $problems.Add("skills/$($d.Name)/SKILL.md: description exceeds 1024 chars") }
@@ -141,31 +147,40 @@ foreach ($r in $readmes) {
     }
 }
 
-# 4. targets\ is up to date with build.ps1
+# 4. targets\ is up to date with build.ps1 (non-mutating: builds into a temp dir and diffs)
 $targetsDir = Join-Path $repo 'targets'
-$before = Get-TreeSnapshot $targetsDir
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'build.ps1') | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    $problems.Add("build.ps1 failed (exit code $LASTEXITCODE)")
-} else {
-    $after = Get-TreeSnapshot $targetsDir
-    $diffFiles = @()
-    foreach ($k in $after.Keys) {
-        if (-not $before.ContainsKey($k) -or $before[$k] -ne $after[$k]) { $diffFiles += $k }
+$tempOut = Join-Path ([IO.Path]::GetTempPath()) ("corn_stack_check_" + [Guid]::NewGuid().ToString('N'))
+try {
+    $before = Get-TreeSnapshot $targetsDir
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'build.ps1') -OutDir $tempOut | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        $problems.Add("build.ps1 failed (exit code $LASTEXITCODE)")
+    } else {
+        $after = Get-TreeSnapshot $tempOut
+        $diffFiles = @()
+        foreach ($k in $after.Keys) {
+            if (-not $before.ContainsKey($k) -or $before[$k] -ne $after[$k]) { $diffFiles += $k }
+        }
+        foreach ($k in $before.Keys) {
+            if (-not $after.ContainsKey($k)) { $diffFiles += $k }
+        }
+        if ($diffFiles.Count -gt 0) {
+            $sample = ($diffFiles | Sort-Object | Select-Object -First 5) -join ', '
+            $problems.Add("targets\ is out of date ($($diffFiles.Count) files differ, e.g. $sample). Run .\build.ps1 and re-run check.ps1.")
+        }
     }
-    foreach ($k in $before.Keys) {
-        if (-not $after.ContainsKey($k)) { $diffFiles += $k }
-    }
-    if ($diffFiles.Count -gt 0) {
-        $problems.Add("targets\ was out of date and regenerated by build.ps1 ($($diffFiles.Count) files changed). Rerun check.ps1 after reviewing.")
-    }
+} finally {
+    if (Test-Path $tempOut) { Remove-Item -Recurse -Force $tempOut -ErrorAction SilentlyContinue }
 }
 
-# 5. ASCII-only PowerShell scripts
-foreach ($f in (Get-ChildItem $repo -Filter '*.ps1')) {
+# 5. ASCII-only PowerShell scripts (recursive, excluding .git, targets, and local-backups)
+foreach ($f in (Get-ChildItem $repo -Recurse -File -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(?:\.git|targets|local-backups)\\' })) {
     $bytes = [IO.File]::ReadAllBytes($f.FullName)
     $bad = @($bytes | Where-Object { $_ -gt 127 }).Count
-    if ($bad -gt 0) { $problems.Add("$($f.Name): $bad non-ASCII bytes") }
+    if ($bad -gt 0) {
+        $relPs = $f.FullName.Substring($repo.Length + 1).Replace('\', '/')
+        $problems.Add("${relPs}: $bad non-ASCII bytes")
+    }
 }
 
 # 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json) and version parity
@@ -214,6 +229,27 @@ if (-not (Test-Path $marketFile)) {
     }
 }
 if ($pluginVersion) {
+    $claudePluginFile = Join-Path $repo 'targets\claude\.claude-plugin\plugin.json'
+    if (-not (Test-Path $claudePluginFile)) {
+        $problems.Add('targets/claude/.claude-plugin/plugin.json: missing')
+    } else {
+        try {
+            $cpj = (Read-Text $claudePluginFile) | ConvertFrom-Json
+            if ($cpj.version -cne $pluginVersion) {
+                $problems.Add("targets/claude/.claude-plugin/plugin.json: version '$($cpj.version)' differs from plugin.json '$pluginVersion'")
+            }
+        } catch {
+            $problems.Add("targets/claude/.claude-plugin/plugin.json: invalid JSON ($($_.Exception.Message))")
+        }
+    }
+    foreach ($s in $skills) {
+        $yamlPath = Join-Path $repo "targets\codex\skills\$s\agents\openai.yaml"
+        if (-not (Test-Path $yamlPath)) {
+            $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing")
+        } elseif ((Read-Text $yamlPath) -notmatch 'allow_implicit_invocation:\s*false') {
+            $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing 'allow_implicit_invocation: false'")
+        }
+    }
     foreach ($rm in @('README.md', 'README.zh-TW.md')) {
         $rp = Join-Path $repo $rm
         if (Test-Path $rp) {
@@ -224,14 +260,23 @@ if ($pluginVersion) {
     }
 }
 
-# 7. Internal relative links and skill path pointers
+# 7. Internal relative links and skill path pointers (ignoring fenced code blocks)
 $mdChecks = @(Get-ChildItem (Join-Path $repo 'skills') -Recurse -File -Filter '*.md' | Where-Object { $_.FullName -notmatch '\\synced\\' })
+$mdChecks += @(Get-ChildItem (Join-Path $repo 'agents') -File -Filter '*.md')
+$docsDir = Join-Path $repo 'docs'
+if (Test-Path $docsDir) {
+    $mdChecks += @(Get-ChildItem $docsDir -Recurse -File -Filter '*.md')
+}
+$evalsDir = Join-Path $repo 'evals'
+if (Test-Path $evalsDir) {
+    $mdChecks += @(Get-ChildItem $evalsDir -Recurse -File -Filter '*.md')
+}
 foreach ($rm in @('README.md', 'README.zh-TW.md')) {
     $p = Join-Path $repo $rm
     if (Test-Path $p) { $mdChecks += Get-Item $p }
 }
 foreach ($mf in $mdChecks) {
-    $txt = Read-Text $mf.FullName
+    $txt = Strip-FencedCodeBlocks (Read-Text $mf.FullName)
     $relFile = $mf.FullName.Substring($repo.Length + 1).Replace('\', '/')
     foreach ($m in [regex]::Matches($txt, '\[[^\]]+\]\(([^)]+)\)')) {
         $href = $m.Groups[1].Value.Trim()
@@ -341,7 +386,58 @@ foreach ($mf in $mdChecks) {
     }
 }
 
-Write-Host "Checked $($agents.Count) shared agents, $($skills.Count) shared skills."
+# 9. Closed-loop Python verification (compile scripts, run tests\, self-audit tests\)
+$pyCmd = $null
+$pyPrefix = @()
+if (Get-Command uv -ErrorAction SilentlyContinue) {
+    $pyCmd = 'uv'
+    $pyPrefix = @('run', '--no-project', 'python', '-I')
+} elseif (Get-Command python -ErrorAction SilentlyContinue) {
+    $pyCmd = 'python'
+    $pyPrefix = @('-I')
+}
+$pyScripts = @(Get-ChildItem (Join-Path $repo 'skills') -Recurse -File -Filter '*.py' | Where-Object { $_.FullName -notmatch '\\__pycache__\\' })
+$testsDir = Join-Path $repo 'tests'
+if (-not $pyCmd) {
+    $problems.Add("python runtime not found (need uv or python to verify scripts and tests/)")
+} else {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        foreach ($ps in $pyScripts) {
+            $relPy = $ps.FullName.Substring($repo.Length + 1).Replace('\', '/')
+            $compileOut = & $pyCmd @pyPrefix -c "import ast, pathlib, sys; p = pathlib.Path(sys.argv[1]); ast.parse(p.read_text(encoding='utf-8'), filename=str(p))" $ps.FullName 2>&1 | ForEach-Object { "$_" }
+            if ($LASTEXITCODE -ne 0) {
+                $problems.Add("${relPy}: syntax check failed ($($compileOut -join ' '))")
+            }
+        }
+        if (Test-Path $testsDir) {
+            $prevLocation = Get-Location
+            try {
+                Set-Location $repo
+                $utOut = & $pyCmd @pyPrefix -m unittest discover -s $testsDir -p 'test_*.py' 2>&1 | ForEach-Object { "$_" }
+                if ($LASTEXITCODE -ne 0) {
+                    $tail = ($utOut | Select-Object -Last 8) -join ' | '
+                    $problems.Add("tests/: unittest failed (exit $LASTEXITCODE): $tail")
+                }
+            } finally {
+                Set-Location $prevLocation
+            }
+            $auditor = Join-Path $repo 'skills\test-slop-audit\scripts\audit_test_slop.py'
+            if (Test-Path $auditor) {
+                $slopOut = & $pyCmd @pyPrefix $auditor $testsDir --strict 2>&1 | ForEach-Object { "$_" }
+                if ($LASTEXITCODE -ne 0) {
+                    $tail = ($slopOut | Select-Object -Last 8) -join ' | '
+                    $problems.Add("tests/: audit_test_slop.py --strict failed (exit $LASTEXITCODE): $tail")
+                }
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+}
+
+Write-Host "Checked $($agents.Count) shared agents, $($skills.Count) shared skills, $($pyScripts.Count) Python scripts."
 if ($problems.Count -eq 0) { Write-Host 'PASS'; exit 0 }
 $problems | ForEach-Object { Write-Host "  $_" }
 Write-Host "FAIL ($($problems.Count) problems)"

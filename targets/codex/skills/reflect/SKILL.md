@@ -1,0 +1,60 @@
+---
+name: reflect
+description: "Distills real development friction, repeated corrections, or high-cost bugs from the current session or diff into sanitized, reusable proposals routed to structural checks, principles, playbooks, or skills (read-only by default). Use only when the user types /reflect."
+---
+
+# Reflect (Distillation Meta-Loop)
+
+Turn concrete friction from real engineering work into tight, reusable library improvements instead of ad-hoc prose. Read-only by default: propose changes first and edit files only after explicit user approval.
+
+Optional input: `[focus area, commit/diff range, or raw lesson notes; default: current session and working tree diff]`. Reply in the user's language (default Traditional Chinese) while preserving canonical English technical terms.
+
+## Core Discipline
+
+1. **Strict intake bar:** Promote a lesson only if it **recurred >= 2 times** OR caused a **high-cost failure** (false green, data loss, infinite loop, security/privacy leak, broken release gate). Drop one-off quirks and framework-specific rules; keep those in the local project's own instructions.
+2. **3-tier carrier priority (strongest first):**
+   1. **Structural check (preferred):** deterministic lint, `--strict` script flag, CI check, or zero-mock test.
+   2. **Leaf principle:** short, cross-task engineering judgment rule with zero dependencies.
+   3. **Playbook or Skill (last resort):** multi-step workflow or specialized output contract that cannot live inside an existing flow.
+3. **Cross-repo privacy boundary:**
+   - **Outside `corn-stack`:** output a **sanitized**, copy-paste-ready proposal only. Replace local absolute paths, repo/company names, internal URLs, usernames, tokens, and proprietary domain identifiers with generic placeholders. Never write to another repo's `corn-stack` checkout.
+   - **Inside `corn-stack`:** present the exact proposed diff plan and edit files only after explicit user approval.
+4. **No sediment:** Prefer tightening or deleting an existing rule over adding a new file. Flag any existing rule that failed to fire, overlapped another trigger, or added zero lift as a **Prune / Merge** candidate.
+
+## Steps
+
+### 1. Detect Context & Gather Raw Friction
+
+- Determine whether the active workspace is the `corn-stack` source repo (has `plugin.json` with `"name": "corn-stack"`, `agents/`, `skills/`, and `build.ps1`) or an external project.
+- Inspect the user's specified scope (or the current session history plus read-only `git status` / `git diff --stat` when inside a repo) to list every concrete stall, repeated correction, false green, workaround, or wasted round.
+- **Done when:** each candidate lists the exact observed symptom and evidence (or is marked `user-reported` / `session-only`).
+
+### 2. Filter & Classify Every Candidate
+
+Apply the intake bar and 3-tier carrier priority to each candidate:
+
+- **Reject** (list briefly with 1-line reason): one-off incident, project/framework-specific rule, or already enforced by an existing tool/default behavior.
+- **Prune / Merge**: existing prose that stayed silent, duplicated another rule, or is now redundant with model defaults or a script check.
+- **Promote**: assign exactly one primary carrier (`Script / Check / Test`, `Principle`, `Playbook`, or `Skill`), state the **theme** (`Framing`, `Design`, `Implementation`, `Verification`, `Review`, `Orchestration`, or `Meta-Loop`), and explain why a stronger carrier does not fit.
+- **Done when:** every candidate is classified as `PROMOTE`, `PRUNE / MERGE`, or `REJECT`, with zero private strings remaining in cross-repo outputs.
+
+### 3. Draft Sanitized Proposal (+ Paired Eval Case)
+
+For each `PROMOTE` or `PRUNE / MERGE` item, produce:
+
+- **Target carrier & minimal edit:** exact rule, script guard, test case, or deletion (keep prose tight; use positive phrasing and checkable completion criteria).
+- **Root failure mode:** the specific defect or repeat correction it prevents (`>= 2 hits` or `high-cost`).
+- **Paired eval sketch** (for prose rules, `Principle`, `Playbook`, or `Skill`): 1–2 concrete failure prompts with observable pass/fail criteria (saved under repo-root `evals/<name>.md` when applying inside `corn-stack`, excluded from installed bundles).
+- **Done when:** the user can copy-paste the proposal into `corn-stack` as-is (external mode) or approve/reject each item one by one (in-repo mode).
+
+### 4. Apply Only With Approval (In-Repo Mode Only)
+
+- Outside `corn-stack`: stop after presenting the sanitized proposal.
+- Inside `corn-stack`: wait for explicit approval before editing source files, updating docs/ADRs, rebuilding targets, or running verification checks.
+
+## Output Format
+
+1. **Context:** `external (sanitized proposal only)` or `in-repo (corn-stack — read-only until approved)`.
+2. **Triage Table:** `Candidate | Evidence / Hits | Verdict (PROMOTE / PRUNE / REJECT) | Carrier & Theme | Why`.
+3. **Ready-to-Apply Proposals:** compact fenced blocks for each `PROMOTE` / `PRUNE / MERGE` item (including the paired eval sketch for prose changes).
+4. **Sanitization Check:** one line confirming private paths, names, URLs, and secrets were stripped (or noting what to scrub manually if ambiguous).

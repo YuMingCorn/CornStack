@@ -11,12 +11,41 @@ import html
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
+ABS_LOCAL_PATH_RE = re.compile(
+    r"^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/]|/(?:Users|home|root|private/var|tmp)/)"
+)
+
+
+def _lint_source_privacy(meta: list[dict[str, Any]]) -> list[str]:
+    warnings: list[str] = []
+    for el in meta:
+        el_id = str(el.get("id") or el.get("title") or "element")
+        for src in el.get("source") or []:
+            if isinstance(src, str) and ABS_LOCAL_PATH_RE.match(src.strip()):
+                warnings.append(
+                    f"Element '{el_id}' source embeds local absolute path '{src}' (use repo-relative path:line)"
+                )
+    return warnings
+
+
+def _safe_script_json(payload: Any) -> str:
+    return (
+        json.dumps(payload, ensure_ascii=False)
+        .replace("</", "<\\/")
+        .replace("<!--", "<\\!--")
+        .replace("<script", "<\\u0073cript")
+        .replace("<SCRIPT", "<\\u0053CRIPT")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 # ---------------------------------------------------------------------------
 # Presets (Clean SaaS palette shared across Architecture, Flowchart & Sequence)
@@ -2017,7 +2046,7 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
         }
         for t in tabs
     ]
-    safe_meta_json = json.dumps(meta_payload, ensure_ascii=False).replace("</", "<\\/")
+    safe_meta_json = _safe_script_json(meta_payload)
 
     tpl_parts: list[str] = []
     for i, t in enumerate(tabs):
@@ -2533,8 +2562,10 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     const m = relSource.match(/^(.+?):(\\d+)(?:-\\d+)?$/);
     const relPath = (m ? m[1] : relSource).replace(/\\\\/g, '/').replace(/^\\/+/, '');
     const line = m ? ':' + m[2] : '';
+    const encRoot = cleanRoot.split('/').map((seg, idx) => (idx === 0 && /^[A-Za-z]:$/.test(seg)) ? seg : encodeURIComponent(seg)).join('/');
+    const encRel = relPath.split('/').map((seg) => encodeURIComponent(seg)).join('/');
     const prefix = cleanRoot.startsWith('/') ? 'vscode://file' : 'vscode://file/';
-    return `${{prefix}}${{cleanRoot}}/${{relPath}}${{line}}`;
+    return `${{prefix}}${{encRoot}}/${{encRel}}${{line}}`;
   }}
 
   function renderInspector(elId) {{
@@ -3053,7 +3084,22 @@ def render_png(svg_text: str, out_png: Path, w: int, h: int, scale: int, font_wa
             "--hide-scrollbars",
             html_path.as_uri(),
         ]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            proc = subprocess.run(
+                cmd,
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                timeout=60,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"Browser PNG render timed out after 60s ({browser})") from exc
+        if proc.returncode != 0:
+            err = proc.stderr.decode("utf-8", errors="replace").strip()
+            snippet = err[:400] if err else f"exit code {proc.returncode}"
+            raise RuntimeError(f"Browser PNG render failed ({browser}): {snippet}")
+        if not out_png.is_file() or out_png.stat().st_size == 0:
+            raise RuntimeError(f"Browser exited 0 but did not write a non-empty PNG: {out_png}")
 
 
 def main() -> int:
@@ -3070,6 +3116,24 @@ def main() -> int:
     parser.add_argument("--no-png", action="store_true", help="Skip PNG rasterization.")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero if geometry linter reports warnings.")
     args = parser.parse_args()
+
+    if args.scale < 1:
+        print(f"Error: --scale must be >= 1 (got {args.scale})", file=sys.stderr)
+        return 2
+    if args.font_wait_ms < 0:
+        print(f"Error: --font-wait-ms must be >= 0 (got {args.font_wait_ms})", file=sys.stderr)
+        return 2
+
+    def _load_spec(path: Path) -> dict[str, Any]:
+        if not path.is_file():
+            raise ValueError(f"spec file not found: {path}")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"invalid JSON spec '{path}': {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"spec '{path}' must be a JSON object")
+        return data
 
     if args.suite:
         if not args.out_dir:
@@ -3089,8 +3153,14 @@ def main() -> int:
                 suffix += 1
             used_slugs.add(slug)
 
-            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            try:
+                spec = _load_spec(spec_path)
+            except ValueError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 2
             svg_text, warnings, w, h = build_svg(spec)
+            bundle = _build_tab_bundle(spec, slug=slug, tab_id=slug, primary_svg=svg_text, w=w, h=h)
+            warnings.extend(_lint_source_privacy(bundle["meta"]))
             for warn in warnings:
                 msg = f"[{slug}] {warn}"
                 print(f"[LINT WARNING] {msg}", file=sys.stderr)
@@ -3103,10 +3173,13 @@ def main() -> int:
             if not args.no_png:
                 png_out = out_dir / f"{slug}.png"
                 bg_color = "#0F1419" if is_dark_theme(spec) else "#FFFFFF"
-                render_png(svg_text, png_out, w, h, args.scale, args.font_wait_ms, bg_color=bg_color)
+                try:
+                    render_png(svg_text, png_out, w, h, args.scale, args.font_wait_ms, bg_color=bg_color)
+                except RuntimeError as exc:
+                    print(f"Error: {exc}", file=sys.stderr)
+                    return 2
                 print(f"PNG written: {png_out} ({png_out.stat().st_size} bytes, {w * args.scale}x{h * args.scale})")
 
-            bundle = _build_tab_bundle(spec, slug=slug, tab_id=slug, primary_svg=svg_text, w=w, h=h)
             tab_bundles.append(bundle)
 
             single_html_out = out_dir / f"{slug}.html"
@@ -3128,8 +3201,14 @@ def main() -> int:
     if not args.spec or not args.svg:
         parser.error("spec and --svg are required in single-diagram mode (or pass --suite ... --out-dir ...).")
 
-    spec = json.loads(args.spec.read_text(encoding="utf-8"))
+    try:
+        spec = _load_spec(args.spec)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     svg_text, warnings, w, h = build_svg(spec)
+    bundle = _build_tab_bundle(spec, slug=args.svg.stem, tab_id=args.svg.stem, primary_svg=svg_text, w=w, h=h)
+    warnings.extend(_lint_source_privacy(bundle["meta"]))
     for warn in warnings:
         print(f"[LINT WARNING] {warn}", file=sys.stderr)
 
@@ -3140,11 +3219,14 @@ def main() -> int:
     rendered_png: Path | None = None
     if not args.no_png and args.png:
         bg_color = "#0F1419" if is_dark_theme(spec) else "#FFFFFF"
-        render_png(svg_text, args.png, w, h, args.scale, args.font_wait_ms, bg_color=bg_color)
+        try:
+            render_png(svg_text, args.png, w, h, args.scale, args.font_wait_ms, bg_color=bg_color)
+        except RuntimeError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         rendered_png = args.png
         print(f"PNG written: {args.png} ({args.png.stat().st_size} bytes, {w * args.scale}x{h * args.scale})")
 
-    bundle = _build_tab_bundle(spec, slug=args.svg.stem, tab_id=args.svg.stem, primary_svg=svg_text, w=w, h=h)
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(build_interactive_html([bundle], page_title=bundle["title"]), encoding="utf-8")

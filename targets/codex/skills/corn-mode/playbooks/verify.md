@@ -11,10 +11,11 @@ Use when verifying a branch, PR, feature, CLI, API, library, or test suite befor
    - **Tier 3 — Hostile release gate (default for `verify` / pre-release / untrusted AI code):** run both skills in order:
      1. `../../test-slop-audit/SKILL.md` (any unaddressed critical slop violation blocks `APPROVED`).
      2. `../../adversarial-qa/SKILL.md` with fresh read-only Breaker subagent(s) (`worker.md`).
-3. **Fix loop (only when asked to fix until clean):**
+3. **Fix loop (only when asked to fix until clean, max 2 rounds):**
    - Pass `REJECTED` forensics and slop findings to `builder` (`inherit`) with `worker.md` running `../../adversarial-qa/references/probes/defense-remediation.md`.
-   - Dispatch a **fresh** Breaker / `checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries until `APPROVED` / `PASS`.
+   - Dispatch a **fresh** Breaker / `checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries.
+   - Cap auto-remediation at **2 rounds**. If round 2 still returns `REJECTED` / `FAIL` (or two fixes share one failing premise), stop, invoke `../../first-principle/SKILL.md` to test the premise, and surface the remaining defects plainly.
 
 ## Done when
 
-A fresh read-only verifier returns a binary verdict (`APPROVED`/`PASS` or `REJECTED`/`FAIL`) backed by raw command output, exit codes, and zero unverified claims.
+A fresh read-only verifier returns a binary verdict (`APPROVED`/`PASS` or `REJECTED`/`FAIL`) backed by raw command output, exit codes, zero unverified claims passed silently, and any unmet or skipped items listed explicitly as known limitations.

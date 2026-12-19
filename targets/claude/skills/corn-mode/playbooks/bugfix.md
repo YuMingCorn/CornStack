@@ -14,4 +14,4 @@ Use when diagnosing and fixing a bug, crash, or regression.
 
 ## Done when
 
-Both raw `red` (before fix) and raw `green` (after fix) evidence are captured and a fresh verifier returns `PASS` / `APPROVED`.
+Both raw `red` (before fix) and raw `green` (after fix) evidence are captured, a fresh verifier returns `PASS` / `APPROVED`, and any unverified adjacent scenarios are listed explicitly as known limitations.
