@@ -23,6 +23,11 @@ Used by a fresh read-only `checker` during **Independent Visual Check** (Stage 4
 - [ ] **No fabricated modules or calls**: every checked component, ownership badge (`自建` / `外部服務` / `開源` / `外部`), and directional edge matches real code.
 - [ ] **Honest static boundaries**: dynamic dispatch, reflection, or runtime-wired hooks that cannot be proven statically are explicitly marked `? / runtime-bound` rather than stated as certainty.
 
+## 4. Diagram Viewer & Guide Integrity
+
+- [ ] **Repo-relative `source` paths only**: confirm every `source` value in the spec, **Diagram Viewer** (`.html`), and **Diagram Guide** (`.md`) uses repo-relative `path:line` paths with zero local machine absolute paths (`C:\`, `D:\`, `/Users/`, etc.).
+- [ ] **Deliverables exist and are non-empty**: when `.html` (**Diagram Viewer** / suite `index.html`) or `.md` (**Diagram Guide** / suite `README.md`) outputs are produced, confirm each file exists on disk and is non-empty.
+
 ## Verdict Format
 
 Return:

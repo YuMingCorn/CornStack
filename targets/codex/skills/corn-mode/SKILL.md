@@ -22,7 +22,7 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Verify code / release gate / black-box adversarial QA（完整程式碼驗證與黑箱壓測）** | [`playbooks/verify.md`](playbooks/verify.md) + `../test-slop-audit/SKILL.md` + `../adversarial-qa/SKILL.md` | `checker`, `audit`, fresh Breaker (`self` read-only) |
 | **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（架構健檢、熱點分析與安全重構）** | [`playbooks/arch-audit.md`](playbooks/arch-audit.md) + `../arch-audit/SKILL.md` | `search` (parallel read-only), `builder`, fresh `checker` |
 | **Visualize a codebase / draw architecture, flowchart, or sequence diagram（軟體視覺化畫圖）** | `../arch-diagram/SKILL.md` (`/arch-diagram`) | `explore` / `search`, fresh `checker` |
-| **Translate domain vocabulary for humans（領域專業詞彙：名詞、動詞、形容詞）** | `../lexicon/SKILL.md` (`/lexicon`) | `explore` / `search`, `web-research` |
+| **Elevate a fuzzy request with domain terms（模糊需求轉專有名詞與升級版 Prompt）** | `../lexicon/SKILL.md` (`/lexicon`) | `explore` / `search`, `web-research` |
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `search`, `builder`, fresh `checker` |
 | **Fix a bug / hard regression（修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `search`, `builder`, fresh `checker` |
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> [`playbooks/verify.md`](playbooks/verify.md) | `search`, `builder`, fresh `checker` |

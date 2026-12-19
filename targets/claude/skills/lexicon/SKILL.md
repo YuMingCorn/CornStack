@@ -1,67 +1,67 @@
 ---
 name: lexicon
-description: "Translates a domain's specialist vocabulary for humans into verified Nouns, Verbs, and Adjectives (original term, Chinese translation, plain intuition, usage boundary, combinations, and A-vs-B distinctions) from a topic, codebase, or document. Use only when the user types /lexicon."
-argument-hint: "[optional domain, topic, or path]"
+description: "Turns a fuzzy natural-language request into verified specialist domain terms and a ready-to-copy high-precision rewritten prompt (Prompt Elevation) with low cognitive load, plus light 1-round scoping when too vague or concise term inventory when given a codebase path. Use only when the user types /lexicon."
+argument-hint: "[optional fuzzy request, topic, or path]"
 disable-model-invocation: true
 ---
 
-# Domain Lexicon Translator
+# Domain Lexicon & Prompt Elevator
 
-Extract a domain's real specialist vocabulary and translate it into human-usable language grouped by **Nouns**, **Verbs**, and **Adjectives**, so the human can read primary sources, talk to practitioners, and write high-precision prompts.
+Turn a user's fuzzy, plain-language description into the exact specialist vocabulary of the right domain (**Domain Lexicon**) and rewrite their request into a sharp, copy-paste-ready prompt (**Prompt Elevation**) so an AI model can understand and execute it with high precision—without dumping a heavy textbook glossary on the human.
 
-Optional argument: `[domain, topic, file path, or codebase area; default: topic in the current conversation]`. Talk to the user in the language they use (default Traditional Chinese for explanations, keeping authoritative English terms alongside).
+Optional input: `[fuzzy natural-language request, or a file/folder path or topic; default: current conversation]`. Reply in the user's language (default Traditional Chinese), embedding exact authoritative English specialist terms inline (switch to full English only if the user asks).
 
-Read-only by default: change no project files unless the user explicitly asks to save a glossary file.
+Read-only by default: do not edit project files or begin implementation unless the user explicitly asks to execute or save a file.
 
 ---
 
-## Workflow
+## Mode Detection (Zero-Arg)
+
+- **Primary Mode — Fuzzy Request -> Domain Lexicon -> Prompt Elevation** (default): whenever the user describes a problem, goal, symptom, or rough idea in plain language.
+- **Secondary Mode — Codebase / Topic Inventory**: only when the user explicitly passes a local file/folder path (e.g., `/lexicon src/auth`) or explicitly asks to inventory a topic's vocabulary. Produce a concise high-signal term table grounded in the actual files plus 2–3 ready-to-use prompt cues (never pad with generic words).
+
+---
+
+## Workflow (Primary Mode)
 
 Execute these four steps in order.
 
-### 1. Ground the Vocabulary
+### 1. Assess Clarity (Light Scoping Only When Needed)
 
-Collect real terms from primary material before writing a single definition:
-- **Local codebase or document**: inspect actual files, types, function names, configs, or docs (delegate broad scans to `explore` or `search`).
-- **External discipline or technology**: verify canonical terms and practitioner usage against primary docs, specs, or papers (delegate web lookups to `web-research` when unsure or for fast-moving fields).
-- **Filter strictly**: keep terms that carry real precision or unlock domain thinking; drop generic words and invented jargon.
+- **Clear enough to anchor**: if the user's description already points to a concrete domain or 1–2 candidate mechanisms, **do not interrupt**—proceed straight to Step 2.
+- **Too vague to locate a domain** (e.g., bare `/lexicon` with no context, or "我想讓系統變快"): ask **at most 1 light round** of **2–3 quick multiple-choice questions** (each with a recommended default) just enough to narrow the domain and mechanism. Never run a multi-round exhaustive interview unless the user explicitly asks to keep refining.
+- **User asks to keep refining**: if after delivery the user asks to drill deeper or refine further (e.g., "再細化一點", "繼續追問"), ask another focused 1-round batch (2–3 concrete trade-off or constraint questions) and emit an updated, sharper prompt each round until the user is satisfied.
 
-**Done when:** you have a verified core set covering all three word classes (typically 6-10 Nouns, 5-8 Verbs, 5-8 Adjectives, scaled to topic size).
+### 2. Ground Exact-Hit Domain Terms
 
-### 2. Classify and Translate by Part of Speech
+Verify real practitioner terminology before rewriting a single line:
+- **Unfamiliar or fast-moving domain**: verify canonical specialist terms against primary docs, specs, or practitioner usage (delegate to `web-research` when unsure). Never invent fake jargon.
+- **References local code or docs**: inspect actual files/identifiers via `explore` or `search` so the elevated prompt uses the codebase's real names.
+- **Exact-hit density**: keep only the **3–6 highest-leverage terms** that directly unlock the user's request (plus 1–2 critical `A vs. B` boundary terms only if misusing an adjacent term would mislead the model). Never pad to hit an arbitrary word count.
 
-Present three separate tables in this exact order:
+### 3. Deliver Prompt-First, Low-Cognitive-Load Output
 
-1. **名詞（Nouns — 核心實體、架構單位、角色與機制）**：What exists in this domain?
-2. **動詞（Verbs — 關鍵操作、狀態轉換、工程動作）**：What do practitioners or the system do?
-3. **形容詞（Adjectives — 品質量詞、狀態標籤、設計取捨）**：How do practitioners judge or describe state and quality?
+Present results in this exact order so the user can copy and act immediately without heavy study:
 
-Every table uses the same four columns:
+1. **可直接複製的升級版 Prompt（Prompt Elevation）**
+   - Put the copy-paste-ready prompt in a fenced block right at the top.
+   - Follow the user's language (default Traditional Chinese) with authoritative English specialist terms embedded inline (e.g., *load shedding*, *idempotency key*, *optimistic concurrency control*).
+   - Keep it crisp and actionable: **Goal + Exact Domain Terms + Scope/Constraints + Acceptance Criteria** (never bloat into a multi-page spec).
+   - If the request has a genuine two-way technical fork, state your primary assumption briefly and add **at most 1** short alternate-direction switch note (e.g., "若你其實是指 B，把 X 換成 Y").
+2. **白話 → 專有名詞對照（精準命中 3–6 詞）**
+   - One compact 3-column table—no forced Nouns/Verbs/Adjectives split:
 
-| 原詞 (Term) | 領域譯名 | 一句白話直覺 | 使用時機與邊界 |
-|---|---|---|---|
+   | 你的原話 | 領域專有名詞（詞性） | 為什麼這樣換 |
+   |---|---|---|
 
-Rules for each cell:
-- **原詞 (Term)**: canonical spelling and part-of-speech form (use base verb form for Verbs, adjective form for Adjectives; note standard abbreviation if practitioners use it).
-- **領域譯名**: idiomatic Chinese translation used in the field (keep widely untranslated terms paired with a short Chinese gloss rather than forcing awkward literal translations).
-- **一句白話直覺**: one concrete sentence a human grasps in 3 seconds, no circular definitions.
-- **使用時機與邊界**: when to reach for this word, or which adjacent concept it excludes.
-
-**Done when:** all three tables are populated with distinct, non-overlapping specialist terms and every cell satisfies the four rules.
-
-### 3. Build the Human Handover Pack
-
-Help the human immediately use these words in prompts, reviews, and reading:
-
-1. **易混詞辨析（`A vs. B`）**: pick 2-4 pairs that newcomers routinely conflate and state the exact boundary in one crisp comparison per pair.
-2. **實戰組合句（Noun x Verb x Adjective）**: write 3-5 realistic sentences or prompt snippets combining terms from all three tables, bolding the domain terms so the human sees how practitioners chain them together.
-3. **延伸查詢關鍵字（Search Cues）**: list 3-5 exact English phrases to search primary docs or papers deeper.
-
-**Done when:** every term bolded in the combination sentences appears in Step 2, and every `A vs. B` pair draws a testable distinction.
+3. **關鍵避雷 `A vs. B`（選用，最多 1–2 組）**
+   - Include **only** when a commonly confused neighbor term would steer the model in the wrong direction; omit this section completely if unnecessary.
+4. **輕量結尾提示**
+   - End with one short line: let the user know they can copy the prompt directly, ask to refine further, or reply to execute with it (staying read-only until they confirm).
 
 ### 4. Output Check
 
 Before replying, verify:
-- Nouns, Verbs, and Adjectives are strictly separated (no nouns drifting into the adjective table or verbs disguised as nouns).
-- Every term is real and verified against the source material.
-- No files were modified unless explicitly requested.
+- Every specialist term embedded in the elevated prompt is real, verified, and listed in the compact mapping table.
+- Total cognitive load is minimal: prompt first, 3–6 exact-hit terms, no textbook padding.
+- No project files were modified and no implementation was started unprompted.

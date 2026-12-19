@@ -17,8 +17,8 @@
 | 靜態稽核測試集是否 mock 灌水或永真斷言 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | 掃描報告、雙改條件分類與重寫清單 |
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
 | 語言無關架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1–S5 診斷、熱點排序、S6 遷移計畫與可選 S7–S8 安全重構 |
-| 透過視覺化架構圖、流程圖、時序圖（或輕量 Mermaid）理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 行前環境檢測與選圖、唯讀靜態盤點、亮／暗色無損 SVG／4K PNG 與獨立視覺複核 |
-| 翻譯某個領域的專業詞彙給人類 | [`/lexicon`](./skills/lexicon/SKILL.md) | 名詞、動詞、形容詞表、易混詞辨析與例句 |
+| 透過視覺化架構圖、流程圖、時序圖（或輕量 Mermaid）理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 唯讀靜態盤點產出無損 SVG／4K PNG、離線自包含 HTML Diagram Viewer（平移縮放、搜尋、`path:line` 證據檢視抽屜、亮／暗色即時切換）、套件 Markdown Diagram Guide 與獨立視覺複核 |
+| 把模糊口語轉成專業術語與升級版 Prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | 可直接複製的升級版 Prompt 與精準術語對照 |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
 | 效能優化、降低記憶體、精簡程式碼、性質測試或形式證明 | [`/forge`](./skills/forge/SKILL.md) | 基線與修改後的實測數據與驗證 diff |
@@ -72,10 +72,10 @@
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1–S8），支援純自然語言自動路由、零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) 跨語言熱點基線掃描（無 Python 自動降級原生 `git log`）、預設 Phase 3 唯讀停靠核准與 CI 適應度函數守護。 |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行行前環境檢測（無瀏覽器降級僅 SVG、無 Python 自動降級純文字 Mermaid）與互動選圖菜單、以唯讀靜態源碼盤點落地事實、透過 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出通過 `--strict` 檢查的亮／暗色無損 SVG 與 4K PNG，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行行前環境檢測（依環境自動降級 SVG+4K PNG+HTML -> SVG+HTML -> 純文字 Mermaid）與零參數自動選圖，透過唯讀靜態盤點落地 `path:line` 證據，經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 與 `--strict` 檢查產出亮／暗色無損 SVG、4K PNG、離線自包含 HTML Diagram Viewer（平移縮放、搜尋、附 `path:line` 證據檢視抽屜、亮／暗色即時切換）與套件 Markdown Diagram Guide，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 核對來源後輸出某領域的名詞、動詞與形容詞對照表，包含譯名、使用邊界、易混詞比較與查詢關鍵字。唯讀。 |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將模糊的自然語言描述轉成經核對的精準領域專有名詞，並直接產出可複製的高精準度升級版 Prompt（**Prompt Elevation**），輸入過於模糊時提供 1 輪輕量收斂提問。唯讀。 |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型／層級，依 `small`、`medium` 或 `large` 預算映射 7 個子代理角色，寫入 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`。 |
 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集，依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件揪出 mock-SUT、spy、永真斷言與吞例外測試。 |
 

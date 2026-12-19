@@ -36,6 +36,14 @@ _Avoid_: Image file, output file, export
 A coordinated set of complementary **Diagram Artifacts** covering the same system across distinct structural and behavioral views.
 _Avoid_: Diagram pack, multi-chart bundle
 
+**Diagram Viewer**:
+A self-contained interactive review interface generated from a **Diagram Spec**, supporting canvas pan and zoom, search highlighting, and element evidence inspection for a single diagram or an entire **Diagram Suite**.
+_Avoid_: HTML preview, web app, dashboard
+
+**Diagram Guide**:
+A Markdown companion document generated alongside a **Diagram Artifact** or **Diagram Suite**, presenting visual previews, review entry points, and element evidence verified through **Static Grounding** for direct reading in repositories or pull requests.
+_Avoid_: Diagram README, doc summary, markdown export
+
 **Static Grounding**:
 Read-only inspection of source files, dependencies, and call paths used to verify every element in a **Diagram Spec** without executing the target software.
 _Avoid_: Static scan, SAST, code guessing
@@ -43,6 +51,16 @@ _Avoid_: Static scan, SAST, code guessing
 **Independent Visual Check**:
 A post-render review performed by a fresh reviewer against both the rendered **Diagram Artifact** and source truth to catch layout defects or unverified claims.
 _Avoid_: Self-check, quick glance
+
+### Domain Translation
+
+**Domain Lexicon**:
+A focused, high-signal set of verified specialist terms that anchors a fuzzy intent or subject to an established domain's real concepts and boundaries.
+_Avoid_: Glossary dump, word list, dictionary
+
+**Prompt Elevation**:
+The act of rewriting a user's vague natural-language request into a concise, high-precision prompt anchored in a verified **Domain Lexicon** and explicit constraints so an AI model executes accurately.
+_Avoid_: Prompt polishing, rewording, template fill
 
 ### Architecture Health
 

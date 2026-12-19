@@ -27,7 +27,16 @@ Select the diagram kind with top-level `"diagram_type"`:
 ```
 
 - `canvas.height`: integer (e.g. `1080`) or `"auto"`. Defaults to `1080` for `architecture`, `"auto"` for `flowchart` and `sequence`.
+- `theme`: `"light"` (default) or `"dark"`. `theme: "dark"` is fully supported across all three modes (`architecture`, `flowchart`, `sequence`) and powers the live Light/Dark toggle in the offline HTML **Diagram Viewer**.
 - `legend`: omit for automatic mode-appropriate legend, set `false` to hide, or pass `{"badge_heading", "line_heading", "badges", "lines"}`.
+
+### Evidence (`source` & `notes`) and Multiline Text
+
+- **Optional `source` and `notes` fields**: Supported on `zone`, `card`, `connector` (`architecture`), `lane`, `node`, `edge` (`flowchart`), and `participant`, `step` (`sequence`):
+  - `source`: string or list of **repo-relative** `path:line` strings (e.g., `"src/auth/guard.py:42"` or `["src/a.py:10", "src/b.py:25"]`). **Never** embed local machine absolute paths (`C:\`, `D:\`, `/Users/`, etc.).
+  - `notes`: string capturing behavioral nuances, static-grounding caveats (such as `? / runtime-bound`), or design rationale.
+  - Both fields populate the HTML **Diagram Viewer** Inspector Drawer and the Markdown **Diagram Guide**.
+- **Multiline `\n` text & strict overflow linting**: Architecture cards (`title` / `sub`), flowchart nodes (`title` / `label` / `sub`), and sequence labels (`label` / `sub` / `text`) support explicit `\n` line breaks. Running with `--strict` lints text-width and height overflow against bounding boxes so wrapped or multiline labels never clip.
 
 ---
 
@@ -48,9 +57,9 @@ Supports **any custom coordinate topology** — do not feel locked to a single g
 5. **Classic 1+3×2 Bento** — Left `actors` (`x: 32, w: 214, h: 848`) + 3 upper zones (`y: 134, h: 440`) + 3 lower zones (`y: 646, h: 336`).
 
 ### Zone & Card Enhancements
-- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` | `"center"`), `emphasis` (`"hub"` adds elevated shadow & bold stroke), `x`, `y`, `w`, `h`.
-- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title`, `sub`, `badge` (`"自建"` | `"外部服務"` | `"開源"` | `"外部"` | `false` | custom dict), `icon`, `emphasis` (`"primary"` adds soft tint + bold border).
-- Connectors: `{"points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true}`.
+- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` | `"center"`), `emphasis` (`"hub"` adds elevated shadow & bold stroke), `x`, `y`, `w`, `h`, plus optional `source` and `notes`.
+- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title` (supports `\n`), `sub` (supports `\n`), `badge` (`"自建"` | `"外部服務"` | `"開源"` | `"外部"` | `false` | custom dict), `icon`, `emphasis` (`"primary"` adds soft tint + bold border), plus optional `source` and `notes`.
+- Connectors: `{"points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true, "source": "...", "notes": "..."}`.
 
 ---
 
@@ -79,8 +88,9 @@ Supports **any custom coordinate topology** — do not feel locked to a single g
 }
 ```
 
-- **Node `shape` values**: `"start"` (solid stadium pill), `"end"` (tinted or solid stadium pill), `"decision"` (amber diamond, supports `\n`), `"process"` (rounded card), `"subroutine"` (double-bar module call box), `"database"` / `"data"` (cylinder drum), `"note"` (dashed callout).
+- **Node `shape` values**: `"start"` (solid stadium pill), `"end"` (tinted or solid stadium pill), `"decision"` (amber diamond, supports `\n`), `"process"` (rounded card), `"subroutine"` (double-bar module call box), `"database"` / `"data"` (cylinder drum), `"note"` (dashed callout). Node text (`title` / `label` / `sub`) supports `\n` line breaks.
 - **Edge routing**: either explicit `"points": [[x,y], ...]` OR anchor-based `"from"`, `"to"`, `"from_side"`, `"to_side"` (`"top"|"bottom"|"left"|"right"`) with optional `"from_offset"`, `"to_offset"`, `"elbow_x"`, `"elbow_y"`, or `"via": [[x,y], ...]`.
+- **Evidence**: `lane`, `node`, and `edge` all accept optional `source` (repo-relative `path:line` string or list) and `notes` (string).
 
 ---
 
@@ -118,8 +128,9 @@ Supports **any custom coordinate topology** — do not feel locked to a single g
 }
 ```
 
-- **Step `kind`**: `"message"` (default; supports self-call when `from == to`), `"phase"` (full-width milestone banner), `"note"` (dashed callout across 1+ lifelines).
+- **Step `kind`**: `"message"` (default; supports self-call when `from == to`), `"phase"` (full-width milestone banner), `"note"` (dashed callout across 1+ lifelines). Step labels support `\n` line breaks.
 - **Frame `kind`**: `"loop"`, `"par"`, `"alt"`, `"opt"`, `"critical"`, `"break"`. Use `"inset": 1` on nested inner frames for clean layered margins.
+- **Evidence**: `participant` and `step` accept optional `source` (repo-relative `path:line` string or list) and `notes` (string).
 
 ---
 

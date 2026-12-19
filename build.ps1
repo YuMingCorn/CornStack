@@ -28,7 +28,7 @@ $claudeSkillHints = @{
     'corn-mode'        = "[describe what you want in plain language]"
     'first-principle'  = "[optional problem to break down]"
     'forge'            = "[optional optimization goal or path]"
-    'lexicon'          = "[optional domain, topic, or path]"
+    'lexicon'          = "[optional fuzzy request, topic, or path]"
     'setup-corn-stack' = "[leave blank for interactive model setup]"
     'test-slop-audit'  = "[optional tests path or leave blank to auto-detect]"
 }
