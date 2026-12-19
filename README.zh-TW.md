@@ -6,7 +6,7 @@
 
 請只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
-![Corn Stack 四層技能架構圖](./docs/diagrams/skills-architecture.svg)
+
 
 ## 快速開始（Quick start）
 
