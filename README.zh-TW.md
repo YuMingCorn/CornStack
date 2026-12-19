@@ -2,7 +2,7 @@
 
 # corn-stack
 
-`corn-stack` 是為 Antigravity CLI（`agy`）、Claude Code 與 Codex 建置的精簡 skills playbook 與 subagent 設定套件。本套件包含 7 個 subagent 與 8 個不重複的 skill，並以 [`/corn-mode`](./skills/corn-mode/SKILL.md) 作為統一入口（Plugin 模式呼叫為 `/corn-stack:corn-mode`）。
+`corn-stack` 是為 Antigravity CLI（`agy`）、Claude Code 與 Codex 建置的精簡 skills playbook 與 subagent 設定套件。本套件採用四層架構（**Mode** -> **Playbooks** -> **Skills** -> **Principles**，詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`），包含 7 個 subagent 與 15 個 skill，並以 [`/corn-mode`](./skills/corn-mode/SKILL.md) 作為統一入口（Plugin 模式呼叫為 `/corn-stack:corn-mode`）。
 
 請只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會自動產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
@@ -12,6 +12,7 @@
 
 | 任務類型 | 路由目標 | 產出 |
 |---|---|---|
+| 設定 7 個子代理的模型選擇與推理預算（`small`、`medium` 或 `large`） | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | 使用者層級模型設定檔（`corn-stack-models.md`） |
 | 分析底層原理或檢驗設計前提 | [`/first-principle`](./skills/first-principle/SKILL.md) | 公理清單、重建解法與風險對照 |
 | 靜態稽核測試集是否 mock 灌水或永真斷言 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | 掃描報告、雙改條件分類與重寫清單 |
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
@@ -25,6 +26,7 @@
 ### 指令範例
 
 ```text
+/corn-stack:corn-mode setup medium
 /corn-stack:corn-mode verify src/auth
 /corn-stack:corn-mode slop-audit tests/
 /corn-stack:corn-mode arch-audit src/
@@ -38,40 +40,59 @@
 
 ## 執行規範
 
-`/corn-stack:corn-mode` 與 [`worker.md`](./skills/corn-mode/worker.md) 強制執行六項規範：
+`/corn-stack:corn-mode` 與 [`worker.md`](./skills/corn-mode/worker.md) 強制執行六項規範（亦沉澱為 6 個可複用的 `principle-*` skill）：
 
 1. 所有通過、修復或加速結論都必須附指令輸出、退出碼或 diff。僅閱讀程式碼視為 `UNVERIFIED`。
 2. 實作與驗證分離。修改程式碼或撰寫圖表規格的 agent 不得自行核准，必須派發全新的 `checker` 或 Breaker 子代理檢查。
 3. 測試必須滿足雙改條件：破壞外部行為時測試失敗，僅重構內部實作時測試維持通過。
 4. 追蹤錯誤至狀態第一次偏離預期的位置並做最小幅度修正。
 5. 大範圍搜尋、多檔稽核、網路查證與黑箱測試交由子代理執行，維持主對話精簡。
-6. 可逆的本機讀取、測試與範圍內編輯直接執行。進行 `git push`、開啟 PR、刪除使用者資料或覆寫家目錄較新檔案前，必須先取得確認。
+6. 可逆的本機讀取、測試與範圍內編輯直接執行。進行 `git push`、開啟 PR、刪除使用者資料或修改範圍外檔案前，必須先取得確認。
 
 ## Skills
 
-全部 8 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 與描述中的 `"Use only when ..."`，Codex 版本另附 `agents/openai.yaml`。
+全部 15 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 與描述中的 `"Use only when ..."`，Codex 版本另附 `agents/openai.yaml`。
 
-呼叫方式：以 Antigravity 或 Claude Code Plugin 安裝時輸入 `/corn-stack:<名稱>`，獨立部署時輸入 `/名稱`，在 Codex 輸入 `$名稱`。其中 7 個 skill 可單獨使用；`/corn-mode` 會讀取 `../<name>/SKILL.md`，需要整包安裝。
+呼叫方式：以 Antigravity 或 Claude Code Plugin 安裝時輸入 `/corn-stack:<名稱>`，獨立部署時輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下：**Mode**（`/corn-mode`）-> **Playbooks**（`skills/corn-mode/playbooks/*.md`）-> **Skills**（8 個獨立能力）-> **Principles**（6 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
 
 <details>
-<summary>全部 8 個 skill</summary>
+<summary>全部 15 個 skill（依四層架構分組）</summary>
+
+### Mode（1）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
-| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），串接劇本、`/test-slop-audit`、`/adversarial-qa`、`/arch-audit`、`/arch-diagram`、`/lexicon`、`/first-principle` 與 `/forge`。 |
-| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集，依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件揪出 mock-SUT、spy、永真斷言與吞例外測試。 |
-| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任三層 QA 框架（[`zero-trust-constitution.md`](./skills/adversarial-qa/guardrails/zero-trust-constitution.md)＋5 個無狀態原子技能＋[`zero-trust-e2e-gate.md`](./skills/adversarial-qa/playbooks/zero-trust-e2e-gate.md)），涵蓋 [`attack-matrix.md`](./skills/adversarial-qa/references/attack-matrix.md)、零錯誤觸發 Hell-Mode 第二輪與可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
+| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），擁有 `playbooks/` 並協調各 Skill、Principle 與子代理。 |
+
+### Skills（8）
+
+| Skill | 支援工具 | 功能 |
+|---|---|---|
+| [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1–S8），支援純自然語言自動路由、零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) 跨語言熱點基線掃描（無 Python 自動降級原生 `git log`）、預設 Phase 3 唯讀停靠核准與 CI 適應度函數守護。 |
 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行行前環境檢測（無瀏覽器降級僅 SVG、無 Python 自動降級純文字 Mermaid）與互動選圖菜單、以唯讀靜態源碼盤點落地事實、透過 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出通過 `--strict` 檢查的亮／暗色無損 SVG 與 4K PNG，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 核對來源後輸出某領域的名詞、動詞與形容詞對照表，包含譯名、使用邊界、易混詞比較與查詢關鍵字。唯讀。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 核對來源後輸出某領域的名詞、動詞與形容詞對照表，包含譯名、使用邊界、易混詞比較與查詢關鍵字。唯讀。 |
+| [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型／層級，依 `small`、`medium` 或 `large` 預算映射 7 個子代理角色，寫入 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`。 |
+| [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集，依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件揪出 mock-SUT、spy、永真斷言與吞例外測試。 |
+
+### Principles（6）
+
+| Skill | 支援工具 | 功能 |
+|---|---|---|
+| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff；僅憑檢視程式碼視為 `UNVERIFIED`。 |
+| [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI、Claude Code、Codex | 透過全新唯讀 `checker` 或 Breaker 落實實作與驗證分離。 |
+| [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI、Claude Code、Codex | 在進行速度、記憶體或精簡改動前，必須先取得可重現的量測基線。 |
+| [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI、Claude Code、Codex | 修補或重構前，必須先完成根因追蹤或唯讀結構診斷。 |
+| [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI、Claude Code、Codex | 落實雙改條件測試：破壞外部行為必敗、內部重構維持通過，且不 mock 受測系統本體。 |
+| [`/principle-ground-in-source-truth`](./skills/principle-ground-in-source-truth/SKILL.md) | Antigravity CLI、Claude Code、Codex | 結論、圖表與領域詞彙必須查證原始碼或一手文件，不憑記憶推論。 |
 
 </details>
 
 ## Subagent 與模型設定
 
-設定檔不固定任何帶版本號的模型名稱。所有 subagent 預設繼承目前對話使用的模型。當任務需要較快或較深層的推論時，`/corn-stack:corn-mode` 依工具選用無版本號別名（Antigravity 使用 `flash` 或 `pro`，Claude Code 使用 `haiku`、`sonnet` 或 `opus`，Codex 使用對話預設值）。
+設定檔不固定任何帶版本號的模型名稱。所有 subagent 預設繼承目前對話使用的模型。當任務需要較快或較深層的推論時，`/corn-stack:corn-mode` 會優先讀取由 [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) 產生的 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`；若設定檔不存在，則退回無版本號別名（Antigravity 使用 `flash` 或 `pro`，Claude Code 使用 `haiku`、`sonnet` 或 `opus`，Codex 使用對話預設值）。
 
 <details>
 <summary>全部 7 個 subagent</summary>
@@ -96,7 +117,7 @@
 
 ## 安裝方式
 
-每台機器請擇一方式安裝。同時安裝 Antigravity Plugin 與獨立部署副本會導致 skill 重複載入。
+每台機器請擇一方式安裝。同時安裝 Plugin 封裝包與手動獨立副本會導致 skill 重複載入。
 
 ### Antigravity Plugin
 
@@ -106,7 +127,7 @@
 agy plugin install https://github.com/YuMingCorn/CornStack
 ```
 
-### Claude Code Plugin
+### Claude Code Marketplace Plugin
 
 註冊 [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) 安裝 `targets/claude` 封裝包，所有 skill 會註冊於 `/corn-stack:<名稱>` 下：
 
@@ -115,31 +136,20 @@ agy plugin install https://github.com/YuMingCorn/CornStack
 /plugin install corn-stack@corn-stack-marketplace
 ```
 
-### 獨立部署
+### Codex（`targets/codex`）與手動複製
 
-在 Windows 上複製 repo 並執行 [`deploy.ps1`](./deploy.ps1)：
+複製本 repo 後，將預編譯的 Codex 封裝檔（或 Antigravity／Claude Code 獨立檔案）複製到家目錄：
 
 ```powershell
 git clone https://github.com/YuMingCorn/CornStack.git
 cd CornStack
-
-# 僅安裝到 Antigravity CLI（預設）
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1
-
-# 僅安裝到 Claude Code
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Claude
-
-# 安裝到 Antigravity CLI、Claude Code 與 Codex
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All
 ```
-
-在 macOS 或 Linux 上請手動複製檔案：
 
 | 工具 | 來源 | 目標路徑 |
 |---|---|---|
-| Antigravity CLI | `agents/*`、`skills/*` | `~/.gemini/config/agents/`、`~/.agents/skills/` |
-| Claude Code | `targets/claude/agents/*`、`targets/claude/skills/*` | `~/.claude/agents/`、`~/.claude/skills/` |
 | Codex | `targets/codex/agents/*`、`targets/codex/skills/*` | `~/.codex/agents/`、`~/.agents/skills/` |
+| Antigravity CLI（手動） | `agents/*`、`skills/*` | `~/.gemini/config/agents/`、`~/.agents/skills/` |
+| Claude Code（手動） | `targets/claude/agents/*`、`targets/claude/skills/*` | `~/.claude/agents/`、`~/.claude/skills/` |
 
 安裝完成後重新啟動 CLI。
 
@@ -149,13 +159,12 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All
 |---|---|
 | [`plugin.json`](./plugin.json) | `corn-stack` 的 Antigravity Plugin 清單檔。 |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | 指向 `./targets/claude` 的 Claude Code Marketplace 清單檔。 |
+| [`GLOSSARY.md`](./GLOSSARY.md) | 編排、圖表視覺化、架構健檢與對抗驗證的核心領域詞彙表。 |
 | `agents/` | 7 個 subagent，Antigravity CLI 格式。來源檔。 |
-| `skills/` | 8 個 skill，Agent Skills 格式。來源檔。 |
+| `skills/` | 15 個 skill，Agent Skills 格式。來源檔。 |
 | `targets/` | 自動產生的 Claude Code（`targets/claude/`）與 Codex（`targets/codex/`）版本，勿手動編輯。 |
 | [`build.ps1`](./build.ps1) | 從 `agents/`、`skills/` 與 `plugin.json` 重新產生 `targets/`。 |
-| [`deploy.ps1`](./deploy.ps1) | 將設定部署至家目錄（支援 `-DryRun`、`-All`、`-Claude`、`-Codex`、`-Prune`、`-Force`）。 |
-| [`check.ps1`](./check.ps1) | 檢查 agents、skills、雙語 README 同步、`targets/`、純 ASCII `.ps1`、`plugin.json` 與內部連結。 |
-| [`backup.ps1`](./backup.ps1) | 將家目錄中直接修改過的本 repo Antigravity 檔案複製回 repo。 |
+| [`check.ps1`](./check.ps1) | 檢查 agents、skills、雙語 README 同步、`targets/`、純 ASCII `.ps1`、清單檔、內部連結與分層 skill 邊界。 |
 
 <details>
 <summary>修改流程</summary>
@@ -164,13 +173,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All
 2. 執行 `powershell -ExecutionPolicy Bypass -File .\build.ps1`。
 3. 同步更新 `README.md` 與 `README.zh-TW.md`。
 4. 執行 `powershell -ExecutionPolicy Bypass -File .\check.ps1`，確認輸出 `PASS`。
-5. 部署前先預覽：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All -DryRun
-   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -All
-   ```
-   `deploy.ps1` 會先備份現有檔案至 `%TEMP%\agent-deploy-backup\`，若家目錄檔案較新會停止執行。
-6. 將 `targets/` 與來源檔一併 commit。腳本需 Windows PowerShell 5.1 與 `robocopy`，`.ps1` 檔維持純 ASCII，換行固定為 LF（`.gitattributes`）。
+5. 將 `targets/` 與來源檔一併 commit。腳本需 Windows PowerShell 5.1，`.ps1` 檔維持純 ASCII，換行固定為 LF（`.gitattributes`）。
 
 </details>
 

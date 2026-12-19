@@ -14,9 +14,9 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
   - **Default to Feature Slicing**: slice by domain/capability by default; use pure technical layers only for small repos or genuinely cross-cutting infrastructure.
   - **Colocation**: keep helpers used in one place next to their caller; promote to shared modules only when multiple independent callers genuinely share the concept.
   - **Minimal Public Surface**: each module exposes a small public contract; external callers must not reach into internals.
-  - **No Zero-Value Layers**: every layer must justify its existence; pass-through wrappers that only forward calls should be deleted (optionally via `/forge prune`).
+  - **No Zero-Value Layers**: every layer must justify its existence; pass-through wrappers that only forward calls should be deleted via dead-code pruning.
   - **Respect Stability Direction**: dependencies in the target design must obey S2 (`unstable -> stable`, zero cycles).
-- **Output**: Target structure (optionally rendered via `/arch-diagram`), `Current -> Target` mapping table, and a phased migration plan ordered by Hotspot ROI. **Pause here for explicit user approval.**
+- **Output**: Target structure (optionally rendered as an architecture diagram), `Current -> Target` mapping table, and a phased migration plan ordered by Hotspot ROI. **Pause here for explicit user approval.**
 
 ---
 
@@ -24,7 +24,7 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
 
 - **Answers**: How do we reach the approved target structure without breaking observable behavior?
 - **Rules**:
-  - **Safety Net first**: before editing production code, verify critical behaviors have executable tests or comparable golden outputs. Run `/test-slop-audit` on existing tests to eliminate mocked-SUT false confidence; if no Safety Net exists, build characterization tests first.
+  - **Safety Net first**: before editing production code, verify critical behaviors have executable tests or comparable golden outputs. Run a static test-suite audit on existing tests to eliminate mocked-SUT false confidence; if no Safety Net exists, build characterization tests first.
   - **One change kind per batch**: separate **move**, **rename**, **split**, and **delete** into distinct, independently verifiable, revertible steps.
   - **Canonical execution order**:
     1. Delete confirmed dead code (S1)
@@ -32,7 +32,7 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
     3. Converge implicit coupling behind explicit contracts (S5)
     4. Split god modules / disconnected LCOM4 clusters (S3)
     5. Move modules to their new feature boundaries (S6)
-  - **Independent verification**: verify every batch through `corn-mode/playbooks/verify.md` (at minimum a fresh read-only `checker`, full `adversarial-qa` on persistence/concurrency/auth/public boundaries).
+  - **Independent verification**: verify every batch with independent verification (at minimum a fresh read-only review running real checks, plus live black-box end-to-end verification on persistence/concurrency/auth/public boundaries).
 - **Output**: Sequence of small, behavior-preserving commits/diffs, each paired with raw verification evidence.
 
 ---

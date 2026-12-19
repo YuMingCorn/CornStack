@@ -10,6 +10,7 @@
 #   5. The .ps1 files contain ASCII characters only.
 #   6. plugin.json and .claude-plugin\marketplace.json parse as valid JSON.
 #   7. Relative markdown links and skill path pointers under skills\ and READMEs exist.
+#   8. Layered skill architecture boundaries: directory hygiene and one-way dependencies.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -50,6 +51,31 @@ function Read-Frontmatter([string]$path) {
         }
     }
     return $fm
+}
+
+function Strip-FencedCodeBlocks([string]$text) {
+    $lines = $text.Split("`n")
+    $out = New-Object System.Collections.Generic.List[string]
+    $inFence = $false
+    $fenceChar = ''
+    $fenceLen = 0
+    foreach ($line in $lines) {
+        $trimmed = $line.TrimStart()
+        if (-not $inFence) {
+            if ($trimmed -match '^(`{3,}|~{3,})') {
+                $inFence = $true
+                $fenceChar = $Matches[1][0]
+                $fenceLen = $Matches[1].Length
+                continue
+            }
+            $out.Add($line)
+        } else {
+            if ($trimmed -match ("^" + [regex]::Escape([string]$fenceChar) + "{$fenceLen,}\s*$")) {
+                $inFence = $false
+            }
+        }
+    }
+    return ($out -join "`n")
 }
 
 function Get-TreeSnapshot([string]$dir) {
@@ -210,6 +236,87 @@ foreach ($mf in $mdChecks) {
             $ok = (Test-Path -LiteralPath $targetLocal) -or ((-not $ptr.StartsWith('..')) -and (Test-Path -LiteralPath $targetSkill))
             if (-not $ok) {
                 $problems.Add("${relFile}: broken path pointer '$ptr'")
+            }
+        }
+    }
+}
+
+# 8. Layered Skill Architecture Boundaries (Fitness Function)
+foreach ($d in (Get-ChildItem (Join-Path $repo 'skills') -Directory | Where-Object { $_.Name -ne 'synced' } | Sort-Object Name)) {
+    $sName = $d.Name
+    if ($sName -eq 'corn-mode') { continue }
+    $subdirs = Get-ChildItem $d.FullName -Directory
+    if ($sName.StartsWith('principle-')) {
+        foreach ($sub in $subdirs) {
+            $problems.Add("skills/${sName}: principle skill must not have subdirectories (found '$($sub.Name)')")
+        }
+    } else {
+        foreach ($sub in $subdirs) {
+            if (@('references', 'scripts') -notcontains $sub.Name) {
+                $problems.Add("skills/${sName}: forbidden subdirectory '$($sub.Name)' (only 'references' and 'scripts' are allowed)")
+            }
+        }
+    }
+}
+
+foreach ($mf in $mdChecks) {
+    $relFile = $mf.FullName.Substring($repo.Length + 1).Replace('\', '/')
+    if (-not $relFile.StartsWith('skills/')) { continue }
+    $skillName = $relFile.Split('/')[1]
+
+    $txt = Read-Text $mf.FullName
+    $fmText = ''
+    $bodyText = $txt
+    if ($txt.StartsWith("---`n")) {
+        $fmEnd = $txt.IndexOf("`n---`n", 4)
+        if ($fmEnd -ge 0) {
+            $fmText = $txt.Substring(4, $fmEnd - 4)
+            $bodyText = $txt.Substring($fmEnd + 5)
+        }
+    }
+    $scanText = $fmText + "`n" + (Strip-FencedCodeBlocks $bodyText)
+
+    if ($skillName -eq 'corn-mode') {
+        if ($relFile.StartsWith('skills/corn-mode/playbooks/')) {
+            if ($scanText -match '\.\./SKILL\.md') {
+                $problems.Add("${relFile}: playbook must not reference '../SKILL.md' (no Playbook -> Mode dependency)")
+            }
+            if ($scanText -match '(?<![A-Za-z0-9_.-])/(?:corn-stack:)?corn-mode(?![A-Za-z0-9_.-])') {
+                $problems.Add("${relFile}: playbook must not reference '/corn-mode' or '/corn-stack:corn-mode' (no Playbook -> Mode dependency)")
+            }
+        }
+        continue
+    }
+
+    if ($skillName.StartsWith('principle-')) {
+        if ($scanText -match '\.\./') {
+            $problems.Add("${relFile}: principle skill must not reference parent paths ('../')")
+        }
+        foreach ($other in $skills) {
+            if ($other -eq $skillName) { continue }
+            $esc = [regex]::Escape($other)
+            if ($scanText -match "(?<![A-Za-z0-9_.-])/(?:corn-stack:)?$esc(?![A-Za-z0-9_.-])") {
+                $problems.Add("${relFile}: principle skill must not reference '/$other'")
+            }
+        }
+    } else {
+        if ($scanText -match '(?<![A-Za-z0-9_.-])(?:\.\./)?corn-mode/') {
+            $problems.Add("${relFile}: skill must not reference 'corn-mode/' (no Skill -> Mode dependency)")
+        }
+        if ($scanText -match '(?<![A-Za-z0-9_.-])playbooks/') {
+            $problems.Add("${relFile}: skill must not reference 'playbooks/' (no Skill -> Playbook dependency)")
+        }
+        if ($scanText -match '(?<![A-Za-z0-9_.-])/(?:corn-stack:)?corn-mode(?![A-Za-z0-9_.-])') {
+            $problems.Add("${relFile}: skill must not reference '/corn-mode' or '/corn-stack:corn-mode' (no Skill -> Mode dependency)")
+        }
+        foreach ($other in $skills) {
+            if ($other -eq $skillName -or $other -eq 'corn-mode' -or $other.StartsWith('principle-')) { continue }
+            $esc = [regex]::Escape($other)
+            if ($scanText -match "(?<![A-Za-z0-9_.-])\.\./$esc/") {
+                $problems.Add("${relFile}: skill must not reference sibling skill '../$other/'")
+            }
+            if ($scanText -match "(?<![A-Za-z0-9_.-])/(?:corn-stack:)?$esc(?![A-Za-z0-9_.-])") {
+                $problems.Add("${relFile}: skill must not reference sibling skill '/$other'")
             }
         }
     }

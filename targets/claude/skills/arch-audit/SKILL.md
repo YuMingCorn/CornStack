@@ -35,12 +35,12 @@ Load only the reference file(s) needed for the requested scope:
 | Module | Answers | Reference & Tooling |
 |---|---|---|
 | **S1 Inventory & Reachability** | What exists? What is unreachable dead code or a junk-drawer module? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) (read-only) |
-| **S2 Dependency Structure** | Which direction do dependencies flow? Any cycles, reverse `I` violations, or DSM crossings? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) + optional `/arch-diagram` |
+| **S2 Dependency Structure** | Which direction do dependencies flow? Any cycles, reverse `I` violations, or DSM crossings? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) (+ optional architecture diagram) |
 | **S3 Complexity & Responsibility** | Where is cyclomatic complexity or `LCOM4` high? Which units mix concerns? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S4 Evolutionary Coupling** | Which files always change together? How wide is change dispersion? | [`scripts/git_hotspots.py`](scripts/git_hotspots.py) + [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S5 Implicit Coupling** | Which dependencies are hidden (shared mutable state, config reads, magic strings, order assumptions)? | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
-| **S6 Boundary Design** | How should modules be sliced, encapsulated, and migrated? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + optional `/arch-diagram` |
-| **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + `/test-slop-audit` + fresh `checker` |
+| **S6 Boundary Design** | How should modules be sliced, encapsulated, and migrated? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) (+ optional architecture diagram) |
+| **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + static test-suite audit + independent verification |
 | **S8 Architecture Guardrails** | How do we encode boundaries as CI Architecture Fitness Functions? | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) |
 
 ## Cross-Language S4 Measurement (`scripts/git_hotspots.py`)
@@ -56,15 +56,15 @@ uv run --no-project python -I "<skill_dir>/scripts/git_hotspots.py" "<repo_path>
 - Defaults: last **180 days** / **500 commits**, exclude bulk commits touching **> 30 files** (reported explicitly in output), report temporal coupling pairs with **>= 3 co-changes** and **>= 30% coupling**.
 - In Phase 6 re-measurement, pass `--compare "<scratch>/arch-baseline.json"` to verify whether change dispersion improved.
 
-## Lightweight Integration with Existing Skills
+## Companion Checks & Practices
 
-- **Visualizing S2 dependency graphs or S6 current -> target boundaries**: invoke `/arch-diagram` (falls back to pure-text Mermaid if Python is absent).
-- **Verifying the S7 Safety Net before refactoring**: run `/test-slop-audit` on the test suite to reject mocked-SUT slop, then verify every refactoring batch with a fresh `checker` (or `../corn-mode/playbooks/verify.md` when `corn-mode` is installed).
-- **Removing zero-value pass-through layers (S3/S6)**: optionally pair with `/forge prune`.
+- **Visualizing S2 dependency graphs or S6 current -> target boundaries**: render an optional architecture diagram (falling back to pure-text Mermaid if diagram tooling is absent).
+- **Verifying the S7 Safety Net before refactoring**: run a static test-suite audit on the test suite to reject mocked-SUT slop, then verify every refactoring batch with independent verification (at minimum a fresh read-only reviewer running real checks).
+- **Removing zero-value pass-through layers (S3/S6)**: apply dead-code pruning to remove pass-through wrappers that add no boundary value.
 
 ## Default Execution Boundary (Phase 0–6)
 
-When `corn-mode` is installed, use `../corn-mode/playbooks/arch-audit.md` for subagent lane orchestration; standalone runs follow the same boundary directly:
+Follow this execution boundary across all runs:
 1. **Default stop after Phase 3**: run Phase 0 (baseline), Phase 1 (read-only S1–S5), Phase 2 (Hotspot ranking), and Phase 3 (S6 target structure + phased migration plan), then **pause for explicit user approval**.
 2. **Never edit production code or CI files** until the user approves the migration plan (or explicitly asks to refactor end-to-end).
 3. After Phase 4 (S7) and Phase 5 (S8), re-run Phase 1 against the Phase 0 baseline (Phase 6) and check all 4 stop conditions in [`references/design-refactor-guard.md`](references/design-refactor-guard.md).

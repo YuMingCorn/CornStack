@@ -12,7 +12,7 @@ Use when verifying a branch, PR, feature, CLI, API, library, or test suite befor
      1. `../../test-slop-audit/SKILL.md` (any unaddressed critical slop violation blocks `APPROVED`).
      2. `../../adversarial-qa/SKILL.md` with fresh read-only Breaker subagent(s) (`worker.md`).
 3. **Fix loop (only when asked to fix until clean):**
-   - Pass `REJECTED` forensics and slop findings to `builder` (`inherit`) with `worker.md` running `../../adversarial-qa/skills/defense-remediation.md`.
+   - Pass `REJECTED` forensics and slop findings to `builder` (`inherit`) with `worker.md` running `../../adversarial-qa/references/probes/defense-remediation.md`.
    - Dispatch a **fresh** Breaker / `checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries until `APPROVED` / `PASS`.
 
 ## Done when

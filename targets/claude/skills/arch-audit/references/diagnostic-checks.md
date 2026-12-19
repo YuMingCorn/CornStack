@@ -39,7 +39,7 @@ Prefer real static/CLI tools installed in the target ecosystem before falling ba
   - Dependencies should point from unstable (high `I`) to stable (low `I`); reverse arrows are violations.
   - Stable modules (low `I`) should be abstract; stable + concrete = painful to change.
   - After topological ordering, cells crossing the DSM diagonal expose reverse or cyclic dependencies.
-- **Output**: Dependency graph (optionally rendered via `/arch-diagram`), per-module `Ca`/`Ce`/`I` table, cycle & direction violation list.
+- **Output**: Dependency graph (optionally rendered as an architecture diagram), per-module `Ca`/`Ce`/`I` table, cycle & direction violation list.
 
 ## S3: Complexity & Responsibility
 

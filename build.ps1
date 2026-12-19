@@ -22,14 +22,15 @@ $claudeAgentConfig = @{
 
 # Claude Code per-skill argument hints shown in the slash-command menu.
 $claudeSkillHints = @{
-    'adversarial-qa'  = "[target path, CLI, API, or build/run command]"
-    'arch-audit'      = "[target repo or natural-language audit request]"
-    'arch-diagram'    = "[target] [--type arch|flow|seq|suite|mermaid] [--theme light|dark] [--out <dir>] [--save-spec] [--svg-only] [--draft]"
-    'corn-mode'       = "[describe your task, or: verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix]"
-    'first-principle' = "[the problem to think through; default: the user's latest request]"
-    'forge'           = "[speed | memory | prune | props | prove | all] [target path or scope]"
-    'lexicon'         = "[domain, topic, file path, or codebase area; default: current topic]"
-    'test-slop-audit' = "[tests directory] [--e2e-dir <e2e directory>]"
+    'adversarial-qa'   = "[target path, CLI, API, or build/run command]"
+    'arch-audit'       = "[target repo or natural-language audit request]"
+    'arch-diagram'     = "[target] [--type arch|flow|seq|suite|mermaid] [--theme light|dark] [--out <dir>] [--save-spec] [--svg-only] [--draft]"
+    'corn-mode'        = "[describe your task, or: setup | verify | slop-audit | arch-audit | diagram | lexicon | principle | forge | build | bugfix]"
+    'first-principle'  = "[the problem to think through; default: the user's latest request]"
+    'forge'            = "[speed | memory | prune | props | prove | all] [target path or scope]"
+    'lexicon'          = "[domain, topic, file path, or codebase area; default: current topic]"
+    'setup-corn-stack' = "[small | medium | large]"
+    'test-slop-audit'  = "[tests directory] [--e2e-dir <e2e directory>]"
 }
 
 # Fallback tool mapping from Antigravity tool names to Claude Code tool names.

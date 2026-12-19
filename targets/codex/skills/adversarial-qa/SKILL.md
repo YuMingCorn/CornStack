@@ -7,18 +7,18 @@ description: "Run language-agnostic Zero-Trust three-layer adversarial QA (Guard
 
 Language-agnostic black-box verification framework. Load each layer by role; do not duplicate rules across layers:
 
-1. **Guardrails (Discipline & Evidence Contract):** [guardrails/zero-trust-constitution.md](guardrails/zero-trust-constitution.md)
-2. **Orchestrator Playbook (Start Here):** [playbooks/zero-trust-e2e-gate.md](playbooks/zero-trust-e2e-gate.md)
-3. **Atomic Skills:**
-   - Breaker — Input Attacks: [skills/input-adversary.md](skills/input-adversary.md)
-   - Breaker — Stress & Resilience: [skills/resilience-breaker.md](skills/resilience-breaker.md)
-   - Breaker — Boundary Escape: [skills/boundary-defender.md](skills/boundary-defender.md)
-   - Breaker — MRE & Root Cause: [skills/defect-forensics.md](skills/defect-forensics.md)
-   - Builder Only — Remediation: [skills/defense-remediation.md](skills/defense-remediation.md)
+1. **Guardrails (Discipline & Evidence Contract):** [references/constitution.md](references/constitution.md)
+2. **Orchestrator Playbook (Start Here):** [references/e2e-gate.md](references/e2e-gate.md)
+3. **Atomic Probes & Remediation:**
+   - Breaker — Input Attacks: [references/probes/input-adversary.md](references/probes/input-adversary.md)
+   - Breaker — Stress & Resilience: [references/probes/resilience-breaker.md](references/probes/resilience-breaker.md)
+   - Breaker — Boundary Escape: [references/probes/boundary-defender.md](references/probes/boundary-defender.md)
+   - Breaker — MRE & Root Cause: [references/probes/defect-forensics.md](references/probes/defect-forensics.md)
+   - Builder Only — Remediation: [references/probes/defense-remediation.md](references/probes/defense-remediation.md)
 4. **Probe Catalog:** [references/attack-matrix.md](references/attack-matrix.md)
 
-*(For static test-suite slop scanning before or alongside this gate, run `/test-slop-audit` or `/corn-stack:corn-mode verify`.)*
+*(Run a static test-suite audit first or alongside this gate to rule out mock-slop.)*
 
 ## Entry
 
-Load [guardrails/zero-trust-constitution.md](guardrails/zero-trust-constitution.md) first, then run [playbooks/zero-trust-e2e-gate.md](playbooks/zero-trust-e2e-gate.md) against the real built artifact.
+Load [references/constitution.md](references/constitution.md) first, then run [references/e2e-gate.md](references/e2e-gate.md) against the real built artifact.

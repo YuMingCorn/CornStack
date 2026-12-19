@@ -43,4 +43,4 @@ Return:
 - **Raw scanner output** and exit code
 - **Findings table** (`path:line`, slop class, why it lies, required zero-mock replacement)
 
-For full runtime verification after the suite is clean, pair with `/adversarial-qa` (or run `/corn-stack:corn-mode verify`).
+For full runtime verification after the suite is clean, follow up with live black-box end-to-end verification against the real built artifact.

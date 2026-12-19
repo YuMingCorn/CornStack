@@ -1,0 +1,35 @@
+# ADR 0002: Standalone Principle Skills, Role Model Setup, and Plugin Distribution
+
+- **Status:** Accepted
+- **Date:** 2026-12-19
+
+## Context
+
+Three design tensions emerged as `corn-stack` matured across Antigravity, Claude Code, and Codex:
+
+1. **Repeated core rules:** Verification, independent review, measurement, diagnosis, behavior-first testing, and source-truth grounding were repeated or buried inside `corn-mode` and individual skills instead of living as reusable, progressively disclosed units.
+2. **Model selection vs. cost/quota control:** `corn-stack` deliberately avoids versioned model slugs in `agents/*.md` and `corn-mode`, yet users still want a simple way to tune cost vs. reasoning strength across harnesses without editing repo files.
+3. **Distribution drift:** Maintaining manual home-directory copy/sync scripts (`deploy.ps1`, `backup.ps1`) alongside plugin manifests (`plugin.json`, `.claude-plugin/marketplace.json`) and generated Codex targets (`targets/`) created two competing installation paths.
+
+## Decision
+
+1. **Extract 6 standalone `skills/principle-*` leaf skills:** Borrow `pstack`'s progressive-disclosure principle discipline by packaging each core engineering axiom (`principle-verify-with-evidence`, `principle-fresh-independent-review`, `principle-measure-before-changing`, `principle-diagnose-before-refactoring`, `principle-test-behavior-not-mocks`, `principle-ground-in-source-truth`) as a crisp, pure leaf skill.
+2. **Keep 7 specialized role agents + versionless defaults + `/setup-corn-stack`:** Retain the 7 focused subagent roles grouped into Lightweight (`explore`, `audit`, `worker`), Mainline (`search`, `web-research`, `builder`), and Review (`checker`) with `inherit` as the built-in default, and provide an optional `/setup-corn-stack` skill to write an idempotent per-role budget config (`~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`) using only versionless tiers or confirmed harness models.
+3. **Remove `deploy.ps1` and `backup.ps1` in favor of plugin distribution + `build.ps1` (`targets/`):** Use native plugin manifests (`plugin.json` for Antigravity, `.claude-plugin/marketplace.json` for Claude Code) and `build.ps1` -> `targets/` (for Codex / generated outputs) as the canonical distribution pipeline.
+
+## Why
+
+- **Progressive disclosure:** Principles can be loaded on demand by Playbooks or invoked directly by users without bloating every prompt.
+- **Longevity without rigidity:** Keeping the 7 role agents and versionless defaults avoids model-slug rot while `/setup-corn-stack` gives users ergonomic `small` / `medium` / `large` budget control.
+- **Single source of truth for distribution:** Removing `deploy.ps1` and `backup.ps1` eliminates bi-directional home-directory sync ambiguity and leaves `build.ps1` + `check.ps1` as the clean build and verification pipeline.
+
+## Considered Options
+
+- **Inline principles into `corn-mode` and every playbook:** Rejected; duplicates prose and prevents standalone `/principle-*` invocation.
+- **Pin concrete model slugs in `agents/*.md` or collapse the 7 roles:** Rejected; versioned slugs go stale quickly, and distinct read-only (`explore`, `search`, `audit`, `web-research`, `checker`) vs. write (`worker`, `builder`) roles enforce tool and review boundaries.
+- **Keep `deploy.ps1` / `backup.ps1` alongside plugin manifests:** Rejected; two sync paths encourage editing installed copies and drifting from the repo.
+
+## Consequences
+
+- **Positive:** Modular leaf principles, optional user-level model budget tuning without repo edits, and a simpler build/check/plugin workflow.
+- **Negative / Trade-offs:** Local contributors install via plugin links or generated `targets/` rather than one-off copy scripts, and `README.md` / `README.zh-TW.md` / `check.ps1` must track the updated skill count and script inventory.

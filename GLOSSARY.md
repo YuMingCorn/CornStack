@@ -4,6 +4,24 @@ Personal agent workflows and visualization practices for understanding, building
 
 ## Language
 
+### Orchestration
+
+**Mode**:
+A single-entry orchestrator that routes user intent to **Playbooks**, **Skills**, and agents while enforcing cross-cutting **Principles**.
+_Avoid_: Mega-skill, wrapper, main prompt
+
+**Playbook**:
+An end-to-end workflow owned by a **Mode** that sequences existing **Skills** and agents without housing standalone tooling of its own.
+_Avoid_: Script, sub-skill, checklist dump
+
+**Skill**:
+A standalone, single-responsibility capability invocable directly by a user, free of nested sub-skill or playbook hierarchies.
+_Avoid_: Tool, prompt file, bundle
+
+**Principle**:
+A reusable behavioral rule applied across **Modes**, **Playbooks**, and **Skills** to govern engineering judgment and execution discipline.
+_Avoid_: Guideline, tip, reminder
+
 ### Software Diagramming
 
 **Diagram Spec**:
