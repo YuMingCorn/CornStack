@@ -133,3 +133,21 @@ _Avoid_: Security defense, hardening checklist
 **Regression Defense Loop**:
 An isolated attack-fix-reverify cycle in which a **Breaker** exposes defects with minimal reproduction proof, a **Builder** fixes the root cause with a zero-mock regression test, and a fresh **Breaker** re-verifies until approved.
 _Avoid_: Fix loop, test-and-fix cycle
+
+### Distillation & Meta-Loop
+
+**Distillation Meta-Loop**:
+The recurring cycle of capturing real engineering friction, filtering it through an **Intake Bar**, promoting enduring lessons into structural checks or reusable **Principles**, **Playbooks**, and **Skills**, and pruning rules that no longer earn their keep.
+_Avoid_: Prompt tuning, retrospective notes, lesson dump
+
+**Intake Bar**:
+The promotion threshold requiring a lesson to have either recurred multiple times or caused a high-cost failure before entering the library.
+_Avoid_: Best practice, nice-to-have rule, ad-hoc reminder
+
+**Paired Eval**:
+A lightweight comparison case pairing a concrete failure prompt with observable pass/fail criteria to measure whether a **Principle**, **Playbook**, or **Skill** improves on baseline behavior.
+_Avoid_: Benchmark suite, unit test, vibe check
+
+**Sediment**:
+Accumulated prose rules that stay silent, duplicate stronger checks, or add no measurable lift over baseline behavior and are therefore candidates for compression or removal.
+_Avoid_: Tech debt, old docs, legacy prompt

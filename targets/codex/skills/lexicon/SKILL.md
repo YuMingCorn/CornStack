@@ -1,6 +1,6 @@
 ---
 name: lexicon
-description: "Turns a fuzzy natural-language request into verified specialist domain terms and a ready-to-copy high-precision rewritten prompt (Prompt Elevation) with low cognitive load, plus light 1-round scoping when too vague or concise term inventory when given a codebase path. Use only when the user types /lexicon."
+description: "Turns a fuzzy natural-language request into verified specialist domain terms and a ready-to-copy high-precision rewritten prompt (Prompt Elevation) with low cognitive load, harvesting active conversation context for grounded research when present and falling back to 1-round scoping on cold start. Use only when the user types /lexicon."
 ---
 
 # Domain Lexicon & Prompt Elevator
@@ -24,24 +24,33 @@ Read-only by default: do not edit project files or begin implementation unless t
 
 Execute these four steps in order.
 
-### 1. Assess Clarity (Light Scoping Only When Needed)
+### 1. Detect Context Condition & Assess Clarity
 
-- **Clear enough to anchor**: if the user's description already points to a concrete domain or 1–2 candidate mechanisms, **do not interrupt**—proceed straight to Step 2.
-- **Too vague to locate a domain** (e.g., bare `/lexicon` with no context, or "我想讓系統變快"): ask **at most 1 light round** of **2–3 quick multiple-choice questions** (each with a recommended default) just enough to narrow the domain and mechanism. Never run a multi-round exhaustive interview unless the user explicitly asks to keep refining.
-- **User asks to keep refining**: if after delivery the user asks to drill deeper or refine further (e.g., "再細化一點", "繼續追問"), ask another focused 1-round batch (2–3 concrete trade-off or constraint questions) and emit an updated, sharper prompt each round until the user is satisfied.
+First determine which **invocation condition** applies before asking questions or searching:
 
-### 2. Ground Exact-Hit Domain Terms
+- **Condition A — Mid-conversation (active context present):** If prior turns exist and the user's call relates to the ongoing thread (including bare `/lexicon` or short follow-ups like "這個現象叫什麼", "幫我重寫成比較專業的問法"), **harvest the active context first**:
+  - Current goal or symptom being discussed
+  - Files, symbols, commands, error logs, or artifacts already mentioned
+  - Constraints or decisions already settled in the thread
+  - Why the user paused to call `/lexicon` at this exact moment
+  - Never treat a mid-conversation call as an isolated cold-start sentence. If the harvested context already anchors the domain, **do not interrupt**—proceed straight to Step 2.
+- **Condition B — Cold start (conversation start / no prior context):** Rely solely on the user's explicit input. If it already points to a concrete domain or 1–2 candidate mechanisms, proceed straight to Step 2. If it is bare or too vague to locate a domain (e.g., bare `/lexicon` on turn 1, or "我想讓系統變快"), ask **at most 1 light round** of **2–3 quick multiple-choice questions** (each with a recommended default) just enough to narrow the domain and mechanism—never hallucinate prior context.
+- **Condition C — Explicit topic pivot mid-conversation:** If prior turns exist but the user's input clearly introduces a brand-new unrelated topic, treat it as a cold start (Condition B) instead of force-fitting stale conversation context onto it.
+- **User asks to keep refining:** After delivery, if the user asks to drill deeper or refine further (e.g., "再細化一點", "繼續追問"), ask another focused 1-round batch (2–3 concrete trade-off or constraint questions) and emit an updated, sharper prompt each round until the user is satisfied.
 
-Verify real practitioner terminology before rewriting a single line:
-- **Unfamiliar or fast-moving domain**: verify canonical specialist terms against primary docs, specs, or practitioner usage (delegate to `web-research` when unsure). Never invent fake jargon.
-- **References local code or docs**: inspect actual files/identifiers via `explore` or `search` so the elevated prompt uses the codebase's real names.
-- **Exact-hit density**: keep only the **3–6 highest-leverage terms** that directly unlock the user's request (plus 1–2 critical `A vs. B` boundary terms only if misusing an adjacent term would mislead the model). Never pad to hit an arbitrary word count.
+### 2. Context-Guided Grounding
+
+Verify real practitioner terminology **using the harvested context as the research frame** before rewriting a single line:
+- **Local codebase or docs in context:** When the conversation or user input references local files, symbols, errors, or repo docs, inspect those exact targets via `explore` or `search` first so the elevated prompt uses the codebase's real names and respects its real constraints.
+- **Unfamiliar or fast-moving domain:** Delegate to `web-research` framed by the active thread's concrete problem, stack, and constraints (never run generic, context-free keyword searches). Never invent fake jargon.
+- **Exact-hit density:** Keep only the **3–6 highest-leverage terms** that directly unlock the user's request (plus 1–2 critical `A vs. B` boundary terms only if misusing an adjacent term would mislead the model). Never pad to hit an arbitrary word count.
 
 ### 3. Deliver Prompt-First, Low-Cognitive-Load Output
 
 Present results in this exact order so the user can copy and act immediately without heavy study:
 
 1. **可直接複製的升級版 Prompt（Prompt Elevation）**
+   - **Condition A only:** Place a single 1-line context anchor right above the fenced block (e.g., `脈絡錨點：延續前述 <目標／檔案／限制>`) so the user can immediately confirm the right thread was captured. Omit this line completely on Condition B (cold start) or Condition C (explicit topic pivot).
    - Put the copy-paste-ready prompt in a fenced block right at the top.
    - Follow the user's language (default Traditional Chinese) with authoritative English specialist terms embedded inline (e.g., *load shedding*, *idempotency key*, *optimistic concurrency control*).
    - Keep it crisp and actionable: **Goal + Exact Domain Terms + Scope/Constraints + Acceptance Criteria** (never bloat into a multi-page spec).
@@ -60,6 +69,7 @@ Present results in this exact order so the user can copy and act immediately wit
 ### 4. Output Check
 
 Before replying, verify:
+- Context condition was respected: Condition A reflects the active thread's real files/constraints (with the 1-line `脈絡錨點`); Condition B/C omits `脈絡錨點` and hallucinates zero unstated context.
 - Every specialist term embedded in the elevated prompt is real, verified, and listed in the compact mapping table.
 - Total cognitive load is minimal: prompt first, 3–6 exact-hit terms, no textbook padding.
 - No project files were modified and no implementation was started unprompted.
