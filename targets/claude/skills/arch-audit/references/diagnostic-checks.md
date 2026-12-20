@@ -57,7 +57,7 @@ Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apple
 - **Inputs**: Inter-module dependency graph.
 - **Rules**:
   - Check **both** top-level subpackage/package graphs and **module-level (file-level) runtime graphs** (excluding `TYPE_CHECKING`/type-only blocks, but including deferred in-function imports). Subpackage-level graphs can report zero cycles while module-level cycles hide behind deferred imports.
-  - Flag high counts of deferred in-function imports as a cycle-masking smell and trace whether they conceal runtime SCCs.
+  - Distinguish **cycle-masking deferred loads/imports** inside core, domain, or shared modules (which conceal runtime SCCs and should be eliminated by restructuring contracts) from intentional **lazy boundaries** at entrypoint, command/route dispatch, or plugin-loading seams (which defer heavy optional subsystems to bound cold-start latency and baseline memory).
   - Any circular dependency -> must be broken (extract pure leaf contract/types downward, invert dependency, or merge tightly coupled peers).
   - Dependencies should point from unstable (high `I`) to stable (low `I`); reverse arrows are violations.
   - Stable modules (low `I`) should be abstract; stable + concrete = painful to change.

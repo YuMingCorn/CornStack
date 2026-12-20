@@ -11,7 +11,7 @@ Use when implementing a new feature or structured change end to end.
    - **Lightweight design sanity check (prevent drift & over-engineering):** keep module boundaries explicitly typed (avoid raw untyped maps crossing modules), prefer deep modules over single-implementation pass-through wrappers, and use classes only when owning state or invariants (plain data + pure functions otherwise).
 3. **Implement.** Dispatch `corn-builder` (`inherit`) with `worker.md`, the approved brief, and the required zero-mock tests (two-edit bar).
 4. **Independent verification.** Run [`verify.md`](verify.md): at minimum a fresh `corn-checker`, and full `test-slop-audit` + `adversarial-qa` when the change touches persistence, concurrency, parsing, auth, or public CLI/API boundaries.
-5. **Commit (only on explicit user request).** Never commit or push on your own; stage only task files when the user asks to commit.
+5. **Commit (only on explicit user request).** Never commit or push on your own; before staging or pushing, verify VCS ignore rules are not silently hiding new or modified files inside tracked source roots (e.g., `git status --ignored -s <source-roots>`) and stage only task files when the user asks to commit.
 
 ## Done when
 

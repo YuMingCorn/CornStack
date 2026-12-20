@@ -179,9 +179,9 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 
 | Skill | Supported tools | Function |
 |---|---|---|
-| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires command output, exit code, or diff for every claim. Treats inspection alone as `UNVERIFIED`. |
+| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires command output, exit code, or diff for every claim, including local fast-CI gate parity. Treats inspection alone as `UNVERIFIED`. |
 | [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces separation of implementation and verification via a fresh read-only `corn-checker` or Breaker. |
-| [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires a reproducible baseline measurement before optimizing speed, memory, or code size. |
+| [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires a reproducible baseline (and end-to-end readiness wall-clock for latency goals) before optimizing speed, memory, or code size. |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires root-cause tracing or read-only structural diagnosis before patching or refactoring. |
 | [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces Two-Edit Bar tests that fail on broken behavior and survive internal refactors without mocking the SUT. |
 | [`/principle-ground-in-source-truth`](./skills/principle-ground-in-source-truth/SKILL.md) | Antigravity CLI, Claude Code, Codex | Grounds claims, diagrams, and domain terms in verified source files or primary documentation rather than memory. |
@@ -227,7 +227,7 @@ Tool differences:
 | `targets/` | Generated Claude Code (`targets/claude/`) and Codex (`targets/codex/`) copies. Do not edit manually. |
 | `tests/` | Zero-mock `unittest` CLI verification suite for the bundled Python scripts (run and self-audited by `check.ps1`). |
 | [`build.ps1`](./build.ps1) | Regenerates `targets/` via same-volume staging swap (`-OutDir` supported) with binary-safe companion copy. |
-| [`check.ps1`](./check.ps1) | Non-mutating validation of agents, skills, README sync, `targets/`, recursive ASCII-only `.ps1`, manifests, Codex `openai.yaml`, links, layered boundaries, Python syntax, `tests/`, and `audit_test_slop.py --strict`. |
+| [`check.ps1`](./check.ps1) | Non-mutating validation of agents, skills, README sync, `targets/`, recursive ASCII-only `.ps1`, manifests, Codex `openai.yaml`, links, layered boundaries, Python syntax, `tests/`, `audit_test_slop.py --strict`, and VCS ignore hygiene. |
 
 <details>
 <summary>Editing workflow</summary>

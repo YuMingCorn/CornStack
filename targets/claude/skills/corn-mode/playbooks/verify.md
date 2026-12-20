@@ -4,7 +4,9 @@ Use when verifying a branch, PR, feature, CLI, API, library, or test suite befor
 
 ## Steps
 
-1. **Define target boundary.** Identify the real public surface (CLI binary, HTTP endpoint, library API, script, or git diff range) and exact build/run command. Dispatch `corn-explore` (`flash`) if test paths or entrypoints are unclear.
+1. **Define target boundary & pre-ship parity.** Identify the real public surface (CLI binary, HTTP endpoint, library API, script, or git diff range) and exact build/run command. Dispatch `corn-explore` (`flash`) if test paths or entrypoints are unclear.
+   - **Mirror fast CI gates locally:** inspect the repo's CI pipeline definitions and run every fast local-capable static, lint, type, and architecture-guardrail gate with the exact same command and config. Use an ephemeral runner if a tool is missing locally, or mark that gate `UNVERIFIED`; never skip it silently.
+   - **Check VCS ignore hygiene:** verify ignore rules are not silently hiding new or modified files inside tracked source roots (e.g., `git status --ignored -s <source-roots>`).
 2. **Choose depth by risk:**
    - **Tier 1 — Standard check (small/scoped change):** dispatch a fresh `corn-checker` (`inherit`) with `worker.md`, the brief, diff scope, and commands to run real tests and boundary probes.
    - **Tier 2 — Test-suite quality audit only:** follow `../../test-slop-audit/SKILL.md` in full.

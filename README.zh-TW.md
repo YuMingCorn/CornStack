@@ -6,8 +6,6 @@
 
 請只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
-
-
 ## 快速開始（Quick start）
 
 依你使用的 CLI 工具選擇下列其中一種方式。每台機器只安裝一種方式，同時安裝 Plugin 與手動副本會造成 skill 重複載入。安裝或更新完成後請重新啟動 CLI。
@@ -181,9 +179,9 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
-| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff。僅憑檢視程式碼視為 `UNVERIFIED`。 |
+| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff，並於交付前本機鏡像執行 CI 快速閘門。僅憑檢視程式碼視為 `UNVERIFIED`。 |
 | [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI、Claude Code、Codex | 透過全新唯讀 `corn-checker` 或 Breaker 落實實作與驗證分離。 |
-| [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI、Claude Code、Codex | 在進行速度、記憶體或精簡改動前，必須先取得可重現的量測基線。 |
+| [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI、Claude Code、Codex | 在進行速度、記憶體或精簡改動前，必須先取得可重現的量測基線（延遲目標須量測端到端就緒時間）。 |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI、Claude Code、Codex | 修補或重構前，必須先完成根因追蹤或唯讀結構診斷。 |
 | [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI、Claude Code、Codex | 落實雙改條件測試：破壞外部行為必敗、內部重構維持通過，且不 mock 受測系統本體。 |
 | [`/principle-ground-in-source-truth`](./skills/principle-ground-in-source-truth/SKILL.md) | Antigravity CLI、Claude Code、Codex | 結論、圖表與領域詞彙必須查證原始碼或一手文件，不憑記憶推論。 |
@@ -229,7 +227,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | `targets/` | 自動產生的 Claude Code（`targets/claude/`）與 Codex（`targets/codex/`）版本，勿手動編輯。 |
 | `tests/` | 內建 Python 腳本的零 mock `unittest` CLI 驗證測試集（由 `check.ps1` 自動執行與自檢）。 |
 | [`build.ps1`](./build.ps1) | 透過同磁碟暫存目錄原子置換重新產生 `targets/`（支援 `-OutDir` 與二進位安全複製）。 |
-| [`check.ps1`](./check.ps1) | 非破壞性驗證 agents、skills、雙語 README 同步、`targets/`、遞迴純 ASCII `.ps1`、清單檔、Codex `openai.yaml`、連結、分層邊界、Python 語法、`tests/` 與 `audit_test_slop.py --strict`。 |
+| [`check.ps1`](./check.ps1) | 非破壞性驗證 agents、skills、雙語 README 同步、`targets/`、遞迴純 ASCII `.ps1`、清單檔、Codex `openai.yaml`、連結、分層邊界、Python 語法、`tests/`、`audit_test_slop.py --strict` 與 VCS ignore 檢查。 |
 
 <details>
 <summary>修改流程</summary>

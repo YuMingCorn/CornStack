@@ -17,9 +17,10 @@ Plausible reasoning misses stale caches, broken imports, skipped assertions, par
 ## How to Apply
 
 1. Run the exact build, test, linter, or reproduction command *after* the last edit to any code or config file.
-2. Inspect exit codes, full counts, and failure details—never extrapolate from a filtered subset or a mocked run as a full pass.
-3. State the exact command, scope, and observed output; if something could not run, mark it `UNVERIFIED` and name the blocker.
-4. When fixing a bug, capture the failing run first, apply the fix, then re-run and confirm it flips green.
+2. Before pushing or calling work ready for CI, mirror the repo's fast CI static, lint, and architecture gates locally (using an ephemeral runner if not preinstalled, or marking the gate `UNVERIFIED` with the blocker) rather than deferring fast checks to remote CI.
+3. Inspect exit codes, full counts, and failure details—never extrapolate from a filtered subset or a mocked run as a full pass.
+4. State the exact command, scope, and observed output; if something could not run, mark it `UNVERIFIED` and name the blocker.
+5. When fixing a bug, capture the failing run first, apply the fix, then re-run and confirm it flips green.
 
 ## Red Flags
 

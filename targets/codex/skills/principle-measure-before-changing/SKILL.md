@@ -16,9 +16,10 @@ Guesses about hot paths are routinely wrong. Speculative optimizations add compl
 ## How to Apply
 
 1. Define the target metric (p95 latency, peak RSS, allocations, throughput, size) and lock a repeatable workload before editing.
-2. Measure and record the baseline first with raw numbers, warmup behavior, sample size, and environment notes.
-3. Profile or inspect the measured hot path, make one focused change, and re-measure on the identical workload.
-4. Revert immediately if the gain is within noise or breaks behavior; keep only measured, verified improvements.
+2. For user-perceived latency (startup, response, or readiness), measure end-to-end wall-clock from process or request start (`t0`) in the real execution environment; do not accept an internal initialization or helper microbenchmark alone. Separate time-to-first-output from time-to-ready when post-output synchronous work can still delay usability.
+3. Measure and record the baseline first with raw numbers, warmup behavior, sample size, and environment notes.
+4. Profile or inspect the measured hot path, make one focused change, and re-measure on the identical workload.
+5. Revert immediately if the gain is within noise or breaks behavior; keep only measured, verified improvements.
 
 ## Red Flags
 
@@ -26,3 +27,4 @@ Guesses about hot paths are routinely wrong. Speculative optimizations add compl
 - Comparing timings across different inputs, cold vs. warm runs, or changed workloads.
 - Keeping complex code "because it looks faster" when benchmarks are flat or noisy.
 - Optimizing rare setup paths instead of the dominant measured bottleneck.
+- Claiming a latency target is met from an internal microbenchmark while real end-to-end readiness remains blocked.

@@ -68,6 +68,7 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
     1. **Zero module-level (file-level) runtime cycles** (Tarjan SCC across all source files, not only top-level subpackages).
     2. **Explicit boundary confinement** (forbidden upward/cross-boundary imports, cross-module private-symbol bans, env/path access confined to owning boundaries).
     3. **Hotspot complexity ratchets** (prevent refactored god functions/modules from regressing).
+    4. **Startup-budget pairing** (whenever a refactor or eager-load guardrail hoists deferred loads onto entrypoint-reachable paths, pair it with a cold-start latency and baseline memory regression check so structural cleanup does not silently degrade startup performance).
   - Every rule must include a one-line explanation of *why* it exists (and link to its ADR when one exists).
 - **Ratchet-First Adoption (Brownfield / Day-1 CI)**:
   - Never block CI adoption waiting for S7 to hit zero legacy violations.

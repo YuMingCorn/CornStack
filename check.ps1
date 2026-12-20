@@ -13,6 +13,7 @@
 #   7. Relative markdown links and skill path pointers under agents\, skills\, docs\, evals\, and READMEs exist (skipping fenced code blocks).
 #   8. Layered skill architecture boundaries: directory hygiene and one-way dependencies.
 #   9. Closed-loop Python verification: ast.parse syntax check scripts, run tests\ via unittest, and self-audit tests\ with audit_test_slop.py --strict.
+#  10. VCS ignore hygiene: ensure no unexpected files under agents\, skills\, tests\, docs\, or evals\ are silently hidden by .gitignore.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -434,6 +435,26 @@ if (-not $pyCmd) {
         }
     } finally {
         $ErrorActionPreference = $prevEap
+    }
+}
+
+# 10. VCS ignore hygiene: catch unanchored .gitignore rules silently hiding source files
+if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $repo '.git'))) {
+    $prevEapGit = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $ignoredLines = & git -C $repo status --ignored=matching -s -- agents skills tests docs evals 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -eq 0) {
+            foreach ($line in $ignoredLines) {
+                if ($line -match '^!!\s+(.+)$') {
+                    $ignPath = $Matches[1].Trim().Trim('"').Replace('\', '/')
+                    if ($ignPath -eq 'skills/synced/' -or $ignPath -match '(^|/)__pycache__/?$') { continue }
+                    $problems.Add("vcs-ignore: tracked source root has silently ignored path '$ignPath'")
+                }
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $prevEapGit
     }
 }
 

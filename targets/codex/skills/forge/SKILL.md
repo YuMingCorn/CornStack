@@ -17,7 +17,7 @@ Describe the goal in plain language (or pass an optional mode such as `speed`, `
 
 ## Mode: `speed` (make this 100x faster)
 
-1. **Lock correctness and build a real benchmark.** Run the existing tests and define a reproducible benchmark on realistic inputs (not toy data). Record p50, p95, p99, throughput, and memory.
+1. **Lock correctness and build a real benchmark.** Run the existing tests and define a reproducible benchmark on realistic inputs (not toy data). Record p50, p95, p99, throughput, and memory. For user-perceived startup or readiness targets, pair any internal microbenchmark with end-to-end wall-clock measurement from process/request start (`t0`), reporting first output and full readiness separately when post-output synchronous work exists.
 2. **Profile before editing.** Run a real profiler (CPU, wall time, allocations, I/O, or query plan) and quote the top hotspots with exact percentages.
 3. **Attack order-of-magnitude bottlenecks first.** Prioritize algorithmic complexity, data layout, batching, vectorization, eliminating redundant I/O or serialization, precomputation, and concurrency over micro-tweaks.
 4. **Iterate with evidence.** After each change, rerun correctness checks and the exact same benchmark. Keep only measured wins; revert neutral or slower edits.
