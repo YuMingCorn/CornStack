@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup corn-stack
 
-Configure optional per-role model and reasoning effort overrides for `corn-stack`'s 7 specialized agents (`explore`, `audit`, `worker`, `search`, `web-research`, `builder`, `checker`). Settings are versionless by default and live in one harness-appropriate file:
+Configure optional per-role model and reasoning effort overrides for `corn-stack`'s 7 specialized agents (`corn-explore`, `corn-audit`, `corn-worker`, `corn-search`, `corn-web-research`, `corn-builder`, `corn-checker`). Settings are versionless by default and live in one harness-appropriate file:
 
 - **Claude Code:** `~/.claude/rules/corn-stack-models.md` (automatically loaded by Claude Code into new sessions).
 - **Antigravity, Codex, and other harnesses:** `~/.agents/corn-stack-models.md` (read when dispatching subagents).
@@ -55,9 +55,9 @@ Map the chosen preset to the 3 groups of `corn-stack`'s 7 agents, falling back t
 
 | Group | Agents | `small` (Model / Effort) | `medium` (Recommended default) | `large` (Model / Effort) |
 |---|---|---|---|---|
-| **Lightweight** | `explore`, `audit`, `worker` | Antigravity: `flash_lite` / Claude: `haiku` · `low` | Antigravity: `flash` / Claude: `haiku` · `low` | Antigravity: `flash` / Claude: `sonnet` · `medium` |
-| **Mainline** | `search`, `web-research`, `builder` | Antigravity: `flash` / Claude: `sonnet` · `medium` | `inherit` (both) · `default` (`medium` for concrete models) | Antigravity: `pro` / Claude: `opus` · `high` |
-| **Review** | `checker` | `inherit` (or `flash` / `sonnet`) · `medium` | Antigravity: `inherit` / Claude: `opus` · `high` | Antigravity: `pro` / Claude: `opus` · `xhigh` (fallback `high`) |
+| **Lightweight** | `corn-explore`, `corn-audit`, `corn-worker` | Antigravity: `flash_lite` / Claude: `haiku` · `low` | Antigravity: `flash` / Claude: `haiku` · `low` | Antigravity: `flash` / Claude: `sonnet` · `medium` |
+| **Mainline** | `corn-search`, `corn-web-research`, `corn-builder` | Antigravity: `flash` / Claude: `sonnet` · `medium` | `inherit` (both) · `default` (`medium` for concrete models) | Antigravity: `pro` / Claude: `opus` · `high` |
+| **Review** | `corn-checker` | `inherit` (or `flash` / `sonnet`) · `medium` | Antigravity: `inherit` / Claude: `opus` · `high` | Antigravity: `pro` / Claude: `opus` · `xhigh` (fallback `high`) |
 
 In **Codex** (or when only session default is available), map all 3 groups to `inherit` and keep only harness-supported effort levels (or `default`).
 
@@ -70,8 +70,8 @@ Display the resulting 7-row role table (`Agent | Group | Model | Effort`) and, u
 If the user chooses to customize (or chose `Custom` in Step 3):
 
 1. **Select scope:**
-   - For **by group**, use a multi-select structured question with `Lightweight (explore, audit, worker)`, `Mainline (search, web-research, builder)`, and `Review (checker)` (pre-suggesting all 3 or letting the user pick which groups to edit).
-   - For **individual roles**, use a multi-select structured question listing all 7 roles (`explore`, `audit`, `worker`, `search`, `web-research`, `builder`, `checker`).
+   - For **by group**, use a multi-select structured question with `Lightweight (corn-explore, corn-audit, corn-worker)`, `Mainline (corn-search, corn-web-research, corn-builder)`, and `Review (corn-checker)` (pre-suggesting all 3 or letting the user pick which groups to edit).
+   - For **individual roles**, use a multi-select structured question listing all 7 roles (`corn-explore`, `corn-audit`, `corn-worker`, `corn-search`, `corn-web-research`, `corn-builder`, `corn-checker`).
 2. **Choose Model & Effort with options for each selected group or role:**
    Bundle two questions in the structured question tool for each selected group or role:
    - **Model:** Place the preset's recommended model first with `(Recommended)`, followed by `inherit` (if not already first), other confirmed versionless tiers (`flash_lite`, `flash`, `pro` or `haiku`, `sonnet`, `opus`), and confirmed concrete model families detected in Step 1.
@@ -91,16 +91,16 @@ Create the parent directory if needed and overwrite the entire settings file so 
 # Delete this file (or any role line) to fall back to built-in versionless defaults (inherit).
 # defaults: 1
 # budget: medium
-explore: flash
-audit: flash
-worker: flash
-search: inherit
-web-research: inherit
-builder: inherit
-checker: inherit
+corn-explore: flash
+corn-audit: flash
+corn-worker: flash
+corn-search: inherit
+corn-web-research: inherit
+corn-builder: inherit
+corn-checker: inherit
 ```
 
-Replace `# budget: medium` with the chosen preset (`small`, `medium`, `large`, or `custom`) and write each role line with the validated model and effort choice. On harnesses with a separate effort parameter (e.g., Claude Code), include `effort=<level>` when non-default (for example `explore: haiku effort=low`, `checker: opus effort=high`). When a concrete slug already embeds its effort level (for example `<Model> (High)`) or the harness has no separate effort parameter, write the exact confirmed slug/tier without a redundant or unsupported `effort=` suffix.
+Replace `# budget: medium` with the chosen preset (`small`, `medium`, `large`, or `custom`) and write each role line with the validated model and effort choice. On harnesses with a separate effort parameter (e.g., Claude Code), include `effort=<level>` when non-default (for example `corn-explore: haiku effort=low`, `corn-checker: opus effort=high`). When a concrete slug already embeds its effort level (for example `<Model> (High)`) or the harness has no separate effort parameter, write the exact confirmed slug/tier without a redundant or unsupported `effort=` suffix.
 
 ### 6. Confirm the written file path
 

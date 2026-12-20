@@ -18,13 +18,13 @@ $stage = Join-Path $outParent (".corn_stack_stage_" + [Guid]::NewGuid().ToString
 
 # Claude Code per-agent tool boundaries. Model is intentionally omitted so agents inherit the session model.
 $claudeAgentConfig = @{
-    'audit'        = @{ tools = 'Read, Grep, Glob' }
-    'builder'      = @{}
-    'checker'      = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
-    'explore'      = @{ tools = 'Read, Grep, Glob' }
-    'search'       = @{ tools = 'Read, Grep, Glob' }
-    'web-research' = @{ tools = 'WebSearch, WebFetch' }
-    'worker'       = @{}
+    'corn-audit'        = @{ tools = 'Read, Grep, Glob' }
+    'corn-builder'      = @{}
+    'corn-checker'      = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
+    'corn-explore'      = @{ tools = 'Read, Grep, Glob' }
+    'corn-search'       = @{ tools = 'Read, Grep, Glob' }
+    'corn-web-research' = @{ tools = 'WebSearch, WebFetch' }
+    'corn-worker'       = @{}
 }
 
 # Claude Code per-skill argument hints shown in the slash-command menu (all optional, natural language first).

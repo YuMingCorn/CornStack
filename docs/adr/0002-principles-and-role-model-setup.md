@@ -14,7 +14,7 @@ Three design tensions emerged as `corn-stack` matured across Antigravity, Claude
 ## Decision
 
 1. **Extract 6 standalone `skills/principle-*` leaf skills:** Borrow `pstack`'s progressive-disclosure principle discipline by packaging each core engineering axiom (`principle-verify-with-evidence`, `principle-fresh-independent-review`, `principle-measure-before-changing`, `principle-diagnose-before-refactoring`, `principle-test-behavior-not-mocks`, `principle-ground-in-source-truth`) as a crisp, pure leaf skill.
-2. **Keep 7 specialized role agents + versionless defaults + `/setup-corn-stack`:** Retain the 7 focused subagent roles grouped into Lightweight (`explore`, `audit`, `worker`), Mainline (`search`, `web-research`, `builder`), and Review (`checker`) with `inherit` as the built-in default, and provide an optional `/setup-corn-stack` skill to write an idempotent per-role budget config (`~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`) using only versionless tiers or confirmed harness models.
+2. **Keep 7 specialized `corn-*` role agents + versionless defaults + `/setup-corn-stack`:** Retain the 7 focused subagent roles prefixed with `corn-` to prevent flat-namespace collisions across Antigravity CLI, Codex (`~/.codex/agents/`), and manual Claude Code installs—grouped into Lightweight (`corn-explore`, `corn-audit`, `corn-worker`), Mainline (`corn-search`, `corn-web-research`, `corn-builder`), and Review (`corn-checker`) with `inherit` as the built-in default—and provide an optional `/setup-corn-stack` skill to write an idempotent per-role budget config (`~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`) using only versionless tiers or confirmed harness models.
 3. **Remove `deploy.ps1` and `backup.ps1` in favor of plugin distribution + `build.ps1` (`targets/`):** Use native plugin manifests (`plugin.json` for Antigravity, `.claude-plugin/marketplace.json` for Claude Code) and `build.ps1` -> `targets/` (for Codex / generated outputs) as the canonical distribution pipeline.
 
 ## Why
@@ -26,7 +26,7 @@ Three design tensions emerged as `corn-stack` matured across Antigravity, Claude
 ## Considered Options
 
 - **Inline principles into `corn-mode` and every playbook:** Rejected; duplicates prose and prevents standalone `/principle-*` invocation.
-- **Pin concrete model slugs in `agents/*.md` or collapse the 7 roles:** Rejected; versioned slugs go stale quickly, and distinct read-only (`explore`, `search`, `audit`, `web-research`, `checker`) vs. write (`worker`, `builder`) roles enforce tool and review boundaries.
+- **Pin concrete model slugs in `agents/*.md` or collapse the 7 roles:** Rejected; versioned slugs go stale quickly, and distinct read-only (`corn-explore`, `corn-search`, `corn-audit`, `corn-web-research`, `corn-checker`) vs. write (`corn-worker`, `corn-builder`) roles enforce tool and review boundaries.
 - **Keep `deploy.ps1` / `backup.ps1` alongside plugin manifests:** Rejected; two sync paths encourage editing installed copies and drifting from the repo.
 
 ## Consequences

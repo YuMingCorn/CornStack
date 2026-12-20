@@ -64,7 +64,7 @@ Before scanning code or drafting a **Diagram Spec**, check prerequisites automat
 
 Never draw from guesswork and never execute target application code.
 
-- For an existing codebase, dispatch read-only `explore` / `search` subagents to inspect directory layout, entrypoints, `GLOSSARY.md` / architecture docs, dependency manifests, configs, and key call chains (`path:line`).
+- For an existing codebase, dispatch read-only `corn-explore` / `corn-search` subagents to inspect directory layout, entrypoints, `GLOSSARY.md` / architecture docs, dependency manifests, configs, and key call chains (`path:line`).
 - Record verified **repo-relative** `path:line` evidence for each subsystem, card, lane, node, participant, step, and connector (`source`), plus any caveats (`notes`), so the **Diagram Viewer** Inspector Drawer and **Diagram Guide** surface real code links without ever embedding local machine absolute paths (`C:\`, `D:\`, `/Users/`, etc.).
 - For a proposed design, confirm every subsystem, external actor, and boundary from the user's spec and tag unimplemented nodes as `PROPOSED`.
 - Whenever dynamic dispatch, reflection, plugin loading, or external webhooks cannot be proven statically, mark the node or edge `? / runtime-bound` in `notes` and tell the user explicitly — never invent paths.
@@ -125,12 +125,12 @@ uv run --no-project python -I "<skill_dir>/scripts/render_diagram.py" --suite "<
 
 ### Stage 4: Independent Visual Check (Max 2 Fix Rounds)
 
-- **Default (non-`--draft`)**: dispatch a **fresh read-only `checker`** subagent (never the agent that authored the **Diagram Spec**) with [`references/review-checklist.md`](references/review-checklist.md), the rendered `.png`/`.svg`/`.html`/`.md` paths, and the Stage 1 `path:line` grounding map.
-- The `checker` inspects every rendered PNG across all four quadrants with `read_file`, verifies **Diagram Viewer / Guide** integrity (non-empty outputs, repo-relative `source` paths only), spot-checks facts against source code, and returns binary `PASS` or `FAIL`.
-- If `FAIL`, fix the **Diagram Spec**, re-render with `--strict`, and dispatch a fresh `checker`. Cap auto-fix loops at **2 rounds**; if round 2 still returns `FAIL`, stop and report the remaining defects to the user.
-- **Draft / `--svg-only` / pure-text `Mermaid` (no PNG)**: run a self-check (or factual `checker` against the Mermaid/SVG/HTML source) using [`references/review-checklist.md`](references/review-checklist.md) and clearly note that PNG visual quadrant inspection was skipped.
+- **Default (non-`--draft`)**: dispatch a **fresh read-only `corn-checker`** subagent (never the agent that authored the **Diagram Spec**) with [`references/review-checklist.md`](references/review-checklist.md), the rendered `.png`/`.svg`/`.html`/`.md` paths, and the Stage 1 `path:line` grounding map.
+- The `corn-checker` inspects every rendered PNG across all four quadrants with `read_file`, verifies **Diagram Viewer / Guide** integrity (non-empty outputs, repo-relative `source` paths only), spot-checks facts against source code, and returns binary `PASS` or `FAIL`.
+- If `FAIL`, fix the **Diagram Spec**, re-render with `--strict`, and dispatch a fresh `corn-checker`. Cap auto-fix loops at **2 rounds**; if round 2 still returns `FAIL`, stop and report the remaining defects to the user.
+- **Draft / `--svg-only` / pure-text `Mermaid` (no PNG)**: run a self-check (or factual `corn-checker` against the Mermaid/SVG/HTML source) using [`references/review-checklist.md`](references/review-checklist.md) and clearly note that PNG visual quadrant inspection was skipped.
 
-*Done when*: a fresh `checker` returns `PASS` (or `--draft` self-check completes, or 2 fix rounds are exhausted and surfaced to the user).
+*Done when*: a fresh `corn-checker` returns `PASS` (or `--draft` self-check completes, or 2 fix rounds are exhausted and surfaced to the user).
 
 ### Stage 5: Deliver Outputs Cleanly
 

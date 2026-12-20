@@ -115,7 +115,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
 | 語言無關架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1 至 S5 診斷、熱點排序、S6 遷移計畫與可選 S7 至 S8 安全重構 |
 | 透過視覺化架構圖、流程圖或時序圖理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 靜態盤點產出無損 SVG 與 4K PNG、離線 HTML Diagram Viewer、套件 Markdown Diagram Guide 與獨立視覺複核 |
-| 把模糊口語轉成專業術語與升級版 Prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | 可直接複製的升級版 Prompt 與精準術語對照 |
+| 查證陌生領域專有名詞並產出深入研究或需求 Prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | 經查證的機制級詞彙地圖、掛鉤詞彙的方向提問與去模板化的深入研究／需求 Prompt |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
 | 效能優化、降低記憶體、精簡程式碼、性質測試或形式證明 | [`/forge`](./skills/forge/SKILL.md) | 基線與修改後的實測數據與驗證 diff |
@@ -142,7 +142,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 `/corn-stack:corn-mode` 與 [`worker.md`](./skills/corn-mode/worker.md) 強制執行六項規範，並封裝為 6 個可複用的 `principle-*` skill：
 
 1. 所有通過、修復或加速結論都必須附指令輸出、退出碼或 diff。僅閱讀程式碼視為 `UNVERIFIED`。
-2. 實作與驗證分離。修改程式碼或撰寫圖表規格的 agent 不得自行核准，必須派發全新的 `checker` 或 Breaker 子代理檢查。
+2. 實作與驗證分離。修改程式碼或撰寫圖表規格的 agent 不得自行核准，必須派發全新的 `corn-checker` 或 Breaker 子代理檢查。
 3. 測試必須滿足雙改條件：破壞外部行為時測試失敗，僅重構內部實作時測試維持通過。
 4. 追蹤錯誤至狀態第一次偏離預期的位置並做最小幅度修正。
 5. 大範圍搜尋、多檔稽核、網路查證與黑箱測試交由子代理執行，維持主對話精簡。
@@ -169,10 +169,10 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與上限 2 輪的可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），支援自然語言路由、確定性 Hotspot 評分、統一信心等級、ADR 觸發規則、Ratchet 基線、限期 Waiver、治理節奏分類，以及零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py)（支援 `--exclude`、`--boundary-map`、`--since-ref`、`--git-timeout`、跨 commit 改名合併、未截斷總數、`--strict-compare`、`--fail-on-regression` 與嚴格參數／基線驗證，無 Python 時降級原生 `git log`）。 |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以唯讀靜態盤點紀錄相對路徑 `path:line` 證據（`--strict` 自動檢查絕對路徑外洩），經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG（含逾時與錯誤訊息保留）、離線 HTML Diagram Viewer（強化 JSON 跳脫與 `vscode://` URL 編碼）與套件 Markdown Diagram Guide，並由全新 `checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以唯讀靜態盤點紀錄相對路徑 `path:line` 證據（`--strict` 自動檢查絕對路徑外洩），經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG（含逾時與錯誤訊息保留）、離線 HTML Diagram Viewer（強化 JSON 跳脫與 `vscode://` URL 編碼）與套件 Markdown Diagram Guide，並由全新 `corn-checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將模糊的自然語言描述轉成經核對的精準領域專有名詞並產出升級版 Prompt（Prompt Elevation）；對話中段優先承接上下文並帶脈絡查證，冷啟動或過於模糊時提供 1 輪輕量收斂提問。唯讀。 |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 預設查證的兩段式領域轉譯器：先以本地探索或 `corn-web-research` 攤開通過 Search-Hit Test 的機制級詞彙地圖（動態 6–15 詞分群），再以掛鉤詞彙的方向提問收斂，最後產出去模板化的深入研究或需求 Prompt。唯讀。 |
 | [`/reflect`](./skills/reflect/SKILL.md) | Antigravity CLI、Claude Code、Codex | 唯讀經驗沉澱迴圈，依嚴格門檻（`>= 2` 次或高代價錯誤）將開發摩擦轉成脫敏提案，優先路由至結構檢查、原則、playbook 或 skill（僅於 `corn-stack` 內且經核准才寫入）。 |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型、層級與 effort 等級，提供含推薦預設（`small`、`medium`、`large`）的互動選項讓使用者依群組或單一角色選擇模型與 effort，寫入含 `# defaults: 1` 版號的 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`（不支援獨立 effort 參數或已內嵌於模型名稱時自動省略 `effort=`）。 |
 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集（空測試目錄回傳 `UNVERIFIED`，支援別名 Python mock、吞例外、JS/TS 區塊註解略過與變數永真／空 `catch`，並標記 Go/Rust 部分正則覆蓋），依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件分類違規。 |
@@ -182,7 +182,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | Skill | 支援工具 | 功能 |
 |---|---|---|
 | [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff。僅憑檢視程式碼視為 `UNVERIFIED`。 |
-| [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI、Claude Code、Codex | 透過全新唯讀 `checker` 或 Breaker 落實實作與驗證分離。 |
+| [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI、Claude Code、Codex | 透過全新唯讀 `corn-checker` 或 Breaker 落實實作與驗證分離。 |
 | [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI、Claude Code、Codex | 在進行速度、記憶體或精簡改動前，必須先取得可重現的量測基線。 |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI、Claude Code、Codex | 修補或重構前，必須先完成根因追蹤或唯讀結構診斷。 |
 | [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI、Claude Code、Codex | 落實雙改條件測試：破壞外部行為必敗、內部重構維持通過，且不 mock 受測系統本體。 |
@@ -199,13 +199,13 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 | Agent | Antigravity 工具 | Claude Code 工具 | 職責 |
 |---|---|---|---|
-| [`explore`](./agents/explore.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 已知目標的本機唯讀查找，回傳 `path:line`。 |
-| [`search`](./agents/search.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 需要判斷的本機唯讀搜尋，用於跨檔追蹤與根因定位。 |
-| [`web-research`](./agents/web-research.md) | `search_web` | `WebSearch, WebFetch` | 查詢一手文件與規格，每項結論附網址與日期。 |
-| [`audit`](./agents/audit.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 依明確清單檢查多份檔案，僅回報違規項目。 |
-| [`worker`](./agents/worker.md) | 完整工具清單 | 完整工具清單 | 可機械驗證的批次重複編輯，不撰寫程式邏輯。 |
-| [`builder`](./agents/builder.md) | 完整工具清單 | 完整工具清單 | 依規格實作程式碼與檔案變更。 |
-| [`checker`](./agents/checker.md) | `read_file`、`run_command`、`manage_task` | `Read, Grep, Glob, Bash`（`disallowedTools: Write, Edit, NotebookEdit`） | 獨立唯讀驗證成果，回報 `PASS` 或 `FAIL`。 |
+| [`corn-explore`](./agents/corn-explore.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 已知目標的本機唯讀查找，回傳 `path:line`。 |
+| [`corn-search`](./agents/corn-search.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 需要判斷的本機唯讀搜尋，用於跨檔追蹤與根因定位。 |
+| [`corn-web-research`](./agents/corn-web-research.md) | `search_web` | `WebSearch, WebFetch` | 查詢一手文件與規格，每項結論附網址與日期。 |
+| [`corn-audit`](./agents/corn-audit.md) | `read_file`、`run_command` | `Read, Grep, Glob` | 依明確清單檢查多份檔案，僅回報違規項目。 |
+| [`corn-worker`](./agents/corn-worker.md) | 完整工具清單 | 完整工具清單 | 可機械驗證的批次重複編輯，不撰寫程式邏輯。 |
+| [`corn-builder`](./agents/corn-builder.md) | 完整工具清單 | 完整工具清單 | 依規格實作程式碼與檔案變更。 |
+| [`corn-checker`](./agents/corn-checker.md) | `read_file`、`run_command`、`manage_task` | `Read, Grep, Glob, Bash`（`disallowedTools: Write, Edit, NotebookEdit`） | 獨立唯讀驗證成果，回報 `PASS` 或 `FAIL`。 |
 
 各工具差異：
 

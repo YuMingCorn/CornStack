@@ -1,5 +1,5 @@
 ---
-name: worker
+name: corn-worker
 description: "Repetitive work across many items whose results are easy to check, such as renaming, extracting fields, tagging, sorting, and short summaries of many files. Not for writing or fixing code."
 subagent: true
 mainAgent: false

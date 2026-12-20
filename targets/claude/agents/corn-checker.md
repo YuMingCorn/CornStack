@@ -1,5 +1,5 @@
 ---
-name: checker
+name: corn-checker
 description: "Independently checks finished work against its brief. Runs tests and reads the code, and changes nothing. Use before any work is called done."
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit

@@ -1,6 +1,6 @@
 # Independent Visual & Factual Review Checklist
 
-Used by a fresh read-only `checker` during **Independent Visual Check** (Stage 4 of `arch-diagram`). Inspect every rendered PNG with `read_file` across all four quadrants (top-left, top-right, bottom-left, bottom-right) and cross-check claims against source files. Return binary `PASS` or `FAIL`.
+Used by a fresh read-only `corn-checker` during **Independent Visual Check** (Stage 4 of `arch-diagram`). Inspect every rendered PNG with `read_file` across all four quadrants (top-left, top-right, bottom-left, bottom-right) and cross-check claims against source files. Return binary `PASS` or `FAIL`.
 
 ## 1. Visual & Geometry Integrity (All 4 Quadrants)
 

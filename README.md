@@ -113,7 +113,7 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` 
 | Run full verification and black-box adversarial QA | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md), [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md), and [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Evidence log and binary verdict (`APPROVED` or `REJECTED`) |
 | Audit software architecture, hotspots, boundaries, and CI guardrails | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) and [`/arch-audit`](./skills/arch-audit/SKILL.md) | Read-only S1 to S5 diagnosis, hotspot ranking, S6 migration plan, and optional S7 to S8 refactoring |
 | Visualize a codebase as architecture, flowchart, or sequence diagrams | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Grounded SVG and 4K PNG diagrams, offline HTML Diagram Viewer, Markdown Diagram Guide for suites, and independent visual check |
-| Turn a fuzzy request into domain terms and a sharp prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | Ready-to-copy elevated prompt and compact term mapping |
+| Map an unfamiliar domain's terminology and craft a deep-research or requirement prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | Grounded vocabulary map, vocabulary-anchored direction questions, and de-templated deep-research/requirement prompt |
 | Implement a scoped feature | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | Plan, code, tests, and independent check |
 | Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
 | Optimize speed, cut memory, prune code, add property tests, or prove invariants | [`/forge`](./skills/forge/SKILL.md) | Baseline and final measurements with verified diff |
@@ -140,7 +140,7 @@ Describe the task in plain language. Replace `/corn-stack:` with `$` in Codex:
 `/corn-stack:corn-mode` and [`worker.md`](./skills/corn-mode/worker.md) enforce six rules codified as the 6 `principle-*` skills:
 
 1. Verify every claim with command output, an exit code, or a diff. Treat code inspection alone as `UNVERIFIED`.
-2. Separate implementation from verification. The agent that edits code or drafts a diagram spec does not approve it. Dispatch a fresh `checker` or Breaker subagent.
+2. Separate implementation from verification. The agent that edits code or drafts a diagram spec does not approve it. Dispatch a fresh `corn-checker` or Breaker subagent.
 3. Require tests to fail when observable behavior breaks and pass when internals change without changing behavior.
 4. Trace a defect to the first invalid state and change only what is needed to fix it.
 5. Run wide searches, multi-file audits, web lookups, and black-box checks in subagents to keep the main context small.
@@ -167,10 +167,10 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic Zero-Trust QA gate with adversarial attack probes, 0-bug Hell-Mode Round 2, and optional 2-round-capped Regression Defense Loop. Outputs binary `APPROVED` or `REJECTED`. |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1 to S8) with natural-language routing, deterministic Hotspot scoring, unified confidence levels, ADR triggers, Ratchet baselines, expiring waivers, governance cadence, and stdlib-only [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) (supporting `--exclude`, `--boundary-map`, `--since-ref`, `--git-timeout`, rename unification, untruncated totals, `--strict-compare`, `--fail-on-regression`, and strict input/baseline validation, with `git log` fallback). |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs preflight checks (degrading from SVG, 4K PNG, and HTML to SVG and HTML, or to pure-text Mermaid when browser or Python is absent), grounds elements with repo-relative `path:line` evidence (enforced by `--strict` privacy lint), renders light and dark SVGs, 4K PNGs (with timeout and error reporting), offline HTML Diagram Viewers (hardened JSON escaping and URL-encoded `vscode://` links), and Markdown Diagram Guides via [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py), and verifies output via a fresh `checker` against [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md). |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs preflight checks (degrading from SVG, 4K PNG, and HTML to SVG and HTML, or to pure-text Mermaid when browser or Python is absent), grounds elements with repo-relative `path:line` evidence (enforced by `--strict` privacy lint), renders light and dark SVGs, 4K PNGs (with timeout and error reporting), offline HTML Diagram Viewers (hardened JSON escaping and URL-encoded `vscode://` links), and Markdown Diagram Guides via [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py), and verifies output via a fresh `corn-checker` against [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md). |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI, Claude Code, Codex | Separates assumptions into axioms, conventions, and unverified beliefs, then derives a solution from axioms alone. |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes against a captured baseline. |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI, Claude Code, Codex | Turns a fuzzy natural-language request into verified domain terms and a ready-to-copy prompt (Prompt Elevation), harvesting active conversation context for grounded research when present and falling back to 1-round scoping on cold start. Read-only. |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI, Claude Code, Codex | Grounded-by-default two-stage domain translator: maps mechanism-level practitioner terms first (6–15 grouped terms passing the Search-Hit Test), narrows direction with vocabulary-anchored questions, then crafts a de-templated deep-research or requirement prompt. Read-only. |
 | [`/reflect`](./skills/reflect/SKILL.md) | Antigravity CLI, Claude Code, Codex | Read-only distillation meta-loop that turns repeated friction (`>= 2` hits) or high-cost bugs into sanitized proposals routed strictly to structural checks, principles, playbooks, or skills (edits only after approval inside `corn-stack`). |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI, Claude Code, Codex | Detects available models, tiers, and effort levels, lets the user pick a recommended preset (`small`, `medium`, or `large`) or choose per-group / per-role model and effort via interactive options, and writes schema-versioned (`# defaults: 1`) `~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md` (omitting `effort=` when unsupported by the harness or embedded in a concrete slug). |
 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) against a test directory (returning `UNVERIFIED` on empty suites, detecting aliased Python mocks, swallowed errors, JS/TS comment-safe tautologies/empty catches, and flagging partial Go/Rust regex coverage) and classifies violations using [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md). |
@@ -180,7 +180,7 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 | Skill | Supported tools | Function |
 |---|---|---|
 | [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires command output, exit code, or diff for every claim. Treats inspection alone as `UNVERIFIED`. |
-| [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces separation of implementation and verification via a fresh read-only `checker` or Breaker. |
+| [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces separation of implementation and verification via a fresh read-only `corn-checker` or Breaker. |
 | [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires a reproducible baseline measurement before optimizing speed, memory, or code size. |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires root-cause tracing or read-only structural diagnosis before patching or refactoring. |
 | [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces Two-Edit Bar tests that fail on broken behavior and survive internal refactors without mocking the SUT. |
@@ -197,13 +197,13 @@ Subagent configs do not pin versioned model slugs. Every subagent inherits the a
 
 | Agent | Antigravity tools | Claude Code tools | Role |
 |---|---|---|---|
-| [`explore`](./agents/explore.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Read-only local lookup for known targets. Returns `path:line`. |
-| [`search`](./agents/search.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Read-only local search for cross-file tracing and root-cause lookup. |
-| [`web-research`](./agents/web-research.md) | `search_web` | `WebSearch, WebFetch` | Web lookup against primary docs and specs. Cites URL and date. |
-| [`audit`](./agents/audit.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Multi-file checklist audit. Reports violations only. |
-| [`worker`](./agents/worker.md) | Full tool list | Full tool list | Repetitive batch edits with mechanical checks. Does not write code logic. |
-| [`builder`](./agents/builder.md) | Full tool list | Full tool list | Implements scoped code and file edits from a brief. |
-| [`checker`](./agents/checker.md) | `read_file`, `run_command`, `manage_task` | `Read, Grep, Glob, Bash` (`disallowedTools: Write, Edit, NotebookEdit`) | Read-only verification against a brief. Returns `PASS` or `FAIL`. |
+| [`corn-explore`](./agents/corn-explore.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Read-only local lookup for known targets. Returns `path:line`. |
+| [`corn-search`](./agents/corn-search.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Read-only local search for cross-file tracing and root-cause lookup. |
+| [`corn-web-research`](./agents/corn-web-research.md) | `search_web` | `WebSearch, WebFetch` | Web lookup against primary docs and specs. Cites URL and date. |
+| [`corn-audit`](./agents/corn-audit.md) | `read_file`, `run_command` | `Read, Grep, Glob` | Multi-file checklist audit. Reports violations only. |
+| [`corn-worker`](./agents/corn-worker.md) | Full tool list | Full tool list | Repetitive batch edits with mechanical checks. Does not write code logic. |
+| [`corn-builder`](./agents/corn-builder.md) | Full tool list | Full tool list | Implements scoped code and file edits from a brief. |
+| [`corn-checker`](./agents/corn-checker.md) | `read_file`, `run_command`, `manage_task` | `Read, Grep, Glob, Bash` (`disallowedTools: Write, Edit, NotebookEdit`) | Read-only verification against a brief. Returns `PASS` or `FAIL`. |
 
 Tool differences:
 

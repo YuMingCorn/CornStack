@@ -4,16 +4,16 @@ Use when verifying a branch, PR, feature, CLI, API, library, or test suite befor
 
 ## Steps
 
-1. **Define target boundary.** Identify the real public surface (CLI binary, HTTP endpoint, library API, script, or git diff range) and exact build/run command. Dispatch `explore` (`flash`) if test paths or entrypoints are unclear.
+1. **Define target boundary.** Identify the real public surface (CLI binary, HTTP endpoint, library API, script, or git diff range) and exact build/run command. Dispatch `corn-explore` (`flash`) if test paths or entrypoints are unclear.
 2. **Choose depth by risk:**
-   - **Tier 1 — Standard check (small/scoped change):** dispatch a fresh `checker` (`inherit`) with `worker.md`, the brief, diff scope, and commands to run real tests and boundary probes.
+   - **Tier 1 — Standard check (small/scoped change):** dispatch a fresh `corn-checker` (`inherit`) with `worker.md`, the brief, diff scope, and commands to run real tests and boundary probes.
    - **Tier 2 — Test-suite quality audit only:** follow `../../test-slop-audit/SKILL.md` in full.
    - **Tier 3 — Hostile release gate (default for `verify` / pre-release / untrusted AI code):** run both skills in order:
      1. `../../test-slop-audit/SKILL.md` (any unaddressed critical slop violation blocks `APPROVED`).
      2. `../../adversarial-qa/SKILL.md` with fresh read-only Breaker subagent(s) (`worker.md`).
 3. **Fix loop (only when asked to fix until clean, max 2 rounds):**
-   - Pass `REJECTED` forensics and slop findings to `builder` (`inherit`) with `worker.md` running `../../adversarial-qa/references/probes/defense-remediation.md`.
-   - Dispatch a **fresh** Breaker / `checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries.
+   - Pass `REJECTED` forensics and slop findings to `corn-builder` (`inherit`) with `worker.md` running `../../adversarial-qa/references/probes/defense-remediation.md`.
+   - Dispatch a **fresh** Breaker / `corn-checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries.
    - Cap auto-remediation at **2 rounds**. If round 2 still returns `REJECTED` / `FAIL` (or two fixes share one failing premise), stop, invoke `../../first-principle/SKILL.md` to test the premise, and surface the remaining defects plainly.
 
 ## Done when
