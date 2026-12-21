@@ -1,6 +1,6 @@
 ---
 name: arch-diagram
-description: "Turn source code or system specs into human-readable Clean SaaS 4K PNG, lossless SVG, offline interactive HTML Diagram Viewer, and Markdown Diagram Guide deliverables (C4 Architecture, Flowchart, Sequence, or Mermaid fallback) via Preflight guidance, read-only Static Grounding, strict geometry linting, and Independent Visual Check. Use only when the user types /arch-diagram."
+description: "Turn source code or system specs into human-readable Clean SaaS 4K PNG, lossless SVG, offline interactive HTML Diagram Viewer (with dependency focus isolation, cross-tab drill-down, edge/zone filters, and guided tour), and Markdown Diagram Guide deliverables (C4 Architecture, Dependency Review, Flowchart, Sequence, or Mermaid fallback) via Preflight guidance, adaptive multi-subagent Static Grounding, strict geometry linting, and Independent Visual Check. Use only when the user types /arch-diagram."
 disable-model-invocation: true
 ---
 
@@ -19,14 +19,14 @@ Just invoke `/arch-diagram` with zero arguments or describe what you want in pla
 /arch-diagram 幫這個 repo 畫完整套件圖
 ```
 
-By default, `/arch-diagram` automatically picks the best-fitting diagram type for your target and emits three deliverables: lossless `.svg`, 4K `.png`, and a self-contained offline interactive `.html` **Diagram Viewer** (with canvas pan/zoom, search highlighting, `path:line` evidence Inspector Drawer, and a live Light/Dark toggle). For multi-diagram **Diagram Suites**, it also generates a tabbed `index.html` **Diagram Viewer** and a `README.md` **Diagram Guide**; for single diagrams, a `<name>.md` **Diagram Guide** is optional when requested.
+By default, `/arch-diagram` automatically picks the best-fitting diagram type for your target and emits three deliverables: lossless `.svg`, 4K `.png`, and a self-contained offline interactive `.html` **Diagram Viewer** (with canvas pan/zoom, dependency neighborhood Focus Mode, edge/zone filter chips, Guided Tour, search highlighting, `path:line` evidence + Fan-in/Fan-out + cycle indicators in the Inspector Drawer, and a live Light/Dark toggle). For multi-diagram **Diagram Suites**, it also generates a tabbed `index.html` **Diagram Viewer** (with cross-tab `drilldown` navigation and breadcrumb trail) and a `README.md` **Diagram Guide**; for single diagrams, a `<name>.md` **Diagram Guide** is optional when requested.
 
 Optional natural-language intents and power-user flags:
 
 | Intent / Flag | Default | Effect |
 |---|---|---|
 | Target path or topic | workspace root / picker | Focuses **Static Grounding** on a folder, module, or design spec. |
-| Diagram kind (`--type`) | auto-selected when target is known | `arch` (C4 L1–L3), `flow` (Flowchart), `seq` (Sequence), `suite` (multi-diagram **Diagram Suite**), or `mermaid` (inline Markdown text). |
+| Diagram kind (`--type`) | auto-selected when target is known | `arch` (C4 L1–L3), `deps` (Architecture Dependency Review with explicit `from`/`to`, Fan-in/Fan-out, and cycle highlighting), `flow` (Flowchart), `seq` (Sequence), `suite` (multi-diagram **Diagram Suite**), or `mermaid` (inline Markdown text). |
 | Theme (`--theme`) | `light` | Initial canvas palette: `light` (Clean SaaS white) or `dark` (high-contrast obsidian slate). The HTML **Diagram Viewer** supports live switching either way. |
 | Output dir (`--out <dir>`) | `docs/diagrams/` | Destination directory for rendered `.svg`, `.png`, `.html`, and `.md` deliverables. |
 | Single-diagram guide (`--md`) | off for single; on (`README.md`) for suites | Also generates a `<name>.md` **Diagram Guide** alongside a single diagram. |
@@ -53,24 +53,34 @@ Before scanning code or drafting a **Diagram Spec**, check prerequisites automat
    - If a target path or topic is given without `--type` (e.g., `/arch-diagram src/auth`), **pick the best-fitting diagram type automatically and proceed** (state the chosen type in your brief prep note so the user can redirect afterward if desired).
    - Only pause with the interactive picker when **neither** target nor diagram type is specified (in headless/autonomous runs, default to `arch` on the workspace root instead of pausing):
      1. **System Overview Architecture** (`C4 L1 Context / L2 Container`)
-     2. **Single Module Internals** (`C4 L3 Component`)
-     3. **Core Control / Business Flowchart** (`Flowchart`)
-     4. **Cross-Module Runtime Sequence** (`Sequence`)
-     5. **Full Diagram Suite** (1 Architecture + 1 Flowchart + 1 Sequence + tabbed `index.html` **Diagram Viewer** + `README.md` **Diagram Guide** — best for unfamiliar repos)
-     6. **Lightweight Inline Mermaid** (text-only for README / PR diffs)
+     2. **Architecture Dependency Review** (`--type deps` — layered **Dependency** graph with explicit `from`/`to`, Fan-in/Fan-out, cycle detection, and overview-first drill-down when large)
+     3. **Single Module Internals** (`C4 L3 Component`)
+     4. **Core Control / Business Flowchart** (`Flowchart`)
+     5. **Cross-Module Runtime Sequence** (`Sequence`)
+     6. **Full Diagram Suite** (Overview + drill-down Architecture/Dependency + Flowchart + Sequence + tabbed `index.html` **Diagram Viewer** + `README.md` **Diagram Guide** — best for unfamiliar repos)
+     7. **Lightweight Inline Mermaid** (text-only for README / PR diffs)
 
 *Done when*: prerequisites are detected, preparation steps are stated to the user, and target scope + diagram type are settled.
 
-### Stage 1: Static Grounding (Read-Only Codebase Inspection)
+### Stage 1: Static Grounding (Adaptive Multi-Subagent Read-Only Inspection)
 
-Never draw from guesswork and never execute target application code.
+Never draw from guesswork and never execute target application code. Dispatch read-only subagents adaptively based on target size and review depth:
 
-- For an existing codebase, dispatch read-only `corn-explore` / `corn-search` subagents to inspect directory layout, entrypoints, `GLOSSARY.md` / architecture docs, dependency manifests, configs, and key call chains (`path:line`).
+- **Small scope** (single folder or roughly ≤ 15 source files):
+  - Dispatch 1 `corn-explore` (directory layout, manifests, **Entry Points**, `GLOSSARY.md` / ADRs) and 1 `corn-search` (imports, call chains, and boundary crossings with repo-relative `path:line`).
+- **Medium / Large repo, `--type deps`, or `suite`** (Adaptive Two-Wave Protocol):
+  1. **Wave 1 — Topology & Boundary Map**: Dispatch `corn-explore` to map directory structure, **Entry Points**, dependency manifests, `GLOSSARY.md` / architecture docs, and top-level **Module** / subsystem boundaries.
+  2. **Wave 2 — Parallel Subsystem Deep-Dive**: Fan out parallel `corn-search` subagents—one per identified subsystem or layer—each returning a structured **Module Dependency Manifest**:
+     - Owned files & public **Entry Points** (`path:line`),
+     - Outbound & inbound **Dependencies** (exact target **Module**, direction, sync/async/dispatch semantics, and `path:line`),
+     - External services / third-party packages,
+     - Any dynamic dispatch, reflection, plugin loading, or runtime-wired hooks marked `? / runtime-bound`.
+  3. **Pre-Render Cross-Check** (for `--type deps` or large **Diagram Suites**): Dispatch 1 read-only `corn-audit` to verify the merged dependency table against real source imports before rendering—catching ghost edges, missing reverse edges (potential cycles), and any non-repo-relative `source` paths early.
 - Record verified **repo-relative** `path:line` evidence for each subsystem, card, lane, node, participant, step, and connector (`source`), plus any caveats (`notes`), so the **Diagram Viewer** Inspector Drawer and **Diagram Guide** surface real code links without ever embedding local machine absolute paths (`C:\`, `D:\`, `/Users/`, etc.).
 - For a proposed design, confirm every subsystem, external actor, and boundary from the user's spec and tag unimplemented nodes as `PROPOSED`.
 - Whenever dynamic dispatch, reflection, plugin loading, or external webhooks cannot be proven statically, mark the node or edge `? / runtime-bound` in `notes` and tell the user explicitly — never invent paths.
 
-*Done when*: every subsystem, ownership badge (`自建` / `外部服務` / `開源` / `外部`), branch condition, and inter-module call maps to repo-relative `path:line` evidence (or `PROPOSED` / `? / runtime-bound`).
+*Done when*: every subsystem, ownership badge (`自建` / `外部服務` / `開源` / `外部`), branch condition, and inter-module **Dependency** maps to repo-relative `path:line` evidence (or `PROPOSED` / `? / runtime-bound`), and any `--type deps` / large-suite graph has passed pre-render cross-check.
 
 ### Stage 2: Choose Engine, Diagram Kind, Topology & Enforce Density Ceilings
 
@@ -83,6 +93,7 @@ Never draw from guesswork and never execute target application code.
 | What the diagram explains | C4 / UML Scope | `diagram_type` | Recommended Layout Archetype |
 |---|---|---|---|
 | Whole system with a clear runtime core | C4 L1/L2 (`structural`) | `"architecture"` | **Layered Hub** (top entry bar, highlighted center core flanked by wings, lower support row, bottom storage/CI bar) |
+| Module dependency review (`--type deps`) | C4 L2/L3 (`structural`) | `"architecture"` | **Layered Tiers** (strict dependency direction top-to-bottom, explicit `from`/`to` on every connector, `"style": "cycle"` on circular or boundary-violating edges, plus `tour` reading steps) |
 | Strict top-down layered stack | C4 L2/L3 (`structural`) | `"architecture"` | **Layered Tiers** (horizontal bands stacked top-to-bottom) |
 | Broad multi-subsystem overview | C4 L1/L2 (`structural`) | `"architecture"` | **Asymmetric Bento** (variable-width zones sized to each subsystem's card count) |
 | Data/request processing pipeline | C4 L2/L3 or `behavioral` | `"architecture"` or `"flowchart"` | **Left-to-Right Pipeline** (vertical stage columns or horizontal swimlanes) |
@@ -94,9 +105,11 @@ Never draw from guesswork and never execute target application code.
 - **`architecture`**: max **4–6 zones**, **15–20 cards** — keep a single C4 abstraction level per diagram (never mix L1 systems with L3 helper functions).
 - **`flowchart`**: max **15–20 nodes**, **3–5 swimlanes** — keep concurrent `Fork`/`Join` distinct from conditional `Branch`/`Merge` diamonds.
 - **`sequence`**: max **5–7 lifelines**, **15–22 message steps** — distinguish synchronous vs. asynchronous arrows and group loops/branches in frames.
-- If a target exceeds these ceilings, stop cramming and propose splitting into a **Diagram Suite** (overview first, then `zoom in`).
+- **Anti-Overwhelm Progressive Overview-First Suite**: Whenever a target exceeds these ceilings (> 6 zones or > 20 cards) or `--type deps` spans multiple subsystems, do **not** cram everything onto one canvas—automatically split into an overview-first **Diagram Suite**:
+  1. An `L1/L2` Overview tab (≤ 6 zones, ≤ 20 cards) with a `tour` reading path (3–6 guided steps walking the reviewer through the core flow and key dependencies), and
+  2. Per-subsystem `L3` detail tabs wired from overview cards via `"drilldown": "<tab_slug>"` so the reviewer opens `index.html`, sees a calm overview first, isolates any node's neighborhood with Focus Mode, and drills into subsystems on demand without ever getting lost.
 
-Read [`references/spec-schema.md`](references/spec-schema.md) for the exact JSON schemas, presets, icons, `source`/`notes` evidence fields, multiline `\n` text rules, light/dark themes, and canvas rules (`architecture` defaults to `1920x1080`; `flowchart` and `sequence` default to `height: "auto"`). Populate optional `source` (repo-relative `path:line` strings only — never local absolute paths) and `notes` on zones, cards, connectors, lanes, nodes, edges, participants, and steps so the **Diagram Viewer** and **Diagram Guide** remain grounded. Write titles/subtitles in **Traditional Chinese while preserving exact code identifiers and canonical English terms** (switch to full English only if the user asks). Keep temporary JSON **Diagram Specs** in scratch/temp unless `--save-spec` is set.
+Read [`references/spec-schema.md`](references/spec-schema.md) for the exact JSON schemas, presets, icons, explicit `from`/`to` dependency connectors, `cycle` line style, `drilldown` links, `tour` steps, `source`/`notes` evidence fields, multiline `\n` text rules, light/dark themes, and canvas rules (`architecture` defaults to `1920x1080`; `flowchart` and `sequence` default to `height: "auto"`). Populate optional `source` (repo-relative `path:line` strings only — never local absolute paths) and `notes` on zones, cards, connectors, lanes, nodes, edges, participants, and steps so the **Diagram Viewer** and **Diagram Guide** remain grounded. Write titles/subtitles in **Traditional Chinese while preserving exact code identifiers and canonical English terms** (switch to full English only if the user asks). Keep temporary JSON **Diagram Specs** in scratch/temp unless `--save-spec` is set.
 
 *Done when*: the **Diagram Spec** fits within the density ceilings and covers every verified element with explicit clean coordinates or auto-routed anchors.
 

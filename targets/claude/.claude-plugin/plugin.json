@@ -1,6 +1,6 @@
 {
   "name": "corn-stack",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Corn's 4-layer agent stack (Mode -> Playbooks -> Skills -> Principles): 7 role-based subagents, 6 reusable principle leaves, interactive model setup (/setup-corn-stack), distillation meta-loop (/reflect), static test-slop auditing (/test-slop-audit), black-box adversarial QA (/adversarial-qa), architecture health audits (/arch-audit), visual software diagramming (/arch-diagram), domain lexicon translation (/lexicon), first-principles analysis (/first-principle), and measured optimization (/forge) unified under /corn-stack:corn-mode.",
   "author": {
     "name": "YuMingCorn",

@@ -22,13 +22,17 @@ Select the diagram kind with top-level `"diagram_type"`:
   "flow_steps": [
     {"num": "1", "label": "步驟名稱", "color": "#2563EB"}
   ],
+  "tour": [
+    {"target": "card_id", "title": "1. 閱讀起點", "body": "說明此核心模組的角色與主要依賴方向。", "focus": "both"}
+  ],
   "legend": {}
 }
 ```
 
 - `canvas.height`: integer (e.g. `1080`) or `"auto"`. Defaults to `1080` for `architecture`, `"auto"` for `flowchart` and `sequence`.
 - `theme`: `"light"` (default) or `"dark"`. `theme: "dark"` is fully supported across all three modes (`architecture`, `flowchart`, `sequence`) and powers the live Light/Dark toggle in the offline HTML **Diagram Viewer**.
-- `legend`: omit for automatic mode-appropriate legend, set `false` to hide, or pass `{"badge_heading", "line_heading", "badges", "lines"}`.
+- `tour`: optional ordered array of guided walkthrough steps (`target`, `title`, `body`, optional `focus`: `"both" | "in" | "out" | "none"`). Enables the **Guided Tour** (`Tour`) panel in the HTML **Diagram Viewer**; `--strict` validates that every `target` matches a real element ID.
+- `legend`: omit for automatic mode-appropriate legend (auto-includes `cycle` when any connector/edge uses `"style": "cycle"`), set `false` to hide, or pass `{"badge_heading", "line_heading", "badges", "lines"}`.
 
 ### Evidence (`source` & `notes`) and Multiline Text
 
@@ -57,9 +61,10 @@ Supports **any custom coordinate topology** — do not feel locked to a single g
 5. **Classic 1+3×2 Bento** — Left `actors` (`x: 32, w: 214, h: 848`) + 3 upper zones (`y: 134, h: 440`) + 3 lower zones (`y: 646, h: 336`).
 
 ### Zone & Card Enhancements
-- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` | `"center"`), `emphasis` (`"hub"` adds elevated shadow & bold stroke), `x`, `y`, `w`, `h`, plus optional `source` and `notes`.
-- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title` (supports `\n`), `sub` (supports `\n`), `badge` (`"自建"` | `"外部服務"` | `"開源"` | `"外部"` | `false` | custom dict), `icon`, `emphasis` (`"primary"` adds soft tint + bold border), plus optional `source` and `notes`.
-- Connectors: `{"points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true, "source": "...", "notes": "..."}`.
+- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` | `"center"`), `emphasis` (`"hub"` adds elevated shadow & bold stroke), `x`, `y`, `w`, `h`, plus optional `drilldown` (target tab slug in a **Diagram Suite**), `source`, and `notes`.
+- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title` (supports `\n`), `sub` (supports `\n`), `badge` (`"自建"` | `"外部服務"` | `"開源"` | `"外部"` | `false` | custom dict), `icon`, `emphasis` (`"primary"` adds soft tint + bold border), plus optional `drilldown` (renders a subtle `↗` cue and jumps to that tab in Suite mode; validated by `--strict`), `source`, and `notes`.
+- Connectors: `{"from": "src_id", "to": "dst_id", "points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return|cycle", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true, "source": "...", "notes": "..."}`.
+  - **`from` / `to` (strongly recommended for `--type deps`)**: Explicitly declares the directed dependency endpoints (falls back to coordinate proximity when omitted). Enables exact **Fan-in / Fan-out** counts, automatic **Cycle detection** (Tarjan SCC) in the **Diagram Viewer** & **Diagram Guide**, and Focus Mode (`Both` / `Upstream` / `Downstream`). `--strict` verifies that explicit `from` / `to` IDs exist.
 
 ---
 
@@ -148,6 +153,7 @@ Supports **any custom coordinate topology** — do not feel locked to a single g
 | `dispatch` | `#059669` | dashed `6,4` | 任務派工、放行、快照與部署 |
 | `artifact` | `#B91C1C` | solid | 拒絕、錯誤、中斷或建置交付 |
 | `return` | `#475569` | dashed `5,4` | 時序圖回傳結果與事件流 |
+| `cycle` | `#DB2777` | dash-dot `8,3,2,3` | 循環依賴或跨層邊界違規 |
 
 ### Built-In Icons
 `user`, `user_code`, `user_doc`, `sdk`, `repo`, `terminal`, `queue`, `shield`, `loop`, `hook`, `zap`, `book`, `puzzle`, `brain`, `compress`, `agents`, `branch`, `router`, `globe`, `filter`, `eye`, `server`, `cloud`, `database`, `rewind`, `key`, `hash`, `wrench`, `sheet`, `browser`, `plug`, `flask`, `prism`, `box`, `rocket`, `cpu`, `layers`, `chart`, `lock`, `bell`, `search`, `spark`, `check`, `x`, `quill` (emblem only).

@@ -81,6 +81,7 @@ LINE_STYLES: dict[str, dict[str, str]] = {
     "dispatch": dict(color="#059669", dash="6,4", label="任務派工／快照／版本部署"),
     "artifact": dict(color="#B91C1C", dash="", label="拒絕／錯誤／建置交付"),
     "return": dict(color="#475569", dash="5,4", label="回傳結果／事件串流"),
+    "cycle": dict(color="#DB2777", dash="8,3,2,3", label="循環依賴／邊界違規"),
 }
 
 DARK_LINE_STYLES: dict[str, dict[str, str]] = {
@@ -90,6 +91,7 @@ DARK_LINE_STYLES: dict[str, dict[str, str]] = {
     "dispatch": dict(color="#34D399", dash="6,4", label="Dispatch / Subagent Call"),
     "artifact": dict(color="#F87171", dash="", label="Error / Reject / Artifact"),
     "return": dict(color="#94A3B8", dash="5,4", label="Return / Event Stream"),
+    "cycle": dict(color="#F472B6", dash="8,3,2,3", label="Cycle / Boundary Violation"),
 }
 
 DEFAULT_BADGE_LEGEND = [
@@ -411,7 +413,16 @@ def build_footer_legend(
     badges = legend.get("badges", default_badges or DEFAULT_BADGE_LEGEND)
     badge_heading = html.escape(legend.get("badge_heading", default_badge_heading))
     line_heading = html.escape(legend.get("line_heading", "連線語意："))
-    line_keys = legend.get("lines", default_line_keys or ["sync", "async", "infer", "dispatch", "artifact"])
+    line_keys = list(legend.get("lines", default_line_keys or ["sync", "async", "infer", "dispatch", "artifact"]))
+    if "lines" not in legend and "cycle" not in line_keys and "cycle" in line_styles:
+        used_styles = {
+            str(item.get("style", ""))
+            for key_name in ("connectors", "edges", "steps")
+            for item in spec.get(key_name, [])
+            if isinstance(item, dict)
+        }
+        if "cycle" in used_styles:
+            line_keys.append("cycle")
 
     dark = is_dark_theme(spec)
     bar_fill = "#161C26" if dark else "#F8FAFC"
@@ -617,7 +628,12 @@ def lint_architecture(spec: dict[str, Any], zones: dict[str, dict[str, Any]], w_
             ):
                 warnings.append(f"Cards '{aid}' and '{bid}' overlap.")
 
+    known_targets = set(zones.keys()) | {_resolve_el_id(c, "card", i) for i, c in enumerate(cards)}
     for idx, conn in enumerate(spec.get("connectors", [])):
+        for ep_key in ("from", "to"):
+            ep_val = str(conn.get(ep_key) or "").strip()
+            if ep_val and ep_val not in known_targets:
+                warnings.append(f"Connector #{idx} '{ep_key}' references unknown element '{ep_val}'.")
         pts = conn["points"]
         for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
             if x1 != x2 and y1 != y2:
@@ -818,6 +834,17 @@ def build_cards(spec: dict[str, Any], zones: dict[str, dict[str, Any]]) -> str:
             else ""
         )
 
+        drill_el = ""
+        if str(c.get("drilldown") or "").strip():
+            dx = c["x"] + c["w"] - 22
+            dy = c["y"] + c["h"] - 20
+            d_bg = "#172554" if dark else "#EFF6FF"
+            d_col = "#60A5FA" if dark else "#2563EB"
+            drill_el = (
+                f'<rect x="{dx}" y="{dy}" width="16" height="14" rx="4" fill="{d_bg}" stroke="{d_col}" stroke-width="1"/>'
+                f'<text x="{dx + 8}" y="{dy + 10.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="{d_col}">&#8599;</text>'
+            )
+
         eid = html.escape(cid)
         parts.append(
             f'<g id="card-{eid}" class="diagram-el" data-el-id="{eid}">'
@@ -826,7 +853,7 @@ def build_cards(spec: dict[str, Any], zones: dict[str, dict[str, Any]]) -> str:
             f'{accent_el}'
             f'<rect x="{ix}" y="{iy}" width="36" height="36" rx="9" fill="{icon_bg}"/>'
             f'<g transform="translate({ix + 6},{iy + 6})">{icon_svg(c.get("icon", "box"), icon_col)}</g>'
-            f'{title_el}{sub_el}{badge_el}'
+            f'{title_el}{sub_el}{badge_el}{drill_el}'
             f'</g>'
         )
     return "  " + "\n  ".join(parts)
@@ -1889,9 +1916,12 @@ def extract_diagram_metadata(spec: dict[str, Any]) -> list[dict[str, Any]]:
             "sub": sub,
             "badge": badge,
             "parent": parent,
+            "drilldown": str(raw.get("drilldown") or "").strip(),
             "source": _normalize_sources(raw.get("source")),
             "notes": str(raw.get("notes") or ""),
             "connections": {"in": [], "out": []},
+            "metrics": {"fan_in": 0, "fan_out": 0},
+            "in_cycle": False,
         }
         items.append(rec)
         if eid not in by_id:
@@ -2022,7 +2052,139 @@ def extract_diagram_metadata(spec: dict[str, Any]) -> list[dict[str, Any]]:
                 rec["connections"]["out"].append({"id": dst_id, "label": "to", "via": cid})
             _link(src_id, dst_id, lbl or style, cid, bidir=bool(conn.get("bidir", False)))
 
+    _annotate_dependency_metrics_and_cycles(items, by_id, dtype=dtype)
     return items
+
+
+def _annotate_dependency_metrics_and_cycles(
+    items: list[dict[str, Any]],
+    by_id: dict[str, dict[str, Any]],
+    *,
+    dtype: str,
+) -> None:
+    edge_kinds = {"connector", "edge", "step"}
+    node_ids = [el["id"] for el in items if el["kind"] not in edge_kinds]
+    adj: dict[str, set[str]] = {nid: set() for nid in node_ids}
+    self_loops: set[str] = set()
+
+    for el in items:
+        if el["kind"] in edge_kinds:
+            continue
+        in_conns = el["connections"]["in"]
+        out_conns = el["connections"]["out"]
+        el["metrics"] = {"fan_in": len(in_conns), "fan_out": len(out_conns)}
+        for c in out_conns:
+            target = c.get("id", "")
+            if target in adj:
+                if target == el["id"]:
+                    self_loops.add(el["id"])
+                else:
+                    adj[el["id"]].add(target)
+
+    # Tarjan's Strongly Connected Components for cycle detection
+    index_counter = 0
+    indices: dict[str, int] = {}
+    lowlink: dict[str, int] = {}
+    stack: list[str] = []
+    on_stack: set[str] = set()
+    cycle_sccs: list[set[str]] = []
+
+    def strongconnect(v: str) -> None:
+        nonlocal index_counter
+        indices[v] = index_counter
+        lowlink[v] = index_counter
+        index_counter += 1
+        stack.append(v)
+        on_stack.add(v)
+        for w in adj.get(v, ()):
+            if w not in indices:
+                strongconnect(w)
+                lowlink[v] = min(lowlink[v], lowlink[w])
+            elif w in on_stack:
+                lowlink[v] = min(lowlink[v], indices[w])
+        if lowlink[v] == indices[v]:
+            comp: set[str] = set()
+            while True:
+                w = stack.pop()
+                on_stack.remove(w)
+                comp.add(w)
+                if w == v:
+                    break
+            if len(comp) >= 2:
+                cycle_sccs.append(comp)
+            elif dtype == "architecture" and v in self_loops:
+                cycle_sccs.append(comp)
+
+    for nid in node_ids:
+        if nid not in indices:
+            strongconnect(nid)
+
+    node_to_scc: dict[str, int] = {}
+    for scc_idx, comp in enumerate(cycle_sccs):
+        for nid in comp:
+            node_to_scc[nid] = scc_idx
+            if nid in by_id:
+                by_id[nid]["in_cycle"] = True
+
+    for el in items:
+        if el["kind"] not in edge_kinds:
+            continue
+        if el.get("subkind") == "cycle":
+            el["in_cycle"] = True
+            for ep in (*el["connections"]["in"], *el["connections"]["out"]):
+                ep_id = ep.get("id", "")
+                if ep_id in by_id:
+                    by_id[ep_id]["in_cycle"] = True
+            continue
+        src_ids = [c["id"] for c in el["connections"]["in"] if c.get("id") in node_to_scc]
+        dst_ids = [c["id"] for c in el["connections"]["out"] if c.get("id") in node_to_scc]
+        if any(node_to_scc[s] == node_to_scc[d] for s in src_ids for d in dst_ids):
+            el["in_cycle"] = True
+
+
+def _extract_tour(spec: dict[str, Any]) -> list[dict[str, str]]:
+    raw_tour = spec.get("tour")
+    if not isinstance(raw_tour, list):
+        return []
+    out: list[dict[str, str]] = []
+    for idx, step in enumerate(raw_tour):
+        if not isinstance(step, dict):
+            continue
+        target = str(step.get("target") or "").strip()
+        if not target:
+            continue
+        focus = str(step.get("focus") or "both").strip().lower()
+        if focus not in ("both", "in", "out", "none"):
+            focus = "both"
+        out.append(
+            {
+                "target": target,
+                "title": str(step.get("title") or f"Step {idx + 1}"),
+                "body": str(step.get("body") or ""),
+                "focus": focus,
+            }
+        )
+    return out
+
+
+def _lint_tour(tour: list[dict[str, str]], meta: list[dict[str, Any]]) -> list[str]:
+    known_ids = {el["id"] for el in meta}
+    warnings: list[str] = []
+    for idx, step in enumerate(tour):
+        if step["target"] not in known_ids:
+            warnings.append(f"Tour step #{idx + 1} references unknown target '{step['target']}'.")
+    return warnings
+
+
+def _lint_suite_drilldowns(tab_bundles: list[dict[str, Any]]) -> list[str]:
+    valid_targets = {t["slug"] for t in tab_bundles} | {t["id"] for t in tab_bundles}
+    warnings: list[str] = []
+    for t in tab_bundles:
+        for el in t.get("meta", []):
+            dd = str(el.get("drilldown") or "").strip()
+            if dd and dd not in valid_targets:
+                warnings.append(f"[{t['slug']}] Element '{el['id']}' drilldown references unknown tab '{dd}'.")
+    return warnings
 
 
 # ---------------------------------------------------------------------------
@@ -2043,6 +2205,7 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
             "h": t["h"],
             "slug": t["slug"],
             "elements": t["meta"],
+            "tour": t.get("tour", []),
         }
         for t in tabs
     ]
@@ -2149,6 +2312,7 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     cursor: pointer; font-family: var(--font-sans); transition: background 0.12s, border-color 0.12s;
   }}
   .btn:hover {{ border-color: var(--accent); background: var(--accent-soft); }}
+  .btn.is-active {{ border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }}
   .zoom-label {{ font-size: 12px; font-weight: 700; min-width: 44px; text-align: center; color: var(--muted); }}
   .tab-bar {{
     display: flex; align-items: center; gap: 6px; padding: 6px 16px;
@@ -2165,6 +2329,29 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     background: var(--panel); color: var(--accent); border-color: var(--border);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }}
+  .sub-bar {{
+    display: none; align-items: center; gap: 8px; padding: 6px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; z-index: 24; font-size: 12px;
+  }}
+  .sub-bar.is-open {{ display: flex; }}
+  .crumb-btn {{
+    border: none; background: none; color: var(--accent); font-size: 12px; font-weight: 700;
+    cursor: pointer; padding: 2px 4px; border-radius: 5px; font-family: var(--font-sans);
+  }}
+  .crumb-btn:hover {{ background: var(--accent-soft); text-decoration: underline; }}
+  .crumb-sep {{ color: var(--muted); }}
+  .crumb-cur {{ font-weight: 700; color: var(--text); }}
+  .filter-group {{ display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }}
+  .filter-label {{ font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 2px; }}
+  .chip {{
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel-alt); color: var(--text); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; font-family: var(--font-sans); transition: opacity 0.12s, border-color 0.12s;
+  }}
+  .chip.is-off {{ opacity: 0.42; text-decoration: line-through; }}
+  .chip.is-danger {{ border-color: #db2777; color: #db2777; }}
+  .chip.is-danger.is-on {{ background: #db2777; color: #ffffff; }}
   .workspace {{ display: flex; flex: 1; min-height: 0; position: relative; }}
   .viewport {{
     flex: 1; position: relative; overflow: hidden; cursor: grab; user-select: none;
@@ -2181,8 +2368,37 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
   .diagram-el {{ cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }}
   .diagram-el:hover {{ filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.6)); }}
   .diagram-el.is-selected {{ filter: drop-shadow(0 0 10px rgba(37, 99, 235, 0.95)); }}
+  .diagram-el.is-focus-neighbor {{ filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.72)); }}
   .diagram-el.is-match {{ filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.95)); }}
-  .diagram-el.is-dimmed {{ opacity: 0.2; }}
+  .diagram-el.is-dimmed {{ opacity: 0.14; }}
+  .diagram-el.is-hidden {{ opacity: 0.05; pointer-events: none; }}
+
+  .tour-panel {{
+    position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
+    width: min(520px, calc(100% - 32px)); background: var(--panel);
+    border: 1px solid var(--accent); border-radius: 12px; box-shadow: var(--shadow);
+    padding: 12px 14px; z-index: 35; display: none; flex-direction: column; gap: 8px;
+  }}
+  .tour-panel.is-open {{ display: flex; }}
+  .tour-head {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }}
+  .tour-step-badge {{
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }}
+  .tour-title {{ font-size: 14px; font-weight: 800; margin: 0; }}
+  .tour-body {{ font-size: 12.5px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; }}
+  .tour-actions {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }}
+  .pill.warn {{ background: #fce7f3; color: #be185d; }}
+  html[data-theme="dark"] .pill.warn {{ background: #4c0519; color: #f9a8d4; }}
+  .drill-cta {{
+    width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--accent);
+    background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 800;
+    cursor: pointer; text-align: left; font-family: var(--font-sans);
+    display: flex; align-items: center; justify-content: space-between;
+  }}
+  .drill-cta:hover {{ filter: brightness(0.96); }}
+  .focus-seg {{ display: flex; gap: 4px; flex-wrap: wrap; }}
+  .focus-seg .btn {{ padding: 4px 8px; font-size: 11px; }}
 
   .inspector {{
     width: 370px; max-width: 92vw; background: var(--panel); border-left: 1px solid var(--border);
@@ -2258,6 +2474,9 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
       <div id="search-dropdown" class="search-dropdown"></div>
     </div>
     <div class="controls">
+      <button type="button" id="btn-focus" class="btn is-active" title="Cycle dependency focus mode">Focus: Both</button>
+      <button type="button" id="btn-filters" class="btn" title="Toggle edge &amp; zone filters">Filters</button>
+      <button type="button" id="btn-tour" class="btn" style="display:none;" title="Start guided architecture tour">Tour</button>
       <button type="button" id="btn-fit" class="btn" title="Fit diagram (0)">Fit</button>
       <button type="button" id="btn-100" class="btn" title="100% zoom">100%</button>
       <button type="button" id="btn-zoom-out" class="btn" title="Zoom out (-)">-</button>
@@ -2269,10 +2488,24 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     </div>
   </header>
   {tab_bar_html}
+  <div id="breadcrumb-bar" class="sub-bar" aria-label="Drill-down navigation"></div>
+  <div id="filter-bar" class="sub-bar" aria-label="Diagram filters"></div>
   <main class="workspace">
     <div id="viewport" class="viewport">
       <div id="panzoom-world" class="panzoom-world"></div>
-      <div class="hint-bar">Scroll: zoom · Drag: pan · Click element: inspect · / search · 0 fit · Esc clear</div>
+      <div id="tour-panel" class="tour-panel" role="dialog" aria-label="Guided Tour">
+        <div class="tour-head">
+          <span id="tour-step-badge" class="tour-step-badge">1 / 1</span>
+          <button type="button" id="tour-exit" class="btn">Exit Tour</button>
+        </div>
+        <h3 id="tour-title" class="tour-title"></h3>
+        <div id="tour-body" class="tour-body"></div>
+        <div class="tour-actions">
+          <button type="button" id="tour-prev" class="btn">← Prev</button>
+          <button type="button" id="tour-next" class="btn">Next →</button>
+        </div>
+      </div>
+      <div class="hint-bar">Scroll: zoom · Drag: pan · Click: focus &amp; inspect · Double-click ↗: drill down · / search · 0 fit · Esc clear</div>
     </div>
     <aside id="inspector" class="inspector is-closed">
       <div class="insp-head">
@@ -2307,6 +2540,18 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
   const searchCount = document.getElementById('search-count');
   const searchDropdown = document.getElementById('search-dropdown');
   const btnTheme = document.getElementById('btn-theme');
+  const btnFocus = document.getElementById('btn-focus');
+  const btnFilters = document.getElementById('btn-filters');
+  const btnTour = document.getElementById('btn-tour');
+  const breadcrumbBar = document.getElementById('breadcrumb-bar');
+  const filterBar = document.getElementById('filter-bar');
+  const tourPanel = document.getElementById('tour-panel');
+  const tourStepBadge = document.getElementById('tour-step-badge');
+  const tourTitle = document.getElementById('tour-title');
+  const tourBody = document.getElementById('tour-body');
+  const tourPrev = document.getElementById('tour-prev');
+  const tourNext = document.getElementById('tour-next');
+  const tourExit = document.getElementById('tour-exit');
   const inspector = document.getElementById('inspector');
   const inspPills = document.getElementById('insp-pills');
   const inspTitle = document.getElementById('insp-title');
@@ -2315,10 +2560,19 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
   const repoRootInput = document.getElementById('repo-root-input');
 
   const STORAGE_KEY = 'arch_diagram_repo_root';
+  const FOCUS_MODES = ['both', 'in', 'out', 'none'];
+  const FOCUS_LABELS = {{ both: 'Focus: Both', in: 'Focus: Upstream', out: 'Focus: Downstream', none: 'Focus: Off' }};
+  const EDGE_KINDS = new Set(['connector', 'edge', 'step']);
+  const GROUP_KINDS = new Set(['zone', 'lane']);
+
   let activeIdx = 0;
   let theme = htmlEl.getAttribute('data-theme') || 'light';
+  let navStack = [];
+  let filterBarOpen = false;
   const tabStates = TABS.map(() => ({{
-    tx: 0, ty: 0, scale: 1, fitted: false, selectedId: null, query: ''
+    tx: 0, ty: 0, scale: 1, fitted: false, selectedId: null, query: '',
+    focusMode: 'both', hiddenStyles: new Set(), hiddenGroups: new Set(), cyclesOnly: false,
+    tourIdx: -1
   }}));
 
   function readRepoRoot() {{
@@ -2389,13 +2643,195 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     applyTransform();
   }}
 
+  function findTabIndexByTarget(target) {{
+    if (!target) return -1;
+    return TABS.findIndex((t) => t.slug === target || t.id === target);
+  }}
+
+  function renderBreadcrumbs() {{
+    breadcrumbBar.innerHTML = '';
+    if (!navStack.length) {{
+      breadcrumbBar.classList.remove('is-open');
+      return;
+    }}
+    breadcrumbBar.classList.add('is-open');
+    navStack.forEach((entry, i) => {{
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'crumb-btn';
+      btn.textContent = TABS[entry.tabIdx].tabLabel;
+      btn.addEventListener('click', () => {{
+        const targetEntry = navStack[i];
+        navStack = navStack.slice(0, i);
+        switchTab(targetEntry.tabIdx, {{ fromNav: true }});
+      }});
+      breadcrumbBar.appendChild(btn);
+      const sep = document.createElement('span');
+      sep.className = 'crumb-sep';
+      sep.textContent = '›';
+      breadcrumbBar.appendChild(sep);
+    }});
+    const cur = document.createElement('span');
+    cur.className = 'crumb-cur';
+    cur.textContent = currentTab().tabLabel;
+    breadcrumbBar.appendChild(cur);
+  }}
+
+  function drillDownTo(targetSlug) {{
+    const nextIdx = findTabIndexByTarget(targetSlug);
+    if (nextIdx === -1 || nextIdx === activeIdx) return;
+    navStack.push({{ tabIdx: activeIdx }});
+    switchTab(nextIdx, {{ fromNav: true }});
+  }}
+
+  function updateFocusButton() {{
+    const mode = currentState().focusMode || 'both';
+    btnFocus.textContent = FOCUS_LABELS[mode] || 'Focus: Both';
+    btnFocus.classList.toggle('is-active', mode !== 'none');
+  }}
+
+  function updateFilterButtonBadge() {{
+    const st = currentState();
+    const activeCount = st.hiddenStyles.size + st.hiddenGroups.size + (st.cyclesOnly ? 1 : 0);
+    btnFilters.textContent = activeCount > 0 ? `Filters (${{activeCount}})` : 'Filters';
+    btnFilters.classList.toggle('is-active', filterBarOpen || activeCount > 0);
+  }}
+
+  function renderFilterBar() {{
+    filterBar.innerHTML = '';
+    filterBar.classList.toggle('is-open', filterBarOpen);
+    updateFilterButtonBadge();
+    if (!filterBarOpen) return;
+
+    const els = currentTab().elements || [];
+    const st = currentState();
+    const styles = Array.from(new Set(els.filter((e) => EDGE_KINDS.has(e.kind) && e.subkind).map((e) => e.subkind)));
+    const groups = els.filter((e) => GROUP_KINDS.has(e.kind));
+    const hasCycles = els.some((e) => e.in_cycle);
+
+    if (styles.length) {{
+      const grp = document.createElement('div');
+      grp.className = 'filter-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'filter-label';
+      lbl.textContent = 'Edges:';
+      grp.appendChild(lbl);
+      for (const s of styles) {{
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip' + (st.hiddenStyles.has(s) ? ' is-off' : '') + (s === 'cycle' ? ' is-danger' : '');
+        chip.textContent = s;
+        chip.addEventListener('click', () => {{
+          if (st.hiddenStyles.has(s)) st.hiddenStyles.delete(s);
+          else st.hiddenStyles.add(s);
+          renderFilterBar();
+          applyVisualState();
+        }});
+        grp.appendChild(chip);
+      }}
+      filterBar.appendChild(grp);
+    }}
+
+    if (groups.length) {{
+      const grp = document.createElement('div');
+      grp.className = 'filter-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'filter-label';
+      lbl.textContent = 'Groups:';
+      grp.appendChild(lbl);
+      for (const g of groups) {{
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip' + (st.hiddenGroups.has(g.id) ? ' is-off' : '');
+        chip.textContent = (g.title || g.id).replace(/\\n/g, ' ');
+        chip.addEventListener('click', () => {{
+          if (st.hiddenGroups.has(g.id)) st.hiddenGroups.delete(g.id);
+          else st.hiddenGroups.add(g.id);
+          renderFilterBar();
+          applyVisualState();
+        }});
+        grp.appendChild(chip);
+      }}
+      filterBar.appendChild(grp);
+    }}
+
+    if (hasCycles) {{
+      const cycBtn = document.createElement('button');
+      cycBtn.type = 'button';
+      cycBtn.className = 'chip is-danger' + (st.cyclesOnly ? ' is-on' : '');
+      cycBtn.textContent = '⚠ Cycles Only';
+      cycBtn.addEventListener('click', () => {{
+        st.cyclesOnly = !st.cyclesOnly;
+        renderFilterBar();
+        applyVisualState();
+      }});
+      filterBar.appendChild(cycBtn);
+    }}
+
+    if (st.hiddenStyles.size || st.hiddenGroups.size || st.cyclesOnly) {{
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'btn';
+      resetBtn.textContent = 'Reset Filters';
+      resetBtn.addEventListener('click', () => {{
+        st.hiddenStyles.clear();
+        st.hiddenGroups.clear();
+        st.cyclesOnly = false;
+        renderFilterBar();
+        applyVisualState();
+      }});
+      filterBar.appendChild(resetBtn);
+    }}
+  }}
+
+  function updateTourControls() {{
+    const tour = currentTab().tour || [];
+    const st = currentState();
+    btnTour.style.display = tour.length ? '' : 'none';
+    if (tour.length) {{
+      btnTour.textContent = st.tourIdx >= 0 ? `Tour (${{st.tourIdx + 1}}/${{tour.length}})` : `Tour (${{tour.length}})`;
+      btnTour.classList.toggle('is-active', st.tourIdx >= 0);
+    }}
+    if (st.tourIdx < 0 || !tour.length) {{
+      tourPanel.classList.remove('is-open');
+      return;
+    }}
+    const step = tour[st.tourIdx];
+    tourPanel.classList.add('is-open');
+    tourStepBadge.textContent = `Step ${{st.tourIdx + 1}} / ${{tour.length}}`;
+    tourTitle.textContent = step.title || '';
+    tourBody.textContent = step.body || '';
+    tourPrev.disabled = st.tourIdx <= 0;
+    tourNext.disabled = st.tourIdx >= tour.length - 1;
+  }}
+
+  function goToTourStep(idx) {{
+    const tour = currentTab().tour || [];
+    if (!tour.length) return;
+    const clamped = Math.max(0, Math.min(tour.length - 1, idx));
+    const st = currentState();
+    st.tourIdx = clamped;
+    const step = tour[clamped];
+    if (step.focus) {{
+      st.focusMode = step.focus;
+      updateFocusButton();
+    }}
+    updateTourControls();
+    focusElement(step.target);
+  }}
+
+  function exitTour() {{
+    const st = currentState();
+    st.tourIdx = -1;
+    updateTourControls();
+  }}
+
   function mountSvg() {{
     const tpl = document.getElementById(`tpl-${{activeIdx}}-${{theme}}`);
     world.innerHTML = '';
     if (tpl) world.appendChild(tpl.content.cloneNode(true));
     updateThemeButton();
-    applySearchHighlight();
-    applySelectionHighlight();
+    applyVisualState();
   }}
 
   function updateThemeButton() {{
@@ -2403,8 +2839,9 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     btnTheme.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
   }}
 
-  function switchTab(idx) {{
+  function switchTab(idx, opts = {{}}) {{
     if (idx < 0 || idx >= TABS.length) return;
+    if (!opts.fromNav) navStack = [];
     activeIdx = idx;
     document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('is-active', i === idx));
     const t = currentTab();
@@ -2412,6 +2849,10 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     brandTitle.textContent = t.title;
     brandSub.textContent = t.subtitle || '';
     searchInput.value = st.query || '';
+    updateFocusButton();
+    renderBreadcrumbs();
+    renderFilterBar();
+    updateTourControls();
     mountSvg();
     if (!st.fitted) fitView();
     else applyTransform();
@@ -2420,46 +2861,135 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     updateSearchDropdown();
   }}
 
-  function applySelectionHighlight() {{
-    const sid = currentState().selectedId;
-    world.querySelectorAll('.diagram-el').forEach((g) => {{
-      g.classList.toggle('is-selected', sid !== null && g.getAttribute('data-el-id') === sid);
-    }});
+  function computeFocusNeighborhood(elId, mode, map) {{
+    const keep = new Set([elId]);
+    const el = map.get(elId);
+    if (!el) return keep;
+
+    if (GROUP_KINDS.has(el.kind)) {{
+      const children = [];
+      for (const item of map.values()) {{
+        if (item.parent === elId) {{
+          keep.add(item.id);
+          children.push(item);
+        }}
+      }}
+      for (const ch of children) {{
+        if (mode === 'both' || mode === 'in') {{
+          for (const c of (ch.connections && ch.connections.in) || []) {{
+            keep.add(c.id);
+            if (c.via) keep.add(c.via);
+          }}
+        }}
+        if (mode === 'both' || mode === 'out') {{
+          for (const c of (ch.connections && ch.connections.out) || []) {{
+            keep.add(c.id);
+            if (c.via) keep.add(c.via);
+          }}
+        }}
+      }}
+      return keep;
+    }}
+
+    if (el.parent) keep.add(el.parent);
+    if (EDGE_KINDS.has(el.kind)) {{
+      for (const c of (el.connections && el.connections.in) || []) {{
+        keep.add(c.id);
+        const ep = map.get(c.id);
+        if (ep && ep.parent) keep.add(ep.parent);
+      }}
+      for (const c of (el.connections && el.connections.out) || []) {{
+        keep.add(c.id);
+        const ep = map.get(c.id);
+        if (ep && ep.parent) keep.add(ep.parent);
+      }}
+      return keep;
+    }}
+
+    if (mode === 'both' || mode === 'in') {{
+      for (const c of (el.connections && el.connections.in) || []) {{
+        keep.add(c.id);
+        if (c.via) keep.add(c.via);
+        const nb = map.get(c.id);
+        if (nb && nb.parent) keep.add(nb.parent);
+      }}
+    }}
+    if (mode === 'both' || mode === 'out') {{
+      for (const c of (el.connections && el.connections.out) || []) {{
+        keep.add(c.id);
+        if (c.via) keep.add(c.via);
+        const nb = map.get(c.id);
+        if (nb && nb.parent) keep.add(nb.parent);
+      }}
+    }}
+    return keep;
   }}
 
   function matchesQuery(el, q) {{
     if (!q) return true;
     const hay = [
-      el.id, el.kind, el.subkind, el.title, el.sub, el.badge, el.notes, ...(el.source || [])
+      el.id, el.kind, el.subkind, el.title, el.sub, el.badge, el.notes, el.drilldown, ...(el.source || [])
     ].join('\\n').toLowerCase();
     return hay.includes(q);
   }}
 
-  function applySearchHighlight() {{
-    const q = (currentState().query || '').trim().toLowerCase();
+  function applyVisualState() {{
+    const st = currentState();
     const map = currentMetaMap();
+    const q = (st.query || '').trim().toLowerCase();
     const els = world.querySelectorAll('.diagram-el');
-    if (!q) {{
-      els.forEach((g) => g.classList.remove('is-match', 'is-dimmed'));
-      searchCount.textContent = '';
-      return;
-    }}
-    let count = 0;
+
     const matchedIds = new Set();
-    for (const el of currentTab().elements || []) {{
-      if (matchesQuery(el, q)) {{
-        matchedIds.add(el.id);
-        count += 1;
+    if (q) {{
+      for (const el of currentTab().elements || []) {{
+        if (matchesQuery(el, q)) matchedIds.add(el.id);
       }}
+      searchCount.textContent = matchedIds.size + ' match' + (matchedIds.size === 1 ? '' : 'es');
+    }} else {{
+      searchCount.textContent = '';
     }}
-    searchCount.textContent = count + ' match' + (count === 1 ? '' : 'es');
+
+    const focusSet = (st.selectedId && st.focusMode !== 'none')
+      ? computeFocusNeighborhood(st.selectedId, st.focusMode, map)
+      : null;
+
     els.forEach((g) => {{
       const id = g.getAttribute('data-el-id');
-      const hit = matchedIds.has(id) || (map.has(id) && matchesQuery(map.get(id), q));
-      g.classList.toggle('is-match', hit);
-      g.classList.toggle('is-dimmed', !hit);
+      const el = map.get(id);
+      const isSelected = st.selectedId !== null && id === st.selectedId;
+      const isMatch = q ? matchedIds.has(id) : false;
+
+      let isFilteredOut = false;
+      if (el) {{
+        if (EDGE_KINDS.has(el.kind) && el.subkind && st.hiddenStyles.has(el.subkind)) isFilteredOut = true;
+        if (GROUP_KINDS.has(el.kind) && st.hiddenGroups.has(el.id)) isFilteredOut = true;
+        if (el.parent && st.hiddenGroups.has(el.parent)) isFilteredOut = true;
+        if (st.cyclesOnly && !el.in_cycle) isFilteredOut = true;
+      }}
+
+      let isDimmed = false;
+      let isFocusNeighbor = false;
+      if (q && !isMatch) {{
+        isDimmed = true;
+      }}
+      if (focusSet) {{
+        if (!focusSet.has(id)) {{
+          isDimmed = true;
+        }} else if (!isSelected && el && !GROUP_KINDS.has(el.kind)) {{
+          isFocusNeighbor = true;
+        }}
+      }}
+
+      g.classList.toggle('is-selected', isSelected);
+      g.classList.toggle('is-focus-neighbor', isFocusNeighbor && !isFilteredOut);
+      g.classList.toggle('is-match', isMatch);
+      g.classList.toggle('is-hidden', isFilteredOut);
+      g.classList.toggle('is-dimmed', !isFilteredOut && isDimmed);
     }});
   }}
+
+  function applySelectionHighlight() {{ applyVisualState(); }}
+  function applySearchHighlight() {{ applyVisualState(); }}
 
   function updateSearchDropdown() {{
     const q = (currentState().query || '').trim().toLowerCase();
@@ -2588,11 +3118,55 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     idPill.className = 'pill';
     idPill.textContent = '#' + el.id;
     inspPills.appendChild(idPill);
+    if (!EDGE_KINDS.has(el.kind) && el.metrics && (el.metrics.fan_in > 0 || el.metrics.fan_out > 0)) {{
+      const mPill = document.createElement('span');
+      mPill.className = 'pill';
+      mPill.textContent = `In: ${{el.metrics.fan_in}} · Out: ${{el.metrics.fan_out}}`;
+      inspPills.appendChild(mPill);
+    }}
+    if (el.in_cycle) {{
+      const cPill = document.createElement('span');
+      cPill.className = 'pill warn';
+      cPill.textContent = '⚠ Cycle';
+      inspPills.appendChild(cPill);
+    }}
 
     inspTitle.textContent = el.title || el.id;
     inspSub.textContent = el.sub || '';
     inspSub.style.display = el.sub ? 'block' : 'none';
     inspBody.innerHTML = '';
+
+    if (el.drilldown) {{
+      const ddIdx = findTabIndexByTarget(el.drilldown);
+      if (ddIdx !== -1 && ddIdx !== activeIdx) {{
+        const ddBtn = document.createElement('button');
+        ddBtn.type = 'button';
+        ddBtn.className = 'drill-cta';
+        ddBtn.innerHTML = `<span>Drill down: ${{escapeHtml(TABS[ddIdx].tabLabel)}}</span><span>↗</span>`;
+        ddBtn.addEventListener('click', () => drillDownTo(el.drilldown));
+        inspBody.appendChild(ddBtn);
+      }}
+    }}
+
+    const focusSec = document.createElement('div');
+    focusSec.innerHTML = '<div class="sec-label">Dependency Focus</div>';
+    const seg = document.createElement('div');
+    seg.className = 'focus-seg';
+    for (const fm of FOCUS_MODES) {{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn' + (currentState().focusMode === fm ? ' is-active' : '');
+      b.textContent = fm === 'both' ? 'Both' : (fm === 'in' ? 'Upstream' : (fm === 'out' ? 'Downstream' : 'Off'));
+      b.addEventListener('click', () => {{
+        currentState().focusMode = fm;
+        updateFocusButton();
+        applyVisualState();
+        renderInspector(elId);
+      }});
+      seg.appendChild(b);
+    }}
+    focusSec.appendChild(seg);
+    inspBody.appendChild(focusSec);
 
     if (el.parent && map.has(el.parent)) {{
       const sec = document.createElement('div');
@@ -2747,7 +3321,36 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     if (!e.target.closest('.search-wrap')) searchDropdown.classList.remove('is-open');
   }});
 
+  viewport.addEventListener('dblclick', (e) => {{
+    const target = e.target.closest('.diagram-el');
+    if (!target) return;
+    const eid = target.getAttribute('data-el-id');
+    const el = currentMetaMap().get(eid);
+    if (el && el.drilldown) drillDownTo(el.drilldown);
+  }});
+
   // Toolbar & Tabs
+  btnFocus.addEventListener('click', () => {{
+    const st = currentState();
+    const nextIdx = (FOCUS_MODES.indexOf(st.focusMode) + 1) % FOCUS_MODES.length;
+    st.focusMode = FOCUS_MODES[nextIdx];
+    updateFocusButton();
+    applyVisualState();
+    if (st.selectedId) renderInspector(st.selectedId);
+  }});
+  btnFilters.addEventListener('click', () => {{
+    filterBarOpen = !filterBarOpen;
+    renderFilterBar();
+  }});
+  btnTour.addEventListener('click', () => {{
+    const st = currentState();
+    if (st.tourIdx >= 0) exitTour();
+    else goToTourStep(0);
+  }});
+  tourPrev.addEventListener('click', () => goToTourStep(currentState().tourIdx - 1));
+  tourNext.addEventListener('click', () => goToTourStep(currentState().tourIdx + 1));
+  tourExit.addEventListener('click', exitTour);
+
   document.getElementById('btn-fit').addEventListener('click', fitView);
   document.getElementById('btn-100').addEventListener('click', zoomTo100);
   document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(1.2));
@@ -2767,7 +3370,7 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
     const svg = world.querySelector('svg');
     if (!svg) return '';
     const clone = svg.cloneNode(true);
-    clone.querySelectorAll('.diagram-el').forEach((g) => g.classList.remove('is-selected', 'is-match', 'is-dimmed'));
+    clone.querySelectorAll('.diagram-el').forEach((g) => g.classList.remove('is-selected', 'is-focus-neighbor', 'is-match', 'is-dimmed', 'is-hidden'));
     return new XMLSerializer().serializeToString(clone);
   }}
 
@@ -2820,7 +3423,9 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
   window.addEventListener('keydown', (e) => {{
     const inInput = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
     if (e.key === 'Escape') {{
-      if (searchInput.value || document.activeElement === searchInput) {{
+      if (currentState().tourIdx >= 0) {{
+        exitTour();
+      }} else if (searchInput.value || document.activeElement === searchInput) {{
         searchInput.value = '';
         currentState().query = '';
         applySearchHighlight();
@@ -2832,6 +3437,11 @@ def build_interactive_html(tabs: list[dict[str, Any]], *, page_title: str) -> st
       return;
     }}
     if (inInput) return;
+    if (currentState().tourIdx >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {{
+      e.preventDefault();
+      goToTourStep(currentState().tourIdx + (e.key === 'ArrowRight' ? 1 : -1));
+      return;
+    }}
     if (e.key === '/') {{
       e.preventDefault();
       searchInput.focus();
@@ -2885,6 +3495,32 @@ def _rel_link(target: Path, base_dir: Path) -> str:
     return Path(os.path.relpath(target.resolve(), start=base_dir.resolve())).as_posix()
 
 
+def _dependency_summary_md(meta: list[dict[str, Any]]) -> str:
+    edge_kinds = {"connector", "edge", "step"}
+    nodes = [
+        el
+        for el in meta
+        if el["kind"] not in edge_kinds
+        and (el.get("metrics", {}).get("fan_in", 0) > 0 or el.get("metrics", {}).get("fan_out", 0) > 0 or el.get("in_cycle"))
+    ]
+    if not nodes:
+        return ""
+    nodes_sorted = sorted(
+        nodes,
+        key=lambda e: (-(e["metrics"]["fan_in"] + e["metrics"]["fan_out"]), -e["metrics"]["fan_in"], e["id"]),
+    )
+    lines = [
+        "| Element | Fan-in | Fan-out | Cycle |",
+        "| --- | ---: | ---: | --- |",
+    ]
+    for el in nodes_sorted:
+        name = _md_cell(el["title"] or el["id"])
+        m = el["metrics"]
+        cyc = "Yes" if el.get("in_cycle") else "—"
+        lines.append(f"| **{name}** | {m['fan_in']} | {m['fan_out']} | {cyc} |")
+    return "\n".join(lines) + "\n"
+
+
 def build_markdown_guide(
     spec: dict[str, Any],
     meta: list[dict[str, Any]],
@@ -2910,6 +3546,10 @@ def build_markdown_guide(
         links.append(f"- **PNG (4K)**: [{png_path.name}]({_rel_link(png_path, base_dir)})")
     out.append("\n".join(links) + "\n")
     out.append(f"![{title}]({rel_svg})\n")
+    dep_md = _dependency_summary_md(meta)
+    if dep_md:
+        out.append("## Dependency Summary\n")
+        out.append(dep_md)
     out.append("## Static Grounding Evidence\n")
     out.append(_grounding_table_md(meta))
     return "\n".join(out)
@@ -2945,6 +3585,10 @@ def build_suite_readme(entries: list[dict[str, Any]], *, has_png: bool) -> str:
             links += f" · [PNG]({slug}.png)"
         out.append(links + "\n")
         out.append(f"![{e['title']}]({slug}.svg)\n")
+        dep_md = _dependency_summary_md(e["meta"])
+        if dep_md:
+            out.append("### Dependency Summary\n")
+            out.append(dep_md)
         out.append("### Static Grounding Evidence\n")
         out.append(_grounding_table_md(e["meta"]))
     return "\n".join(out)
@@ -3003,6 +3647,7 @@ def _build_tab_bundle(spec: dict[str, Any], *, slug: str, tab_id: str, primary_s
         "svg_light": svg_light,
         "svg_dark": svg_dark,
         "meta": extract_diagram_metadata(spec),
+        "tour": _extract_tour(spec),
         "slug": slug,
     }
 
@@ -3161,6 +3806,7 @@ def main() -> int:
             svg_text, warnings, w, h = build_svg(spec)
             bundle = _build_tab_bundle(spec, slug=slug, tab_id=slug, primary_svg=svg_text, w=w, h=h)
             warnings.extend(_lint_source_privacy(bundle["meta"]))
+            warnings.extend(_lint_tour(bundle["tour"], bundle["meta"]))
             for warn in warnings:
                 msg = f"[{slug}] {warn}"
                 print(f"[LINT WARNING] {msg}", file=sys.stderr)
@@ -3186,6 +3832,10 @@ def main() -> int:
             single_html_out.write_text(build_interactive_html([bundle], page_title=bundle["title"]), encoding="utf-8")
             print(f"HTML written: {single_html_out} ({single_html_out.stat().st_size} bytes)")
 
+        for dd_warn in _lint_suite_drilldowns(tab_bundles):
+            print(f"[LINT WARNING] {dd_warn}", file=sys.stderr)
+            all_warnings.append(dd_warn)
+
         index_out = out_dir / "index.html"
         index_out.write_text(build_interactive_html(tab_bundles, page_title="Diagram Suite Viewer"), encoding="utf-8")
         print(f"Suite index written: {index_out} ({index_out.stat().st_size} bytes)")
@@ -3209,6 +3859,7 @@ def main() -> int:
     svg_text, warnings, w, h = build_svg(spec)
     bundle = _build_tab_bundle(spec, slug=args.svg.stem, tab_id=args.svg.stem, primary_svg=svg_text, w=w, h=h)
     warnings.extend(_lint_source_privacy(bundle["meta"]))
+    warnings.extend(_lint_tour(bundle["tour"], bundle["meta"]))
     for warn in warnings:
         print(f"[LINT WARNING] {warn}", file=sys.stderr)
 

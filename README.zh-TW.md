@@ -1,6 +1,6 @@
 [English](README.md) | **繁體中文**
 
-# corn-stack `v0.3.0`
+# corn-stack `v0.3.1`
 
 `corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 16 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
 
@@ -112,7 +112,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | 靜態稽核測試集是否 mock 灌水或永真斷言 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | 掃描報告、雙改條件分類與重寫清單 |
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
 | 語言無關架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1 至 S5 診斷、熱點排序、S6 遷移計畫與可選 S7 至 S8 安全重構 |
-| 透過視覺化架構圖、流程圖或時序圖理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 靜態盤點產出無損 SVG 與 4K PNG、離線 HTML Diagram Viewer、套件 Markdown Diagram Guide 與獨立視覺複核 |
+| 透過視覺化架構圖、依賴圖、流程圖或時序圖理解程式碼 | [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | 自適應多 Subagent 靜態盤點、無損 SVG 與 4K PNG、防迷失離線 HTML Diagram Viewer（焦點隔離、下鑽、篩選、導覽）、Markdown Diagram Guide 與獨立視覺複核 |
 | 查證陌生領域專有名詞並產出深入研究或需求 Prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | 經查證的機制級詞彙地圖、掛鉤詞彙的方向提問與去模板化的深入研究／需求 Prompt |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
@@ -167,7 +167,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與上限 2 輪的可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），支援自然語言路由、確定性 Hotspot 評分、統一信心等級、ADR 觸發規則、Ratchet 基線、限期 Waiver、治理節奏分類，以及零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py)（支援 `--exclude`、`--boundary-map`、`--since-ref`、`--git-timeout`、跨 commit 改名合併、未截斷總數、`--strict-compare`、`--fail-on-regression` 與嚴格參數／基線驗證，無 Python 時降級原生 `git log`）。 |
-| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以唯讀靜態盤點紀錄相對路徑 `path:line` 證據（`--strict` 自動檢查絕對路徑外洩），經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG（含逾時與錯誤訊息保留）、離線 HTML Diagram Viewer（強化 JSON 跳脫與 `vscode://` URL 編碼）與套件 Markdown Diagram Guide，並由全新 `corn-checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
+| [`/arch-diagram`](./skills/arch-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行環境檢測（依環境自動降級為 SVG、4K PNG 與 HTML，或 SVG 與 HTML，或純文字 Mermaid），以自適應多 Subagent 唯讀靜態盤點（`corn-explore`、並行 `corn-search`，以及針對 `--type deps` 與大型 Suite 的渲染前 `corn-audit`）紀錄相對路徑 `path:line` 證據（`--strict` 自動檢查絕對路徑外洩），經 [`render_diagram.py`](./skills/arch-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG、防迷失離線 HTML Diagram Viewer（鄰域依賴 Focus Mode、跨分頁 `drilldown` 與麵包屑、線型／分區篩選、Guided Tour、Fan-in/Fan-out、自動循環依賴偵測、強化 JSON 跳脫與 `vscode://` URL 編碼）與 Markdown Diagram Guide，並由全新 `corn-checker` 依 [`review-checklist.md`](./skills/arch-diagram/references/review-checklist.md) 獨立複核。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 預設查證的兩段式領域轉譯器：先以本地探索或 `corn-web-research` 攤開通過 Search-Hit Test 的機制級詞彙地圖（動態 6–15 詞分群），再以掛鉤詞彙的方向提問收斂，最後產出去模板化的深入研究或需求 Prompt。唯讀。 |
