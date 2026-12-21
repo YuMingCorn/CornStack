@@ -151,3 +151,13 @@ _Avoid_: Benchmark suite, unit test, vibe check
 **Sediment**:
 Accumulated prose rules that stay silent, duplicate stronger checks, or add no measurable lift over baseline behavior and are therefore candidates for compression or removal.
 _Avoid_: Tech debt, old docs, legacy prompt
+
+### Change Delivery
+
+**Work Item**:
+A single bounded bug, feature, or improvement scoped with its own acceptance criteria, evidence, and verification boundary inside a multi-item batch.
+_Avoid_: Ticket dump, vague task, mega-PR
+
+**Sibling Audit**:
+A repository-wide search for other occurrences of the same root-cause anti-pattern after isolating a defect, ensuring every matching site is fixed rather than patching only the reported symptom.
+_Avoid_: Spot fix, local patch

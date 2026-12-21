@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), technical writing and README polish (/doc-write), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
 argument-hint: "[describe what you want in plain language]"
 disable-model-invocation: true
 ---
@@ -26,6 +26,7 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Visualize a codebase / draw architecture, flowchart, or sequence diagram（軟體視覺化畫圖）** | `../arch-diagram/SKILL.md` (`/arch-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
 | **Map domain vocabulary & craft deep-research/requirement prompt（查證領域專有名詞地圖、聚焦方向與升級版 Prompt）** | `../lexicon/SKILL.md` (`/lexicon`) | `corn-explore` / `corn-search`, `corn-web-research` |
 | **Write, rewrite, or tighten docs, READMEs, RFCs, PR descriptions, or commit messages（撰寫或精簡技術文件、README 架構與去 AI 味）** | `../doc-write/SKILL.md` (`/doc-write`) | `corn-explore` (grounding), `self` |
+| **Triage and deliver multiple bugs, features, or improvements under per-type contracts（批次整理並逐項執行多個 Bug、Feature 或改善）** | `../triage/SKILL.md` (`/triage`) | `corn-search`, `corn-audit`, fresh `corn-checker` |
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Fix a bug / hard regression（修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> [`playbooks/verify.md`](playbooks/verify.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
