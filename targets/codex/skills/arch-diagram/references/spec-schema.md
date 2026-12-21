@@ -1,15 +1,15 @@
-# Diagram JSON Spec Reference
+# Diagram JSON spec reference
 
-Used by `scripts/render_diagram.py`. Logical canvas width defaults to `1920`; `--scale 2` outputs crisp UHD (`3840x2160+`) PNG on pure `#FFFFFF` background.
+Reference schema for `scripts/render_diagram.py`. The logical canvas width defaults to `1920`. Passing `--scale 2` writes a `3840x2160+` PNG on `#FFFFFF` (or `#0F1419` in dark theme).
 
 Select the diagram kind with top-level `"diagram_type"`:
-- `"architecture"` (default if omitted — 100% backward compatible)
-- `"flowchart"` (swimlanes, start/end pills, decision diamonds, database drums, subroutine boxes, anchor-routed edges)
-- `"sequence"` (lifelines, activation bars, numbered sync/async/return/self messages, `loop`/`par`/`alt`/`opt` frames, notes, phase banners)
+- `"architecture"` (default if omitted)
+- `"flowchart"` (swimlanes, start and end pills, decision diamonds, database drums, subroutine boxes, and anchor-routed edges)
+- `"sequence"` (lifelines, activation bars, numbered sync, async, return, and self messages, `loop`, `par`, `alt`, and `opt` frames, notes, and phase banners)
 
 ---
 
-## Shared Top-Level Keys
+## Shared top-level keys
 
 ```json
 {
@@ -29,42 +29,42 @@ Select the diagram kind with top-level `"diagram_type"`:
 }
 ```
 
-- `canvas.height`: integer (e.g. `1080`) or `"auto"`. Defaults to `1080` for `architecture`, `"auto"` for `flowchart` and `sequence`.
-- `theme`: `"light"` (default) or `"dark"`. `theme: "dark"` is fully supported across all three modes (`architecture`, `flowchart`, `sequence`) and powers the live Light/Dark toggle in the offline HTML **Diagram Viewer**.
-- `tour`: optional ordered array of guided walkthrough steps (`target`, `title`, `body`, optional `focus`: `"both" | "in" | "out" | "none"`). Enables the **Guided Tour** (`Tour`) panel in the HTML **Diagram Viewer**; `--strict` validates that every `target` matches a real element ID.
-- `legend`: omit for automatic mode-appropriate legend (auto-includes `cycle` when any connector/edge uses `"style": "cycle"`), set `false` to hide, or pass `{"badge_heading", "line_heading", "badges", "lines"}`.
+- `canvas.height`: integer (such as `1080`) or `"auto"`. Defaults to `1080` for `architecture`, and `"auto"` for `flowchart` and `sequence`.
+- `theme`: `"light"` (default) or `"dark"`. All three modes support `"dark"`, which powers the live Light and Dark toggle in the offline HTML Diagram Viewer.
+- `tour`: optional ordered array of guided walkthrough steps (`target`, `title`, `body`, and optional `focus`: `"both"`, `"in"`, `"out"`, or `"none"`). Enables the Guided Tour panel in the HTML Diagram Viewer. Running `--strict` checks that every `target` matches an element ID.
+- `legend`: omit for the default mode legend (which adds `cycle` automatically when any connector or edge uses `"style": "cycle"`), set `false` to hide, or pass `{"badge_heading", "line_heading", "badges", "lines"}`.
 
-### Evidence (`source` & `notes`) and Multiline Text
+### Evidence (`source` and `notes`) and multiline text
 
-- **Optional `source` and `notes` fields**: Supported on `zone`, `card`, `connector` (`architecture`), `lane`, `node`, `edge` (`flowchart`), and `participant`, `step` (`sequence`):
-  - `source`: string or list of **repo-relative** `path:line` strings (e.g., `"src/auth/guard.py:42"` or `["src/a.py:10", "src/b.py:25"]`). **Never** embed local machine absolute paths (`C:\`, `D:\`, `/Users/`, etc.).
-  - `notes`: string capturing behavioral nuances, static-grounding caveats (such as `? / runtime-bound`), or design rationale.
-  - Both fields populate the HTML **Diagram Viewer** Inspector Drawer and the Markdown **Diagram Guide**.
-- **Multiline `\n` text & strict overflow linting**: Architecture cards (`title` / `sub`), flowchart nodes (`title` / `label` / `sub`), and sequence labels (`label` / `sub` / `text`) support explicit `\n` line breaks. Running with `--strict` lints text-width and height overflow against bounding boxes so wrapped or multiline labels never clip.
+- Optional `source` and `notes` fields work on `zone`, `card`, and `connector` (`architecture`), `lane`, `node`, and `edge` (`flowchart`), and `participant` and `step` (`sequence`):
+  - `source`: a repo-relative `path:line` string or list of strings (such as `"src/auth/guard.py:42"` or `["src/a.py:10", "src/b.py:25"]`). Never embed local absolute paths (`C:\`, `D:\`, `/Users/`, or `/home/`).
+  - `notes`: behavioral details, static-grounding caveats (such as `? / runtime-bound`), or design rationale.
+  - Both fields populate the HTML Diagram Viewer Inspector Drawer and the Markdown Diagram Guide.
+- Multiline `\n` text works in architecture cards (`title` and `sub`), flowchart nodes (`title`, `label`, and `sub`), and sequence labels (`label`, `sub`, and `text`). Running `--strict` checks text width and height against bounding boxes so labels do not clip.
 
 ---
 
-## 1. Architecture Mode (`diagram_type: "architecture"`)
+## 1. Architecture mode (`diagram_type: "architecture"`)
 
-Supports **any custom coordinate topology** — do not feel locked to a single grid!
+Supports custom coordinate topologies.
 
-### Recommended Topologies (1920 × 1080 canvas; content area `x: 32..1888`, `y: 102..986`)
+### Recommended topologies (1920 x 1080 canvas; content area `x: 32..1888`, `y: 102..986`)
 
-1. **Layered Hub (分層＋核心焦點)** — Best when one central engine orchestrates surrounding subsystems:
-   - Top Entry Bar (`y: 112..242`, full width or split): external actors + CLI/API/SDK entrypoints.
-   - Middle Row (`y: 274..614`): Left Wing (`x: 32..596`), **Highlighted Center Core (`x: 636..1284`, `"emphasis": "hub"`)**, Right Wing (`x: 1324..1888`).
+1. **Layered Hub (分層＋核心焦點).** Use when one central engine coordinates surrounding subsystems:
+   - Top Entry Bar (`y: 112..242`, full width or split): external actors and CLI, API, or SDK entry points.
+   - Middle Row (`y: 274..614`): Left Wing (`x: 32..596`), highlighted center core (`x: 636..1284`, `"emphasis": "hub"`), and Right Wing (`x: 1324..1888`).
    - Lower Row (`y: 646..840`): 2 or 3 evenly spaced capability zones (`Permission`, `Tools`, `Task/Subagent`).
-   - Bottom Foundation Strip (`y: 868..986`): Storage/WAL on left + CI/Verification/Release on right.
-2. **Layered Tiers (自上而下分層)** — 4 horizontal full-width tier bands (`y: 118..290`, `322..502`, `534..714`, `746..982`) separated by `32px` horizontal highways.
-3. **Left-to-Right Pipeline (水平管線)** — 4–5 vertical stage columns (`w ≈ 340..420`, `40px` vertical gutters) flowing strictly left-to-right.
-4. **Asymmetric Bento (非對稱 Bento)** — Zones sized proportionally to each subsystem's actual card count (e.g. `w=360` for a 2-card zone next to `w=640` for a 6-card zone), with `40–52px` gutters between zones.
-5. **Classic 1+3×2 Bento** — Left `actors` (`x: 32, w: 214, h: 848`) + 3 upper zones (`y: 134, h: 440`) + 3 lower zones (`y: 646, h: 336`).
+   - Bottom Foundation Strip (`y: 868..986`): Storage or WAL on the left and CI, Verification, or Release on the right.
+2. **Layered Tiers (自上而下分層).** Four horizontal full-width tier bands (`y: 118..290`, `322..502`, `534..714`, `746..982`) separated by `32px` horizontal highways.
+3. **Left-to-Right Pipeline (水平管線).** Four to five vertical stage columns (`w` around `340..420`, `40px` vertical gutters) flowing left to right.
+4. **Asymmetric Bento (非對稱 Bento).** Zones sized proportionally to each subsystem's card count (such as `w=360` for a 2-card zone next to `w=640` for a 6-card zone), with `40` to `52px` gutters between zones.
+5. **Classic 1+3x2 Bento.** Left `actors` (`x: 32, w: 214, h: 848`), three upper zones (`y: 134, h: 440`), and three lower zones (`y: 646, h: 336`).
 
-### Zone & Card Enhancements
-- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` | `"center"`), `emphasis` (`"hub"` adds elevated shadow & bold stroke), `x`, `y`, `w`, `h`, plus optional `drilldown` (target tab slug in a **Diagram Suite**), `source`, and `notes`.
-- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title` (supports `\n`), `sub` (supports `\n`), `badge` (`"自建"` | `"外部服務"` | `"開源"` | `"外部"` | `false` | custom dict), `icon`, `emphasis` (`"primary"` adds soft tint + bold border), plus optional `drilldown` (renders a subtle `↗` cue and jumps to that tab in Suite mode; validated by `--strict`), `source`, and `notes`.
-- Connectors: `{"from": "src_id", "to": "dst_id", "points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return|cycle", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true, "source": "...", "notes": "..."}`.
-  - **`from` / `to` (strongly recommended for `--type deps`)**: Explicitly declares the directed dependency endpoints (falls back to coordinate proximity when omitted). Enables exact **Fan-in / Fan-out** counts, automatic **Cycle detection** (Tarjan SCC) in the **Diagram Viewer** & **Diagram Guide**, and Focus Mode (`Both` / `Upstream` / `Downstream`). `--strict` verifies that explicit `from` / `to` IDs exist.
+### Zone, card, and connector keys
+- Zone keys: `id`, `preset`, `title`, `subtitle` (optional right-aligned tag), `title_align` (`"left"` or `"center"`), `emphasis` (`"hub"` adds elevated shadow and bold stroke), `x`, `y`, `w`, `h`, plus optional `drilldown` (target tab slug in a Diagram Suite), `source`, and `notes`.
+- Card keys: `id`, `zone`, `x`, `y`, `w`, `h`, `title` (supports `\n`), `sub` (supports `\n`), `badge` (`"自建"`, `"外部服務"`, `"開源"`, `"外部"`, `false`, or custom dict), `icon`, `emphasis` (`"primary"` adds soft tint and bold border), plus optional `drilldown` (renders a `↗` cue and jumps to that tab in suite mode; validated by `--strict`), `source`, and `notes`.
+- Connector keys: `{"from": "src_id", "to": "dst_id", "points": [[x1,y1], ...], "style": "sync|async|infer|dispatch|artifact|return|cycle", "label": "...", "label_pos": [x,y], "bidir": false, "arrow_end": true, "source": "...", "notes": "..."}`.
+  - Set `from` and `to` on every connector in `--type deps` diagrams (when omitted, the renderer falls back to coordinate proximity). Explicit endpoints enable exact Fan-in and Fan-out counts, automatic cycle detection (Tarjan SCC) in the Diagram Viewer and Diagram Guide, and Focus Mode (`Both`, `Upstream`, and `Downstream`). Running `--strict` checks that explicit `from` and `to` IDs exist.
 
 ---
 
