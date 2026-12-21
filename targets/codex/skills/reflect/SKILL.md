@@ -44,17 +44,19 @@ For each `PROMOTE` or `PRUNE / MERGE` item, produce:
 
 - **Target carrier & minimal edit:** exact rule, script guard, test case, or deletion (keep prose tight; use positive phrasing and checkable completion criteria).
 - **Root failure mode:** the specific defect or repeat correction it prevents (`>= 2 hits` or `high-cost`).
+- **Generality check (no overfitting):** before presenting any proposal for `corn-stack` core, audit every rule and paired eval to replace source-repo directory layouts, language-specific syntax or APIs, and hardcoded CI or linter tool names with language-agnostic responsibilities and boundary concepts.
 - **Paired eval sketch** (for prose rules, `Principle`, `Playbook`, or `Skill`): 1–2 concrete failure prompts with observable pass/fail criteria (saved under repo-root `evals/<name>.md` when applying inside `corn-stack`, excluded from installed bundles).
-- **Done when:** the user can copy-paste the proposal into `corn-stack` as-is (external mode) or approve/reject each item one by one (in-repo mode).
+- **Done when:** every promoted proposal passes both privacy sanitization and the generality check, and the user can copy-paste it into `corn-stack` as-is (external mode) or approve/reject each item one by one (in-repo mode).
 
 ### 4. Apply Only With Approval (In-Repo Mode Only)
 
 - Outside `corn-stack`: stop after presenting the sanitized proposal.
 - Inside `corn-stack`: wait for explicit approval before editing source files, updating docs/ADRs, rebuilding targets, or running verification checks.
+- **Done when (in-repo after approval):** approved edits are applied, affected docs (`README.md`, `README.zh-TW.md`, `docs/roadmap.md`, or relevant ADRs) are synced whenever capabilities, checks, or roadmap gaps change, edited Markdown receives a concise prose-tightening pass, `targets/` is rebuilt via `build.ps1`, and `check.ps1` exits `0` (`PASS`).
 
 ## Output Format
 
 1. **Context:** `external (sanitized proposal only)` or `in-repo (corn-stack — read-only until approved)`.
 2. **Triage Table:** `Candidate | Evidence / Hits | Verdict (PROMOTE / PRUNE / REJECT) | Carrier & Theme | Why`.
 3. **Ready-to-Apply Proposals:** compact fenced blocks for each `PROMOTE` / `PRUNE / MERGE` item (including the paired eval sketch for prose changes).
-4. **Sanitization Check:** one line confirming private paths, names, URLs, and secrets were stripped (or noting what to scrub manually if ambiguous).
+4. **Sanitization & Generality Check:** one line confirming private paths, names, URLs, and secrets were stripped and that promoted core rules do not overfit to source-repo folder names, language syntax, or concrete toolchains (or noting what to scrub manually if ambiguous).

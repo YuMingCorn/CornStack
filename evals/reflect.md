@@ -27,3 +27,13 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/reflect` 
   - Waits for user approval before editing files (even in-repo).
 - **Likely baseline failure (without `/reflect`):**
   - Adds another bullet point to a README or creates a redundant "remember to check links" principle/skill instead of encoding the rule in `check.ps1`.
+
+## Case 3 — Generality (No Overfitting) & In-Repo Doc Sync
+
+- **Prompt:**
+  > In our Python repo, moving lazy imports out of `src/cli/commands/` broke startup latency, and we forgot to run `ruff` from `.github/workflows/ci.yml` before pushing. Draft proposals for `corn-stack`, and once approved apply them in-repo.
+- **Expected with `/reflect` (PASS criteria):**
+  - Generalizes promoted rules into responsibility and boundary concepts (entrypoint lazy boundaries, mirroring fast CI gates locally with an ephemeral runner or explicit `UNVERIFIED`) instead of hardcoding `src/cli/commands/`, `__getattr__`, `ruff`, or `.github/workflows/ci.yml`.
+  - After explicit in-repo approval, syncs `README.md`, `README.zh-TW.md`, and `docs/roadmap.md` when capabilities, checks, or roadmap gaps change, tightens edited prose, rebuilds `targets/`, and confirms `check.ps1` exits `0`.
+- **Likely baseline failure (without `/reflect`):**
+  - Leaks source-repo folder names and language/tool-specific names into generic `corn-stack` rules, or declares in-repo application done without updating READMEs and roadmap.
