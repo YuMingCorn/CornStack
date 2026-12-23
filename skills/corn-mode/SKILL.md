@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), visual software diagrams (/create-diagram), domain lexicon translation (/lexicon), point-to-line-to-plane concept drilling with living docs (/drill-with-docs), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), agent harness audits (/harness-audit), visual software diagrams (/create-diagram), domain lexicon translation (/lexicon), point-to-line-to-plane concept drilling with living docs (/drill-with-docs), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
 disable-model-invocation: true
 ---
 
@@ -21,7 +21,8 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Analyze principles / break down fundamentals / question assumptions（分析原理、拆解本質）** | `../first-principle/SKILL.md` (`/first-principle`) | `corn-search`, `corn-web-research` (read-only) |
 | **Audit test suite for AI mock-slop only（只掃假綠測試／mock 灌水）** | `../test-slop-audit/SKILL.md` (`/test-slop-audit`) | `corn-audit` / `corn-checker` (read-only) |
 | **Verify code / release gate / black-box adversarial QA（完整程式碼驗證與黑箱壓測）** | [`playbooks/verify.md`](playbooks/verify.md) + `../test-slop-audit/SKILL.md` + `../adversarial-qa/SKILL.md` | `corn-checker`, `corn-audit`, fresh Breaker (`self` read-only) |
-| **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（架構健檢、熱點分析與安全重構）** | [`playbooks/arch-audit.md`](playbooks/arch-audit.md) + `../arch-audit/SKILL.md` | `corn-search` (parallel read-only), `corn-builder`, fresh `corn-checker` |
+| **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（靜態程式碼架構健檢、熱點分析與安全重構）** | [`playbooks/arch-audit.md`](playbooks/arch-audit.md) + `../arch-audit/SKILL.md` | `corn-search` (parallel read-only), `corn-builder`, fresh `corn-checker` |
+| **Audit LLM agent harness / KV-cache prefix / cold-prefix tokens / prompt steering / benchmark grader fidelity（Agent Harness 健檢、KV 快取前綴、冷前綴 Token、Prompt 引導與評分器稽核）** | `../harness-audit/SKILL.md` (`/harness-audit`) | `corn-search`, `corn-audit` (read-only), fresh `corn-checker` |
 | **Visualize a codebase / draw architecture, flowchart, sequence, ERD, state, or class diagram（軟體視覺化畫圖）** | `../create-diagram/SKILL.md` (`/create-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
 | **Map domain vocabulary & craft deep-research/requirement prompt（查證領域專有名詞地圖、聚焦方向與升級版 Prompt）** | `../lexicon/SKILL.md` (`/lexicon`) | `corn-explore` / `corn-search`, `corn-web-research` |
 | **Drill from point to line to plane with living docs（由使用者持續追問、點→線→面建立整體概念並同步更新活文件）** | `../drill-with-docs/SKILL.md` (`/drill-with-docs`) | `corn-explore` / `corn-search`, `corn-web-research` |
@@ -47,6 +48,7 @@ Load the matching leaf principle skill on demand when a review, refactor, optimi
 | **Diagnose before refactoring** | `../principle-diagnose-before-refactoring/SKILL.md` | Trace failures to the first place state goes wrong and map boundaries before patching or restructuring; smallest clean diff. |
 | **Test behavior, not mocks** | `../principle-test-behavior-not-mocks/SKILL.md` | Apply the Two-Edit Bar: go **red** on behavior breaks, stay **green** on internal refactors; reject mocked-SUT and tautological tests on sight. |
 | **Ground in source truth** | `../principle-ground-in-source-truth/SKILL.md` | Ground every claim in verified files or tool output; offload broad searches/audits to subagents and pause before irreversible or external writes (`git push`, PRs, data deletion, force-overwriting home configs). |
+| **Proportional agent steering** | `../principle-proportional-agent-steering/SKILL.md` | Scale agent instructions to task shape; keep project-specific paths out of core prompts, reference deferred tools only through discovery, and cut cross-surface prefix duplication. |
 
 ---
 

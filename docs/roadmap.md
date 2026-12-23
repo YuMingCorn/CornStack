@@ -9,10 +9,15 @@ Tracks how `corn-stack` evolves toward a `pstack`-grade, strictly language-agnos
 | 1 | **Framing & Premises** | Are we solving the right problem? | `/lexicon`, `/drill-with-docs`, `/first-principle` | Impact/blast-radius analysis before risky edits; `how`/`why` read-only tracing cadence |
 | 2 | **Design & Boundaries** | Are boundaries and data shapes clean? | `/arch-audit`, `/create-diagram` | Domain-modeling & boundary-discipline leaf guidance; state-machine modeling; competing-prototype comparison |
 | 3 | **Implementation & Subtraction** | What is the smallest clean diff? | `/forge` (`prune`), `build` & `bugfix` playbooks | Explicit subtract-before-add / legacy-API deletion checklist; idempotency checks |
-| 4 | **Verification & Proof** | How do we prove it really works? | `/test-slop-audit`, `/adversarial-qa`, `/forge` (`props`/`prove`), `principle-verify-with-evidence`, `principle-measure-before-changing`, `tests/` | Project-local verification skill generator (equivalent to `create-verification-skill`) |
+| 4 | **Verification & Proof** | How do we prove it really works? | `/test-slop-audit`, `/adversarial-qa`, `/harness-audit`, `/forge` (`props`/`prove`), `principle-verify-with-evidence`, `principle-measure-before-changing`, `tests/` | Project-local verification skill generator (equivalent to `create-verification-skill`) |
 | 5 | **Review & Anti-Slop** | How do we strip blind spots and noise? | `corn-checker`, `principle-fresh-independent-review`, `/test-slop-audit`, `/doc-write` | Comment/diff slop pruning (`no-comments` equivalent); multi-angle adversarial review |
-| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 4 playbooks, `/setup-corn-stack` | Session pause/pickup handoff; auditable long-run checkpoints; git worktree isolation conventions |
+| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 4 playbooks, `/setup-corn-stack`, `principle-proportional-agent-steering` | Session pause/pickup handoff; auditable long-run checkpoints; git worktree isolation conventions |
 | 7 | **Meta-Loop (Distillation)** | How do real lessons feed back safely? | `/reflect`, `evals/`, `check.ps1`, ADR 0004 | Expand paired `evals/<skill-name>.md` as skills are touched or pruned |
+
+## Audit Boundary: `/arch-audit` vs. `/harness-audit`
+
+- **`/arch-audit` (Theme 2 — Static Code Architecture):** Inspects module boundaries, dependency direction, cycles, complexity, evolutionary coupling, and static CI fitness functions.
+- **`/harness-audit` (Theme 4 — LLM / Inference / Tool / Grader Runtime Boundary):** Inspects model-facing and engine-facing behavior invisible to static AST checks—Turn-1 KV-cache prefix stability, cold-prefix `(system + active_tools)` token economics, built-in prompt/subagent steering coherence (backed by `principle-proportional-agent-steering`), and offline benchmark grader fidelity against real dataset rows.
 
 ## Rollout Waves
 

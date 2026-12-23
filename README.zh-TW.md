@@ -2,7 +2,7 @@
 
 # corn-stack `v0.3.1`
 
-`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 19 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
+`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 21 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
 
 只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
@@ -111,7 +111,8 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | 分析底層原理或檢驗設計前提 | [`/first-principle`](./skills/first-principle/SKILL.md) | 公理清單、重建解法與風險對照 |
 | 靜態稽核測試集是否 mock 灌水或永真斷言 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | 掃描報告、雙改條件分類與重寫清單 |
 | 完整程式碼驗證與黑箱對抗壓測 | [`playbooks/verify.md`](./skills/corn-mode/playbooks/verify.md)、[`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) 與 [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | 實測證據紀錄與二元裁決（`APPROVED` 或 `REJECTED`） |
-| 語言無關架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1 至 S5 診斷、熱點排序、S6 遷移計畫與可選 S7 至 S8 安全重構 |
+| 語言無關靜態程式碼架構健檢、熱點分析、邊界設計與 CI 守護 | [`playbooks/arch-audit.md`](./skills/corn-mode/playbooks/arch-audit.md) 與 [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀 S1 至 S5 診斷、熱點排序、S6 遷移計畫與可選 S7 至 S8 安全重構 |
+| 稽核 LLM Agent Harness（推論 KV 快取前綴穩定度、冷前綴 Token 成本、Prompt／子代理引導一致性與基準測試評分器失真） | [`/harness-audit`](./skills/harness-audit/SKILL.md) | 唯讀 Phase 1 至 4 診斷、冷啟動 Turn-1 `(system + tools)` 指標、`[F1..F6]` 盤點表、優先修復計畫與可選 Phase 5 確定性守護檢查 |
 | 透過視覺化架構圖、依賴圖、流程圖、時序圖、ERD、狀態機或類別圖理解程式碼與設計 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | 自適應多 Subagent 靜態盤點（亦支援概念/提案圖）、無損 SVG 與 4K PNG、防迷失離線 HTML Diagram Viewer（焦點隔離、下鑽、篩選、導覽）、Markdown Diagram Guide、Mermaid 一等公民類型與獨立視覺複核 |
 | 查證陌生領域專有名詞並產出深入研究或需求 Prompt | [`/lexicon`](./skills/lexicon/SKILL.md) | 經查證的機制級詞彙地圖、掛鉤詞彙的方向提問與去模板化的深入研究或需求 Prompt |
 | 由使用者主導從點→線→面擴展理解並同步維護活文件 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | 查證來源的回答、動態 Concept Map 與 Knowledge Frontier、Living Concept Doc（`docs/drill/<topic>.md`）與即時 `GLOSSARY.md` 同步 |
@@ -130,6 +131,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 /corn-stack:corn-mode 幫我完整驗證 src/auth 的改動再發佈
 /corn-stack:corn-mode 檢查 tests/ 裡面有沒有假綠或 mock 灌水測試
 /corn-stack:corn-mode 幫我做 src/ 的架構健檢與熱點分析
+/corn-stack:harness-audit 稽核這個 Agent 專案的 KV 快取前綴穩定度、工具 schema 膨脹與基準測試評分器失真
 /corn-stack:corn-mode 畫一張 src/runtime 的時序圖
 /corn-stack:lexicon 我想讓系統在快塞爆前先拒絕不重要的請求，不要整台掛掉
 /corn-stack:drill-with-docs 為什麼這個 worker 用 channel 而不是 queue？
@@ -143,7 +145,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 ## 執行規範
 
-`/corn-stack:corn-mode` 與 [`worker.md`](./skills/corn-mode/worker.md) 強制執行六項規範，並封裝為 6 個可複用的 `principle-*` skill：
+`/corn-stack:corn-mode` 與 [`worker.md`](./skills/corn-mode/worker.md) 強制執行七項規範，並封裝為 7 個可複用的 `principle-*` skill：
 
 1. 所有通過、修復或加速結論都必須附指令輸出、退出碼或 diff。僅閱讀程式碼視為 `UNVERIFIED`。
 2. 實作與驗證分離。修改程式碼或撰寫圖表規格的 agent 不得自行核准，必須派發全新的 `corn-checker` 或 Breaker 子代理檢查。
@@ -151,15 +153,16 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 4. 追蹤錯誤至狀態第一次偏離預期的位置並做最小幅度修正。
 5. 大範圍搜尋、多檔稽核、網路查證與黑箱測試交由子代理執行，維持主對話精簡。
 6. 可逆的本機讀取、測試與範圍內編輯直接執行。進行 `git push`、開啟 PR、刪除使用者資料或修改範圍外檔案前，必須先取得確認。
+7. 撰寫或審查系統 Prompt、子代理指令與工具說明時依任務規模調整引導，不把專案特定路徑或重複樣板塞進共用前綴。
 
 ## Skills
 
-全部 19 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
+全部 21 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
 
-呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（12 個獨立能力），最後指向 Principles（6 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
+呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（13 個獨立能力），最後指向 Principles（7 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
 
 <details>
-<summary>全部 19 個 skill（依四層架構分組）</summary>
+<summary>全部 21 個 skill（依四層架構分組）</summary>
 
 ### Mode（1）
 
@@ -167,7 +170,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 |---|---|---|
 | [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），管理 `playbooks/` 並協調各 Skill、Principle 與子代理。 |
 
-### Skills（12）
+### Skills（13）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
@@ -178,13 +181,14 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | Antigravity CLI、Claude Code、Codex | 使用者主導的「點→線→面」由下而上探索與活文件建構（與由上而下收斂訪談互為對偶）。透過 `corn-explore`、`corn-search` 或 `corn-web-research` 查證事實、即時糾正錯誤前提、持續更新 **Concept Map** 與 **Knowledge Frontier**，支援 `--doc` 跨對話接續模式與 `--no-write` 唯讀模式，並依 [`doc-template.md`](./skills/drill-with-docs/references/doc-template.md) 同步維護 **Living Concept Doc** 與 `GLOSSARY.md`。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
+| [`/harness-audit`](./skills/harness-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 針對 LLM Agent Harness 執行期邊界（程式碼、推論引擎、Prompt／工具與評分器之間）的唯讀稽核手冊（預設止於 Phase 4），涵蓋跨工作區 Turn-1 KV 快取前綴比對、冷前綴 `(system + active_tools)` Token 成本、內建 Prompt／子代理 `[F1..F6]` 一致性、真實資料集離線評分器掃描與可選 Phase 5 確定性守護檢查，與 `/arch-audit` 的靜態程式碼架構健檢互補。 |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 預設查證的兩段式領域轉譯器（唯讀）。先攤開 6 至 15 個通過 Search-Hit Test 的機制級分群詞彙，再以掛鉤詞彙的方向提問收斂，最後產出去模板化的深入研究或需求 Prompt。 |
 | [`/reflect`](./skills/reflect/SKILL.md) | Antigravity CLI、Claude Code、Codex | 唯讀經驗沉澱迴圈，依嚴格門檻（`>= 2` 次或高代價錯誤）將開發摩擦轉成脫敏提案，優先路由至結構檢查、原則、playbook 或 skill（僅於 `corn-stack` 內且經核准才寫入）。 |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Antigravity CLI、Claude Code、Codex | 偵測當前環境可用模型、層級與 effort 等級，並以互動選項提供推薦預設（`small`、`medium`、`large`）或依群組與單一角色自訂模型與 effort。寫入含 `# defaults: 1` 版號的 `~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`，不支援獨立 effort 或已內嵌於模型名稱時省略 `effort=`。 |
 | [`/test-slop-audit`](./skills/test-slop-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 執行 [`audit_test_slop.py`](./skills/test-slop-audit/scripts/audit_test_slop.py) 靜態掃描測試集，並依 [`slop-test-audit.md`](./skills/test-slop-audit/references/slop-test-audit.md) 的雙改條件分類違規。空測試目錄回傳 `UNVERIFIED`，支援別名 Python mock、吞例外、JS/TS 區塊註解略過與變數永真與空 `catch`，並標記 Go 與 Rust 的部分正則覆蓋。 |
 | [`/triage`](./skills/triage/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將零散的 Bug、Feature 與改善清單拆解為依相依排序的 Work Item，並依 [`work-item-contracts.md`](./skills/triage/references/work-item-contracts.md) 強制套用各類型工程契約（Bug 必經先重現、根因修正、Sibling Audit、回歸測試與 Gate check）。支援 `--plan-only` 與 `--stop-on-fail`，核准後逐項序列執行與獨立驗證，絕不未經核准就 commit、push 或 tag。 |
 
-### Principles（6）
+### Principles（7）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
@@ -194,6 +198,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI、Claude Code、Codex | 修補或重構前，必須先完成根因追蹤或唯讀結構診斷。 |
 | [`/principle-test-behavior-not-mocks`](./skills/principle-test-behavior-not-mocks/SKILL.md) | Antigravity CLI、Claude Code、Codex | 落實雙改條件測試：破壞外部行為必敗、內部重構維持通過，且不 mock 受測系統本體。 |
 | [`/principle-ground-in-source-truth`](./skills/principle-ground-in-source-truth/SKILL.md) | Antigravity CLI、Claude Code、Codex | 結論、圖表與領域詞彙必須查證原始碼或一手文件，不憑記憶推論。 |
+| [`/principle-proportional-agent-steering`](./skills/principle-proportional-agent-steering/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依任務規模調整 Agent 引導、避免將專案特定路徑寫死於核心 Prompt、僅透過探索機制引用延遲工具，並消除跨介面重複前綴。 |
 
 </details>
 
@@ -230,7 +235,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | 指向 `./targets/claude` 的 Claude Code Marketplace 清單檔。 |
 | [`GLOSSARY.md`](./GLOSSARY.md) | 編排、圖表視覺化、領域翻譯、概念深鑽、架構健檢與對抗驗證的核心領域詞彙表。 |
 | `agents/` | 7 個 subagent，Antigravity CLI 格式。來源檔。 |
-| `skills/` | 19 個 skill，Agent Skills 格式。來源檔。 |
+| `skills/` | 21 個 skill，Agent Skills 格式。來源檔。 |
 | `evals/` | 純文字 skill 的輕量配對評估案例（`evals/<skill>.md`），供按需驗證且不打包進 `targets/`。 |
 | [`docs/roadmap.md`](./docs/roadmap.md) | 7 大主題能力地圖、演進波次與事件驅動修剪觸發條件（見 [ADR 0004](./docs/adr/0004-distillation-meta-loop.md)）。 |
 | `targets/` | 自動產生的 Claude Code（`targets/claude/`）與 Codex（`targets/codex/`）版本，勿手動編輯。 |
