@@ -1,6 +1,6 @@
 # Independent visual and factual review checklist
 
-A fresh read-only `corn-checker` uses this checklist during Stage 4 of `/arch-diagram`. Inspect all four quadrants (top-left, top-right, bottom-left, and bottom-right) of every rendered PNG with `read_file`, and cross-check claims against source files. Return binary `PASS` or `FAIL`.
+A fresh read-only `corn-checker` uses this checklist during Stage 4 of `/create-diagram`. Inspect all four quadrants (top-left, top-right, bottom-left, and bottom-right) of every rendered PNG with `read_file`, and cross-check claims against source files. Return binary `PASS` or `FAIL`.
 
 ## 1. Visual and geometry integrity
 

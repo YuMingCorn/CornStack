@@ -1,11 +1,11 @@
 # ADR 0003: Self-Contained HTML Diagram Viewer and Markdown Diagram Guide
 
 - **Status:** Accepted
-- **Date:** 2026-12-19
+- **Date:** 2026-12-19 (skill renamed from `/arch-diagram` to `/create-diagram` on 2026-12-22)
 
 ## Context
 
-`/arch-diagram` previously produced only static `.svg` and `.png` **Diagram Artifacts**. While static PNGs are ideal for `Independent Visual Check` and slide decks, and SVGs are ideal for crisp embedding, reviewing dense system diagrams in a static image still has friction:
+`/create-diagram` (formerly `/arch-diagram`) previously produced only static `.svg` and `.png` **Diagram Artifacts**. While static PNGs are ideal for `Independent Visual Check` and slide decks, and SVGs are ideal for crisp embedding, reviewing dense system diagrams in a static image still has friction:
 
 1. **Limited exploration:** Humans cannot pan/zoom smoothly, search for a specific module, or click a node to inspect its verified `path:line` **Static Grounding** evidence and caveats (`? / runtime-bound`).
 2. **Suite navigation gap:** Multi-diagram **Diagram Suites** lacked a unified entry point for switching across structural and behavioral views.
@@ -19,7 +19,7 @@
 
 ## Why
 
-- **Zero runtime or build burden:** Python stdlib remains the only script dependency; no Node.js, bundler, React runtime, or persistent `localhost` server is introduced into `skills/arch-diagram/`.
+- **Zero runtime or build burden:** Python stdlib remains the only script dependency; no Node.js, bundler, React runtime, or persistent `localhost` server is introduced into `skills/create-diagram/`.
 - **Offline and shareable:** A single `.html` file works identically when double-clicked locally, attached to a ticket, or viewed from a cloned repo.
 - **Safe for public repositories:** Repo-relative `source` metadata avoids leaking local user directories while still enabling IDE jump-to-file for local reviewers.
 
@@ -31,5 +31,5 @@
 
 ## Consequences
 
-- **Positive:** Every `/arch-diagram` run delivers both machine-checkable visual artifacts (`.svg`, `.png`) and an interactive offline **Diagram Viewer** (`.html`), with optional/suite **Diagram Guide** (`.md`) for Git/PR workflows.
+- **Positive:** Every `/create-diagram` run delivers both machine-checkable visual artifacts (`.svg`, `.png`) and an interactive offline **Diagram Viewer** (`.html`), with optional/suite **Diagram Guide** (`.md`) for Git/PR workflows.
 - **Negative / Trade-offs:** `scripts/render_diagram.py` grows in complexity to generate interactive HTML/JS and Markdown guides, and single-diagram output directories contain three files (`.svg`, `.png`, `.html`) instead of two.

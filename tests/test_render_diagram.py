@@ -1,4 +1,4 @@
-"""Zero-mock CLI verification tests for skills/arch-diagram/scripts/render_diagram.py."""
+"""Zero-mock CLI verification tests for skills/create-diagram/scripts/render_diagram.py."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "skills" / "arch-diagram" / "scripts" / "render_diagram.py"
+SCRIPT = REPO_ROOT / "skills" / "create-diagram" / "scripts" / "render_diagram.py"
 
 
 def _run_render(*args: str) -> subprocess.CompletedProcess[str]:

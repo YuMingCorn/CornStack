@@ -3653,7 +3653,7 @@ def _build_tab_bundle(spec: dict[str, Any], *, slug: str, tab_id: str, primary_s
 
 
 def find_browser() -> Path | None:
-    env_bin = os.environ.get("ARCH_DIAGRAM_BROWSER")
+    env_bin = os.environ.get("CREATE_DIAGRAM_BROWSER") or os.environ.get("ARCH_DIAGRAM_BROWSER")
     if env_bin and Path(env_bin).is_file():
         return Path(env_bin)
 
@@ -3690,7 +3690,7 @@ def render_png(svg_text: str, out_png: Path, w: int, h: int, scale: int, font_wa
     if browser is None:
         raise RuntimeError(
             "No Chromium/Edge/Chrome executable found for PNG rasterization. "
-            "Set ARCH_DIAGRAM_BROWSER or pass --no-png to emit SVG only."
+            "Set CREATE_DIAGRAM_BROWSER (or ARCH_DIAGRAM_BROWSER) or pass --no-png to emit SVG only."
         )
 
     html_doc = f"""<!DOCTYPE html>
@@ -3712,7 +3712,7 @@ def render_png(svg_text: str, out_png: Path, w: int, h: int, scale: int, font_wa
 </html>"""
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="arch_diagram_") as td:
+    with tempfile.TemporaryDirectory(prefix="create_diagram_") as td:
         td_path = Path(td)
         html_path = td_path / "diagram.html"
         udir = td_path / "browser_profile"

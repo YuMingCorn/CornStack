@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), visual architecture diagrams (/arch-diagram), domain lexicon translation (/lexicon), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), visual software diagrams (/create-diagram), domain lexicon translation (/lexicon), point-to-line-to-plane concept drilling with living docs (/drill-with-docs), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
 ---
 
 # Corn Mode
@@ -21,8 +21,9 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Audit test suite for AI mock-slop only（只掃假綠測試／mock 灌水）** | `../test-slop-audit/SKILL.md` (`/test-slop-audit`) | `corn-audit` / `corn-checker` (read-only) |
 | **Verify code / release gate / black-box adversarial QA（完整程式碼驗證與黑箱壓測）** | [`playbooks/verify.md`](playbooks/verify.md) + `../test-slop-audit/SKILL.md` + `../adversarial-qa/SKILL.md` | `corn-checker`, `corn-audit`, fresh Breaker (`self` read-only) |
 | **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（架構健檢、熱點分析與安全重構）** | [`playbooks/arch-audit.md`](playbooks/arch-audit.md) + `../arch-audit/SKILL.md` | `corn-search` (parallel read-only), `corn-builder`, fresh `corn-checker` |
-| **Visualize a codebase / draw architecture, flowchart, or sequence diagram（軟體視覺化畫圖）** | `../arch-diagram/SKILL.md` (`/arch-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
+| **Visualize a codebase / draw architecture, flowchart, sequence, ERD, state, or class diagram（軟體視覺化畫圖）** | `../create-diagram/SKILL.md` (`/create-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
 | **Map domain vocabulary & craft deep-research/requirement prompt（查證領域專有名詞地圖、聚焦方向與升級版 Prompt）** | `../lexicon/SKILL.md` (`/lexicon`) | `corn-explore` / `corn-search`, `corn-web-research` |
+| **Drill from point to line to plane with living docs（由使用者持續追問、點→線→面建立整體概念並同步更新活文件）** | `../drill-with-docs/SKILL.md` (`/drill-with-docs`) | `corn-explore` / `corn-search`, `corn-web-research` |
 | **Write, rewrite, or tighten docs, READMEs, RFCs, PR descriptions, or commit messages（撰寫或精簡技術文件、README 架構與去 AI 味）** | `../doc-write/SKILL.md` (`/doc-write`) | `corn-explore` (grounding), `self` |
 | **Triage and deliver multiple bugs, features, or improvements under per-type contracts（批次整理並逐項執行多個 Bug、Feature 或改善）** | `../triage/SKILL.md` (`/triage`) | `corn-search`, `corn-audit`, fresh `corn-checker` |
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |

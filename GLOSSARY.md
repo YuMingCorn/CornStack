@@ -161,3 +161,17 @@ _Avoid_: Ticket dump, vague task, mega-PR
 **Sibling Audit**:
 A repository-wide search for other occurrences of the same root-cause anti-pattern after isolating a defect, ensuring every matching site is fixed rather than patching only the reported symptom.
 _Avoid_: Spot fix, local patch
+
+### Concept Drilling
+
+**Concept Map**:
+A structured mental-model overview built incrementally from individual questions, tracking explored concepts, their connecting relationships, and the remaining **Knowledge Frontier**.
+_Avoid_: Notes dump, chat summary, outline
+
+**Knowledge Frontier**:
+The unexplored neighboring mechanisms, upstream or downstream links, and system-level invariants adjacent to what has already been understood.
+_Avoid_: TODO list, random follow-ups, backlog
+
+**Living Concept Doc**:
+A continuously updated Markdown document maintained alongside a drill session to synthesize the evolving **Concept Map**, verified source evidence, and open gaps without duplicating raw chat transcripts.
+_Avoid_: Chat log, Q&A dump, scratchpad

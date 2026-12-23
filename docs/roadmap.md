@@ -6,8 +6,8 @@ Tracks how `corn-stack` evolves toward a `pstack`-grade, strictly language-agnos
 
 | # | Theme | Core Question | Current Coverage | High-Leverage Gaps (Candidate Additions) |
 |---|---|---|---|---|
-| 1 | **Framing & Premises** | Are we solving the right problem? | `/lexicon`, `/first-principle` | Impact/blast-radius analysis before risky edits; `how`/`why` read-only tracing cadence |
-| 2 | **Design & Boundaries** | Are boundaries and data shapes clean? | `/arch-audit`, `/arch-diagram` | Domain-modeling & boundary-discipline leaf guidance; state-machine modeling; competing-prototype comparison |
+| 1 | **Framing & Premises** | Are we solving the right problem? | `/lexicon`, `/drill-with-docs`, `/first-principle` | Impact/blast-radius analysis before risky edits; `how`/`why` read-only tracing cadence |
+| 2 | **Design & Boundaries** | Are boundaries and data shapes clean? | `/arch-audit`, `/create-diagram` | Domain-modeling & boundary-discipline leaf guidance; state-machine modeling; competing-prototype comparison |
 | 3 | **Implementation & Subtraction** | What is the smallest clean diff? | `/forge` (`prune`), `build` & `bugfix` playbooks | Explicit subtract-before-add / legacy-API deletion checklist; idempotency checks |
 | 4 | **Verification & Proof** | How do we prove it really works? | `/test-slop-audit`, `/adversarial-qa`, `/forge` (`props`/`prove`), `principle-verify-with-evidence`, `principle-measure-before-changing`, `tests/` | Project-local verification skill generator (equivalent to `create-verification-skill`) |
 | 5 | **Review & Anti-Slop** | How do we strip blind spots and noise? | `corn-checker`, `principle-fresh-independent-review`, `/test-slop-audit`, `/doc-write` | Comment/diff slop pruning (`no-comments` equivalent); multi-angle adversarial review |
