@@ -102,7 +102,7 @@ To update a manual install, run `git pull` and repeat the copy. Standalone insta
 
 ## Playbooks and routing
 
-Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` on a standalone install, `$corn-mode` in Codex) and describe what you want in plain language. All arguments are optional. Calling a skill with no arguments triggers auto-detection or a short interactive prompt. When `/corn-stack:corn-mode` delegates work to a subagent, it injects [`worker.md`](./skills/corn-mode/worker.md) so the subagent follows the same verification rules.
+Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` on a standalone install, `$corn-mode` in Codex) and describe what you want in plain language. All arguments are optional. Calling a skill with no arguments triggers auto-detection or a short interactive prompt. For non-trivial work, `/corn-stack:corn-mode` operates coordinator-first: the lead thread plans, dispatches subagents with [`worker.md`](./skills/corn-mode/worker.md), audits diffs and evidence, and summarizes results while keeping raw noise out of the main context. When asked to run unattended, it proceeds autonomously through reversible local steps and pauses only at irreversible gates (`git push`, protected merges, release tags, or destructive deletion).
 
 | Task | Route | Output |
 |---|---|---|
@@ -120,6 +120,7 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` 
 | Triage, structure, and sequentially deliver multiple bugs, features, or improvements | [`/triage`](./skills/triage/SKILL.md) | Ordered Batch Plan, per-type Work Item Contracts, Sibling Audit, Gate check, and isolated verification report |
 | Implement a scoped feature | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | Plan, code, tests, and independent check |
 | Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
+| Pause, resume, or report multi-session progress and clean up merged branches or worktrees | [`playbooks/handoff.md`](./skills/corn-mode/playbooks/handoff.md) | Live VCS/PR/CI 4-section status ledger, conflict check, and single concrete next step |
 | Optimize speed, cut memory, prune code, add property tests, or prove invariants | [`/forge`](./skills/forge/SKILL.md) | Baseline and final measurements with verified diff |
 
 ### Usage examples
@@ -136,7 +137,9 @@ Describe the task in plain language. Replace `/corn-stack:` with `$` in Codex:
 /corn-stack:lexicon I want the server to drop low-priority traffic before it crashes under heavy load
 /corn-stack:drill-with-docs Why does the worker use a channel instead of a queue?
 /corn-stack:doc-write rewrite README.md for this CLI repo and strip AI phrasing
+/corn-stack:doc-write --drift-audit check docs/ against current code and ADRs for contradictions or obsolete files
 /corn-stack:triage --plan-only fix the empty-config crash, add --format json, and deduplicate path helpers
+/corn-stack:corn-mode summarize where the last session left off and check which merged branches can be cleaned up
 /corn-stack:corn-mode break down the cache invalidation race from first principles
 /corn-stack:corn-mode fix the bug where the CLI hangs on Windows when stdin is empty
 /corn-stack:corn-mode add dry-run diff preview to the exporter
@@ -168,16 +171,16 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 
 | Skill | Supported tools | Function |
 |---|---|---|
-| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:corn-mode` in plugin installs) that owns `playbooks/` and coordinates Skills, Principles, and subagents. |
+| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:corn-mode` in plugin installs) that owns `playbooks/` (`build`, `bugfix`, `verify`, `arch-audit`, `handoff`), enforces coordinator-first delegation and unattended run gates, and coordinates Skills, Principles, and subagents. |
 
 ### Skills (13)
 
 | Skill | Supported tools | Function |
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic Zero-Trust QA gate with adversarial attack probes, 0-bug Hell-Mode Round 2, and optional 2-round-capped Regression Defense Loop. Outputs binary `APPROVED` or `REJECTED`. |
-| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1 to S8) with natural-language routing, deterministic Hotspot scoring, unified confidence levels, ADR triggers, Ratchet baselines, expiring waivers, and governance cadence. Bundles stdlib-only [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) (`--exclude`, `--boundary-map`, `--since-ref`, `--git-timeout`, rename unification, untruncated totals, `--strict-compare`, `--fail-on-regression`, and strict input and baseline validation), with a `git log` fallback. |
+| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Language-agnostic architecture health audit (S1 to S8) with natural-language routing, deterministic Hotspot scoring, unified confidence levels, S5 type-escape hatch and suppression debt checks, ADR triggers, Ratchet baselines, expiring waivers, and governance cadence. Bundles stdlib-only [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py) (`--exclude`, `--boundary-map`, `--since-ref`, `--git-timeout`, rename unification, untruncated totals, `--strict-compare`, `--fail-on-regression`, and strict input and baseline validation), with a `git log` fallback. |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | Antigravity CLI, Claude Code, Codex | Unified software diagramming across native types (`arch`, `deps`, `flow`, `seq`, `suite`) and first-class Mermaid types (`erd`, `state`, `class`, `mermaid`), supporting both codebase Static Grounding (`corn-explore`, parallel `corn-search`, pre-render `corn-audit`, repo-relative `path:line` with `--strict` privacy lint) and conceptual/proposed design specs. Renders light and dark SVGs, 4K PNGs, offline HTML Diagram Viewers (dependency Focus Mode, cross-tab `drilldown` with breadcrumbs, edge and zone Filter Chips, Guided Tour, fan-in and fan-out, automatic cycle detection, hardened JSON escaping, and URL-encoded `vscode://` links), and Markdown Diagram Guides via [`render_diagram.py`](./skills/create-diagram/scripts/render_diagram.py), guided by [`diagram-types.md`](./skills/create-diagram/references/diagram-types.md) and verified with a fresh `corn-checker` against [`review-checklist.md`](./skills/create-diagram/references/review-checklist.md). |
-| [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI, Claude Code, Codex | Writes, rewrites, or tightens technical docs, READMEs, RFCs, PR descriptions, and commit messages grounded in verified repo files. Combines Diataxis mode discipline, plain sentence rules, an AI-slop catalog ([`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)), and scenario-based README blueprints ([`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)). |
+| [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI, Claude Code, Codex | Writes, rewrites, or tightens technical docs, READMEs, RFCs, PR descriptions, and commit messages grounded in verified repo files, and supports `--drift-audit` to flag doc-vs-code/ADR contradictions and obsolete files before pruning. Combines Diataxis mode discipline, plain sentence rules, an AI-slop catalog ([`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)), and scenario-based README blueprints ([`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)). |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | Antigravity CLI, Claude Code, Codex | User-driven point-to-line-to-plane exploration paired with living documentation (the bottom-up dual of top-down converging interviews). Grounds answers via `corn-explore`, `corn-search`, or `corn-web-research`, corrects false premises with evidence, tracks the **Concept Map** and **Knowledge Frontier**, supports `--doc` Resume Mode and `--no-write`, and syncs a **Living Concept Doc** plus inline `GLOSSARY.md` updates using [`doc-template.md`](./skills/drill-with-docs/references/doc-template.md). |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI, Claude Code, Codex | Separates assumptions into axioms, conventions, and unverified beliefs, then derives a solution from axioms alone. |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes against a captured baseline. |
@@ -192,7 +195,7 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 
 | Skill | Supported tools | Function |
 |---|---|---|
-| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires command output, exit code, or diff for every claim, including local fast-CI gate parity. Treats inspection alone as `UNVERIFIED`. |
+| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires command output, exit code, or diff for every claim, including local fast-CI gate parity, affected integration/E2E checks before pushing, and isolated caches under concurrent tests. Treats inspection alone as `UNVERIFIED`. |
 | [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI, Claude Code, Codex | Enforces separation of implementation and verification via a fresh read-only `corn-checker` or Breaker. |
 | [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires a reproducible baseline (and end-to-end readiness wall-clock for latency goals) before optimizing speed, memory, or code size. |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI, Claude Code, Codex | Requires root-cause tracing or read-only structural diagnosis before patching or refactoring. |

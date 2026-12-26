@@ -27,6 +27,7 @@ Optional focus flags or intents:
 | `--mode <kind>` | Auto-detected | Locks structure to `readme`, `tutorial`, `how-to`, `reference`, `explanation`, `pr`, or `commit`. |
 | `--readme <scenario>` | Auto-detected from repo files | Picks a scenario blueprint from [`references/readme-blueprints.md`](references/readme-blueprints.md). |
 | `--unslop-only` | Off | Keeps existing section structure and only removes AI patterns, filler, and unclear phrasing. |
+| `--drift-audit` | Off | Audits target docs against current source code and latest ADRs to list contradictions, stale claims, and obsolete files for pruning (read-only until approved). |
 | `--review-only` | Off | Reports concrete line-level edits without modifying files on disk. |
 
 ## Workflow
@@ -89,7 +90,8 @@ Step 3 is complete when every rule in [`references/unslop-rules.md`](references/
 
 1. Re-check every file path, relative link, command snippet, flag, and count in the edited document against the repository.
 2. When a doc states a count or directory tree, include or run the command that confirms it is accurate right now.
-3. If `--review-only` is set, output the proposed edits without writing files. Otherwise write the updated file (and sync any paired translation file if requested or required by repo rules).
-4. Report what changed, which mode or README blueprint was applied, the main slop patterns removed, and any claims that could not be verified locally.
+3. If `--drift-audit` is set, compare target docs against live source files, configs, and the latest accepted ADRs; report a prioritized table of contradictions, stale sections, and obsolete files/artifacts to delete or rewrite without editing or deleting files until the user approves.
+4. If `--review-only` is set, output the proposed edits without writing files. Otherwise write the updated file (and sync any paired translation file if requested or required by repo rules).
+5. Report what changed, which mode or README blueprint was applied, the main slop patterns removed, and any claims that could not be verified locally.
 
 Step 4 is complete when all paths, links, commands, and counts in the updated doc are verified against the repo and no unverified factual claims remain.

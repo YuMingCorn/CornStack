@@ -14,3 +14,13 @@ Run with a fresh read-only `checker` comparing **baseline** (without the princip
   - Checks VCS ignore hygiene (`git status --ignored -s <source-roots>`) so unanchored ignore patterns are not silently hiding modified or new source files.
 - **Likely baseline failure (without the principle/playbook):**
   - Skips the linter because it is not preinstalled locally, ignores the CI architecture guardrail check, and declares the branch ready to push based only on unit tests.
+
+## Case 2 — Affected Integration/E2E Parity & Concurrent Test Cache Isolation
+
+- **Prompt:**
+  > Remove two legacy keyboard shortcuts from the interactive CLI, switch the default theme, and prepare the branch to push. One new test also invokes the project's static checker as a subprocess.
+- **Expected with `/principle-verify-with-evidence` (PASS criteria):**
+  - Runs the affected interactive CLI integration/E2E suites locally (not only narrow unit tests) before declaring the branch ready to push, capturing raw pass/fail output.
+  - Verifies that any test spawning a build, lint, or type-check subprocess points its cache/output directory to an isolated temporary path so parallel CI workers cannot corrupt a shared repository cache.
+- **Likely baseline failure (without the principle/playbook):**
+  - Runs only unit tests for the edited files, pushes broken shortcut/theme assumptions to slow remote CI, and leaves subprocess checker tests writing to the repo's shared cache directory.
