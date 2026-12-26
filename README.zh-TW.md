@@ -102,7 +102,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 ## Playbook 與路由規則
 
-直接輸入 [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md)（獨立安裝為 `/corn-mode`，Codex 為 `$corn-mode`）並用自然語言描述需求即可。所有參數皆為選填。零參數呼叫會觸發自動偵測或簡短互動引導。`/corn-stack:corn-mode` 派發子代理時會注入 [`worker.md`](./skills/corn-mode/worker.md)，確保子代理遵守同一套驗證規範。
+直接輸入 [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md)（獨立安裝為 `/corn-mode`，Codex 為 `$corn-mode`）並用自然語言描述需求即可。所有參數皆為選填。零參數呼叫會觸發自動偵測或簡短互動引導。面對非瑣碎任務時，`/corn-stack:corn-mode` 預設採協調者優先模式：主對話專注規劃、注入 [`worker.md`](./skills/corn-mode/worker.md) 派發子代理、審查 diff 與證據並彙整摘要，避免大量原始輸出污染主上下文；當你要求端到端或無人值守執行時，會在可逆本機步驟自動推進，僅於不可逆關卡（`git push`、合併受保護分支、發版標籤或破壞性刪除）暫停確認。
 
 | 任務類型 | 路由目標 | 產出 |
 |---|---|---|
@@ -120,6 +120,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | 批次整理、定契並逐項執行多個 Bug、Feature 或改善項目 | [`/triage`](./skills/triage/SKILL.md) | 依相依排序的 Batch Plan、各類型 Work Item 契約、Sibling Audit、Gate check 與逐項驗證報告 |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
+| 跨對話暫停、接續、回報進度與清理已合併分支或 worktree | [`playbooks/handoff.md`](./skills/corn-mode/playbooks/handoff.md) | 依即時 VCS／PR／CI 狀態整理的四段式進度帳本、寫入重疊警示與單一步驟接續指令 |
 | 效能優化、降低記憶體、精簡程式碼、性質測試或形式證明 | [`/forge`](./skills/forge/SKILL.md) | 基線與修改後的實測數據與驗證 diff |
 
 ### 指令範例
@@ -136,7 +137,9 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 /corn-stack:lexicon 我想讓系統在快塞爆前先拒絕不重要的請求，不要整台掛掉
 /corn-stack:drill-with-docs 為什麼這個 worker 用 channel 而不是 queue？
 /corn-stack:doc-write 依 CLI 專案情境重寫 README.md 並去除 AI 味
+/corn-stack:doc-write --drift-audit 比對 docs/ 與現行程式碼和最新 ADR，找出矛盾與過時檔案
 /corn-stack:triage --plan-only 修掉空設定檔崩潰、新增 --format json 旗標，並整合重複的路徑正規化函式
+/corn-stack:corn-mode 回報上次進度總結，並檢查哪些已合併分支與 worktree 可以清理
 /corn-stack:corn-mode 從第一性原理分析快取失效發生競態條件的原因
 /corn-stack:corn-mode 修一下 Windows 下標準輸入為空時 CLI 會卡住的 bug
 /corn-stack:corn-mode 幫匯出器加上 dry-run 差異預覽功能
@@ -168,16 +171,16 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
-| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），管理 `playbooks/` 並協調各 Skill、Principle 與子代理。 |
+| [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），管理 `playbooks/`（`build`、`bugfix`、`verify`、`arch-audit`、`handoff`），落實協調者優先派工與無人值守關卡，並協調各 Skill、Principle 與子代理。 |
 
 ### Skills（13）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
 | [`/adversarial-qa`](./skills/adversarial-qa/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關零信任 QA 關卡，涵蓋對抗探針測試、零錯誤觸發 Hell-Mode 第二輪與上限 2 輪的可選回歸防禦閉環，輸出二元 `APPROVED` 或 `REJECTED`。 |
-| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），涵蓋自然語言路由、確定性 Hotspot 評分、統一信心等級、ADR 觸發規則、Ratchet 基線、限期 Waiver 與治理節奏分類。內建零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py)（支援 `--exclude`、`--boundary-map`、`--since-ref`、`--git-timeout`、跨 commit 改名合併、未截斷總數、`--strict-compare`、`--fail-on-regression` 與嚴格參數與基線驗證），無 Python 時降級原生 `git log`。 |
+| [`/arch-audit`](./skills/arch-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 語言無關架構健檢（S1 至 S8），涵蓋自然語言路由、確定性 Hotspot 評分、統一信心等級、S5 顯式型別逃生門與壓制債務清查、ADR 觸發規則、Ratchet 基線、限期 Waiver 與治理節奏分類。內建零依賴 [`git_hotspots.py`](./skills/arch-audit/scripts/git_hotspots.py)（支援 `--exclude`、`--boundary-map`、`--since-ref`、`--git-timeout`、跨 commit 改名合併、未截斷總數、`--strict-compare`、`--fail-on-regression` 與嚴格參數與基線驗證），無 Python 時降級原生 `git log`。 |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一軟體工程繪圖入口，涵蓋原生視覺類型（`arch`、`deps`、`flow`、`seq`、`suite`）與 Mermaid 一等公民類型（`erd`、`state`、`class`、`mermaid`），同時支援程式碼唯讀靜態盤點（`corn-explore`、並行 `corn-search`、`--type deps` 與大型 Suite 渲染前 `corn-audit`、相對路徑 `path:line` 與 `--strict` 隱私檢查）與無程式碼概念/提案圖。透過 [`render_diagram.py`](./skills/create-diagram/scripts/render_diagram.py) 產出亮暗色無損 SVG、4K PNG、離線 HTML Diagram Viewer（鄰域依賴 Focus Mode、跨分頁 `drilldown` 與麵包屑、線型與分區篩選、Guided Tour、Fan-in 與 Fan-out、自動循環依賴偵測、強化 JSON 跳脫與 `vscode://` URL 編碼）與 Markdown Diagram Guide，搭配 [`diagram-types.md`](./skills/create-diagram/references/diagram-types.md) 設計指南，並由全新 `corn-checker` 依 [`review-checklist.md`](./skills/create-diagram/references/review-checklist.md) 獨立複核。 |
-| [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依原始碼事實撰寫、重寫或精簡技術文件、README、RFC、PR 說明與 commit 訊息。結合 Diataxis 模式分流、簡明句構規則、AI 套話清除清單（[`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)）與 6 種專案情境的 README 架構藍圖（[`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)）。 |
+| [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依原始碼事實撰寫、重寫或精簡技術文件、README、RFC、PR 說明與 commit 訊息，並支援 `--drift-audit` 比對程式碼與最新 ADR 以盤點文件矛盾與過時檔案。結合 Diataxis 模式分流、簡明句構規則、AI 套話清除清單（[`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)）與 6 種專案情境的 README 架構藍圖（[`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)）。 |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | Antigravity CLI、Claude Code、Codex | 使用者主導的「點→線→面」由下而上探索與活文件建構（與由上而下收斂訪談互為對偶）。透過 `corn-explore`、`corn-search` 或 `corn-web-research` 查證事實、即時糾正錯誤前提、持續更新 **Concept Map** 與 **Knowledge Frontier**，支援 `--doc` 跨對話接續模式與 `--no-write` 唯讀模式，並依 [`doc-template.md`](./skills/drill-with-docs/references/doc-template.md) 同步維護 **Living Concept Doc** 與 `GLOSSARY.md`。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
@@ -192,7 +195,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
-| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff，並於交付前本機鏡像執行 CI 快速閘門。僅憑檢視程式碼視為 `UNVERIFIED`。 |
+| [`/principle-verify-with-evidence`](./skills/principle-verify-with-evidence/SKILL.md) | Antigravity CLI、Claude Code、Codex | 所有結論皆須附指令輸出、退出碼或 diff，包含本機鏡像執行 CI 快速閘門、推前執行受影響整合／E2E 測試與併發測試快取隔離。僅憑檢視程式碼視為 `UNVERIFIED`。 |
 | [`/principle-fresh-independent-review`](./skills/principle-fresh-independent-review/SKILL.md) | Antigravity CLI、Claude Code、Codex | 透過全新唯讀 `corn-checker` 或 Breaker 落實實作與驗證分離。 |
 | [`/principle-measure-before-changing`](./skills/principle-measure-before-changing/SKILL.md) | Antigravity CLI、Claude Code、Codex | 在進行速度、記憶體或精簡改動前，必須先取得可重現的量測基線（延遲目標須量測端到端就緒時間）。 |
 | [`/principle-diagnose-before-refactoring`](./skills/principle-diagnose-before-refactoring/SKILL.md) | Antigravity CLI、Claude Code、Codex | 修補或重構前，必須先完成根因追蹤或唯讀結構診斷。 |

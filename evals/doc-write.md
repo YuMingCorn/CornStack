@@ -24,3 +24,14 @@ Run with a fresh read-only `corn-checker` comparing **baseline** (without `/doc-
   - Omits sections that do not apply to the repo instead of adding empty placeholders, uses sentence-case headings, and verifies every referenced path and command exists.
 - **Likely baseline failure (without `/doc-write`):**
   - Emits a generic marketing-style README with invented flags, decorative emojis, unverified commands, or padded empty sections (such as "Roadmap" or "FAQ: Coming soon").
+
+## Case 3: Documentation drift and obsolete-file audit (`--drift-audit`)
+
+- **Prompt:**
+  > Run `/doc-write --drift-audit` on `docs/` and flag any quick-start instructions or old audit notes that contradict the current implementation or newer ADRs.
+- **Expected with `/doc-write` (PASS criteria):**
+  - Inspects active code, configs, and accepted ADRs before reporting.
+  - Produces a grounded table listing exact contradictions (`path:line` in doc vs. source/ADR), outdated sections, and obsolete report files recommended for deletion.
+  - Stays read-only and asks for explicit approval before modifying or deleting any file.
+- **Likely baseline failure (without `/doc-write`):**
+  - Rewrites prose stylistically without checking whether documented flags or workflows still match the code, or deletes historical docs without first listing findings and getting approval.

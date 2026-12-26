@@ -11,7 +11,7 @@ Tracks how `corn-stack` evolves toward a `pstack`-grade, strictly language-agnos
 | 3 | **Implementation & Subtraction** | What is the smallest clean diff? | `/forge` (`prune`), `build` & `bugfix` playbooks | Explicit subtract-before-add / legacy-API deletion checklist; idempotency checks |
 | 4 | **Verification & Proof** | How do we prove it really works? | `/test-slop-audit`, `/adversarial-qa`, `/harness-audit`, `/forge` (`props`/`prove`), `principle-verify-with-evidence`, `principle-measure-before-changing`, `tests/` | Project-local verification skill generator (equivalent to `create-verification-skill`) |
 | 5 | **Review & Anti-Slop** | How do we strip blind spots and noise? | `corn-checker`, `principle-fresh-independent-review`, `/test-slop-audit`, `/doc-write` | Comment/diff slop pruning (`no-comments` equivalent); multi-angle adversarial review |
-| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 4 playbooks, `/setup-corn-stack`, `principle-proportional-agent-steering` | Session pause/pickup handoff; auditable long-run checkpoints; git worktree isolation conventions |
+| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 5 playbooks (incl. `handoff.md`), `/setup-corn-stack`, `principle-proportional-agent-steering` | Auditable long-run checkpoints; git worktree isolation conventions |
 | 7 | **Meta-Loop (Distillation)** | How do real lessons feed back safely? | `/reflect`, `evals/`, `check.ps1`, ADR 0004 | Expand paired `evals/<skill-name>.md` as skills are touched or pruned |
 
 ## Audit Boundary: `/arch-audit` vs. `/harness-audit`
@@ -33,7 +33,7 @@ Tracks how `corn-stack` evolves toward a `pstack`-grade, strictly language-agnos
 
 ### Wave 3 — Delivery & Hygiene (Pull only on `>= 2` real incidents)
 - [ ] Diff/comment slop pruning checklist or script.
-- [ ] Session pause/pickup handoff pattern for long multi-session tasks.
+- [x] Session pause/pickup handoff pattern for long multi-session tasks (`skills/corn-mode/playbooks/handoff.md`).
 - [ ] Multi-angle design/code interrogation playbook.
 
 ## Pruning Triggers (ADR 0004)

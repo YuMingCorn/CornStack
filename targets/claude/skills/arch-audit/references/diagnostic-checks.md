@@ -97,11 +97,12 @@ Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apple
 
 - **Answers**: Which dependencies are invisible in static imports?
 - **Vocabulary**: Implicit Coupling.
-- **Inputs**: Shared mutable state (globals, singletons, temp files, shared DB tables), env/config read sites, hardcoded paths/URLs/magic strings, untyped dicts/maps crossing module boundaries, temporal execution-order assumptions.
+- **Inputs**: Shared mutable state (globals, singletons, temp files, shared DB tables), env/config read sites, hardcoded paths/URLs/magic strings, untyped dicts/maps crossing module boundaries, explicit type-escape hatches and static-check suppressions (bare dynamic escape types in function signatures or annotations, unchecked casts, and lint/type-ignore pragmas), temporal execution-order assumptions.
 - **Rules**:
   - Same external state read/written across scattered sites -> converge behind one owning boundary.
   - Untyped/unstructured blobs crossing boundaries -> define an explicit typed contract or schema.
   - Implicit naming or call-order conventions -> make explicit in types, state machines, or API signatures.
+  - Count explicit type-escape hatches and static-check suppressions across production modules; when a codebase claims strict static typing yet accumulates bare escape types or suppressions at module boundaries, flag it as silent contract erosion (severity 3 in Phase 2) and recommend an explicit lint rule or baseline ratchet.
 - **Output**: Implicit dependency inventory (`path:line`, confidence) with convergence recommendations.
 
 ---

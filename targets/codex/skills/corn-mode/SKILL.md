@@ -29,6 +29,8 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Triage and deliver multiple bugs, features, or improvements under per-type contracts（批次整理並逐項執行多個 Bug、Feature 或改善）** | `../triage/SKILL.md` (`/triage`) | `corn-search`, `corn-audit`, fresh `corn-checker` |
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Fix a bug / hard regression（修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
+| **Pause, resume, or report multi-session progress / clean up merged branches & worktrees（跨對話進度交接、續跑與分支清理）** | [`playbooks/handoff.md`](playbooks/handoff.md) | `corn-explore` (read-only), `self` |
+| **General multi-step delivery or mixed engineering batch（一般多步驟開發、整合或未分類交付）** | [`playbooks/build.md`](playbooks/build.md) (or `../triage/SKILL.md` for >= 2 independent items) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> [`playbooks/verify.md`](playbooks/verify.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Distill lessons / repeated friction into rules, checks, or skills（沉澱踩坑與經驗回流）** | `../reflect/SKILL.md` (`/reflect`) | `self` (read-only proposal) |
 | **Configure per-role model strength / reasoning budget（設定各角色模型強度與推理預算）** | `../setup-corn-stack/SKILL.md` (`/setup-corn-stack`) | `self` (interactive setup) |
@@ -73,6 +75,8 @@ Models update constantly, so **never pin versioned model slugs** in prompts or a
 - **Mandatory worker contract:** When dispatching `corn-builder`, `corn-worker`, `corn-checker`, or a Breaker during a `/corn-stack:corn-mode` (or `/corn-mode`) run, start the prompt with:
   `Read <abs-path-to-corn-mode-dir>/worker.md before anything else.`
   followed by the goal, scope, and exact completion criterion.
+- **Coordinator-first for non-trivial work:** Keep the lead thread focused on planning, subagent dispatch, diff/evidence auditing, and concise summaries. Delegate bulk file exploration, multi-file edits, and test or verification runs to scoped subagents (`corn-search`, `corn-builder`, fresh `corn-checker`) so raw noise stays out of the lead context window.
+- **Unattended / autonomous runs:** When the user explicitly asks to run end-to-end or unattended, proceed autonomously across reversible steps (local edits, local tests, branch creation, draft PRs) and stop or return `BLOCKED` only at irreversible gates (force-push, merging to protected branches, release tags, production deploys, destructive deletion) unless explicitly authorized.
 - **Separate shared state before parallelizing:** Give parallel subagents read-only scopes or distinct scratch files/directories; never let two parallel subagents write the same file or branch.
 - **Fresh by default:** Give retries, fix rounds, and re-verification passes to a **fresh subagent** with the original brief and latest evidence. Reuse an active subagent only when it holds expensive workspace state.
 - **Cross-harness dispatch & situational tiers:**
