@@ -9,9 +9,10 @@
 #   4. Running build.ps1 into a temp dir produces no diff in targets\ (non-mutating check).
 #   5. All .ps1 files in the repo (excluding .git, targets\, and local-backups\) contain ASCII characters only.
 #   6. plugin.json, targets\claude\.claude-plugin\plugin.json, and .claude-plugin\marketplace.json are valid and match version;
+#      targets\claude\skills\<name>\SKILL.md sets argument-hint on every non-principle skill;
 #      targets\codex\skills\<name>\agents\openai.yaml enforces allow_implicit_invocation: false.
 #   7. Relative markdown links and skill path pointers under agents\, skills\, docs\, evals\, and READMEs exist (skipping fenced code blocks).
-#   8. Layered skill architecture boundaries: directory hygiene and one-way dependencies.
+#   8. Layered skill architecture boundaries: directory hygiene, one-way dependencies, and corn-mode coverage of all sibling skills and playbooks.
 #   9. Closed-loop Python verification: ast.parse syntax check scripts, run tests\ via unittest, and self-audit tests\ with audit_test_slop.py --strict.
 #  10. VCS ignore hygiene: ensure no unexpected files under agents\, skills\, tests\, docs\, or evals\ are silently hidden by .gitignore.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
@@ -244,6 +245,21 @@ if ($pluginVersion) {
         }
     }
     foreach ($s in $skills) {
+        if (-not $s.StartsWith('principle-')) {
+            $claudeSkillFile = Join-Path $repo "targets\claude\skills\$s\SKILL.md"
+            if (-not (Test-Path $claudeSkillFile)) {
+                $problems.Add("targets/claude/skills/$s/SKILL.md: missing")
+            } else {
+                try {
+                    $cfm = Read-Frontmatter $claudeSkillFile
+                    if (-not $cfm['argument-hint']) {
+                        $problems.Add("targets/claude/skills/$s/SKILL.md: missing 'argument-hint' (add '$s' to claudeSkillHints in build.ps1)")
+                    }
+                } catch {
+                    $problems.Add("targets/claude/skills/$s/SKILL.md: $($_.Exception.Message)")
+                }
+            }
+        }
         $yamlPath = Join-Path $repo "targets\codex\skills\$s\agents\openai.yaml"
         if (-not (Test-Path $yamlPath)) {
             $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing")
@@ -382,6 +398,25 @@ foreach ($mf in $mdChecks) {
             }
             if ($scanText -match "(?<![A-Za-z0-9_.-])/(?:corn-stack:)?$esc(?![A-Za-z0-9_.-])") {
                 $problems.Add("${relFile}: skill must not reference sibling skill '/$other'")
+            }
+        }
+    }
+}
+
+$cornModeSkillPath = Join-Path $repo 'skills\corn-mode\SKILL.md'
+if (Test-Path $cornModeSkillPath) {
+    $cmBody = Strip-FencedCodeBlocks (Read-Text $cornModeSkillPath)
+    foreach ($s in $skills) {
+        if ($s -eq 'corn-mode') { continue }
+        if (-not $cmBody.Contains("../$s/SKILL.md")) {
+            $problems.Add("skills/corn-mode/SKILL.md: missing route/index pointer '../$s/SKILL.md'")
+        }
+    }
+    $playbooksDir = Join-Path $repo 'skills\corn-mode\playbooks'
+    if (Test-Path $playbooksDir) {
+        foreach ($pb in (Get-ChildItem $playbooksDir -File -Filter '*.md' | Sort-Object Name)) {
+            if (-not $cmBody.Contains("playbooks/$($pb.Name)")) {
+                $problems.Add("skills/corn-mode/SKILL.md: missing route pointer 'playbooks/$($pb.Name)'")
             }
         }
     }

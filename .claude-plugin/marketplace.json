@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "corn-stack",
-      "version": "0.3.1",
-      "description": "4-layer skills playbook and role-based subagents (Mode -> Playbooks -> Skills -> Principles) with 7 reusable principles, interactive model setup (/setup-corn-stack), distillation meta-loop (/reflect), technical writing and README polish (/doc-write), multi-item bug/feature/improvement triage and delivery (/triage), test-slop auditing (/test-slop-audit), black-box adversarial QA (/adversarial-qa), architecture health audits (/arch-audit), agent harness audits (/harness-audit), software diagramming (/create-diagram), domain lexicon translation (/lexicon), point-to-line-to-plane concept drilling with living docs (/drill-with-docs), first-principles analysis (/first-principle), and measured optimization (/forge), unified under /corn-stack:corn-mode.",
+      "version": "0.4.0",
+      "description": "4-layer agent stack (Mode -> Playbooks -> Skills -> Principles) with 7 role-based subagents, 7 reusable principles, 5 playbooks, and 14 standalone skills for verification, audits, diagramming, docs, triage, optimization, and reflection.",
       "author": {
         "name": "YuMingCorn",
         "url": "https://github.com/YuMingCorn"

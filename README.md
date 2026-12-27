@@ -1,8 +1,8 @@
 **English** | [繁體中文](README.zh-TW.md)
 
-# corn-stack `v0.3.1`
+# corn-stack `v0.4.0`
 
-`corn-stack` packages 7 subagents and 21 skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes skills in four one-way layers: Mode, Playbooks, Skills, and Principles (defined in [GLOSSARY.md](GLOSSARY.md) and `docs/adr/`).
+`corn-stack` packages 7 subagents and 22 skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes skills in four one-way layers: Mode, Playbooks, Skills, and Principles (defined in [GLOSSARY.md](GLOSSARY.md) and `docs/adr/`).
 
 Edit source files in `agents/` and `skills/`. Run [`build.ps1`](./build.ps1) to generate the Claude Code and Codex outputs in `targets/`.
 
@@ -120,6 +120,7 @@ Start with [`/corn-stack:corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-mode` 
 | Triage, structure, and sequentially deliver multiple bugs, features, or improvements | [`/triage`](./skills/triage/SKILL.md) | Ordered Batch Plan, per-type Work Item Contracts, Sibling Audit, Gate check, and isolated verification report |
 | Implement a scoped feature | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | Plan, code, tests, and independent check |
 | Reproduce and fix a bug | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | Failing reproducer, root-cause fix, and passing check |
+| Fix a current or past defect, add a deterministic Defect Guard, and run a Revert Proof before restoring green | [`/fix-and-guard`](./skills/fix-and-guard/SKILL.md) | Root-cause fix, executable Defect Guard, verbatim red Revert Proof on temporary revert, and green restoration proof |
 | Pause, resume, or report multi-session progress and clean up merged branches or worktrees | [`playbooks/handoff.md`](./skills/corn-mode/playbooks/handoff.md) | Live VCS/PR/CI 4-section status ledger, conflict check, and single concrete next step |
 | Optimize speed, cut memory, prune code, add property tests, or prove invariants | [`/forge`](./skills/forge/SKILL.md) | Baseline and final measurements with verified diff |
 
@@ -142,6 +143,7 @@ Describe the task in plain language. Replace `/corn-stack:` with `$` in Codex:
 /corn-stack:corn-mode summarize where the last session left off and check which merged branches can be cleaned up
 /corn-stack:corn-mode break down the cache invalidation race from first principles
 /corn-stack:corn-mode fix the bug where the CLI hangs on Windows when stdin is empty
+/corn-stack:fix-and-guard fix the missing-key config bug, add a check that catches it first, prove it fails red on revert, then restore
 /corn-stack:corn-mode add dry-run diff preview to the exporter
 /corn-stack:corn-mode prune dead code in src/parser without breaking behavior
 ```
@@ -160,12 +162,12 @@ Describe the task in plain language. Replace `/corn-stack:` with `$` in Codex:
 
 ## Skills
 
-All 21 skills require manual invocation. Every source `SKILL.md` sets `disable-model-invocation: true` and includes `"Use only when ..."` in its description. Codex targets also include `agents/openai.yaml`.
+All 22 skills require manual invocation. Every source `SKILL.md` sets `disable-model-invocation: true` and includes `"Use only when ..."` in its description. Codex targets also include `agents/openai.yaml`.
 
-Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Dependencies point strictly downward from Mode (`/corn-mode`) to Playbooks (`skills/corn-mode/playbooks/*.md`), to Skills (13 standalone capabilities), and to Principles (7 leaf rule skills). Standard Skills and Principles never depend upward on `/corn-mode` or laterally on sibling Skills.
+Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin install, `/name` in a standalone install, or `$name` in Codex. Dependencies point strictly downward from Mode (`/corn-mode`) to Playbooks (`skills/corn-mode/playbooks/*.md`), to Skills (14 standalone capabilities), and to Principles (7 leaf rule skills). Standard Skills and Principles never depend upward on `/corn-mode` or laterally on sibling Skills.
 
 <details>
-<summary>All 21 skills (grouped by layer)</summary>
+<summary>All 22 skills (grouped by layer)</summary>
 
 ### Mode (1)
 
@@ -173,7 +175,7 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 |---|---|---|
 | [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI, Claude Code, Codex | Entrypoint router (`/corn-stack:corn-mode` in plugin installs) that owns `playbooks/` (`build`, `bugfix`, `verify`, `arch-audit`, `handoff`), enforces coordinator-first delegation and unattended run gates, and coordinates Skills, Principles, and subagents. |
 
-### Skills (13)
+### Skills (14)
 
 | Skill | Supported tools | Function |
 |---|---|---|
@@ -183,6 +185,7 @@ Invoke a skill with `/corn-stack:<name>` in an Antigravity or Claude Code plugin
 | [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI, Claude Code, Codex | Writes, rewrites, or tightens technical docs, READMEs, RFCs, PR descriptions, and commit messages grounded in verified repo files, and supports `--drift-audit` to flag doc-vs-code/ADR contradictions and obsolete files before pruning. Combines Diataxis mode discipline, plain sentence rules, an AI-slop catalog ([`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)), and scenario-based README blueprints ([`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)). |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | Antigravity CLI, Claude Code, Codex | User-driven point-to-line-to-plane exploration paired with living documentation (the bottom-up dual of top-down converging interviews). Grounds answers via `corn-explore`, `corn-search`, or `corn-web-research`, corrects false premises with evidence, tracks the **Concept Map** and **Knowledge Frontier**, supports `--doc` Resume Mode and `--no-write`, and syncs a **Living Concept Doc** plus inline `GLOSSARY.md` updates using [`doc-template.md`](./skills/drill-with-docs/references/doc-template.md). |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI, Claude Code, Codex | Separates assumptions into axioms, conventions, and unverified beliefs, then derives a solution from axioms alone. |
+| [`/fix-and-guard`](./skills/fix-and-guard/SKILL.md) | Antigravity CLI, Claude Code, Codex | Closes the 3-step defect loop (current defect, `--guard-only`, or `--from-history`): fixes the root cause and Sibling Audit sites, adds the earliest executable Defect Guard (reporting `UNVERIFIED / NO MECHANICAL GUARD` if none is feasible), runs a surgical 1-site Revert Proof (or isolated temporary worktree) rejecting false red and false green, then restores cleanly and confirms `GREEN`. |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI, Claude Code, Codex | Runs measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes against a captured baseline. |
 | [`/harness-audit`](./skills/harness-audit/SKILL.md) | Antigravity CLI, Claude Code, Codex | Read-only (by default through Phase 4) audit-book for LLM agent harnesses at the runtime boundary between code, inference engines, prompts/tools, and graders—covering cross-workspace Turn-1 KV-cache prefix identity, cold-prefix `(system + active_tools)` token economics, built-in prompt/subagent `[F1..F6]` coherence, offline real-dataset grader sweeps, and optional Phase 5 deterministic guardrails. Complements static code checks in `/arch-audit`. |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI, Claude Code, Codex | Grounded-by-default two-stage domain translator (read-only). Maps 6 to 15 grouped mechanism-level terms that pass the Search-Hit Test, narrows direction with vocabulary-anchored questions, and crafts a de-templated deep-research or requirement prompt. |
@@ -238,13 +241,13 @@ Tool differences:
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace catalog pointing to `./targets/claude`. |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Canonical domain terminology for orchestration, diagramming, domain translation, concept drilling, architecture health, and verification. |
 | `agents/` | Source of truth for the 7 subagents in Antigravity CLI format. |
-| `skills/` | Source of truth for the 21 skills in Agent Skills format. |
+| `skills/` | Source of truth for the 22 skills in Agent Skills format. |
 | `evals/` | Lightweight paired eval cases (`evals/<skill>.md`) for on-demand verification of prose skills. Excluded from `targets/`. |
 | [`docs/roadmap.md`](./docs/roadmap.md) | 7-theme capability map, rollout waves, and event-driven pruning triggers ([ADR 0004](./docs/adr/0004-distillation-meta-loop.md)). |
 | `targets/` | Generated Claude Code (`targets/claude/`) and Codex (`targets/codex/`) copies. Do not edit manually. |
 | `tests/` | Zero-mock `unittest` CLI verification suite for the bundled Python scripts (run and self-audited by `check.ps1`). |
 | [`build.ps1`](./build.ps1) | Regenerates `targets/` via same-volume staging swap (`-OutDir` supported) with binary-safe companion copy. |
-| [`check.ps1`](./check.ps1) | Non-mutating validation of agents, skills, README sync, `targets/`, recursive ASCII-only `.ps1`, manifests, Codex `openai.yaml`, links, layered boundaries, Python syntax, `tests/`, `audit_test_slop.py --strict`, and VCS ignore hygiene. |
+| [`check.ps1`](./check.ps1) | Non-mutating validation of agents, skills, README sync, `targets/`, recursive ASCII-only `.ps1`, manifests, Claude `argument-hint`, Codex `openai.yaml`, links, layered boundaries, `corn-mode` route coverage, Python syntax, `tests/`, `audit_test_slop.py --strict`, and VCS ignore hygiene. |
 
 <details>
 <summary>Editing workflow</summary>

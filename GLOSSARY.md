@@ -162,6 +162,14 @@ _Avoid_: Ticket dump, vague task, mega-PR
 A repository-wide search for other occurrences of the same root-cause anti-pattern after isolating a defect, ensuring every matching site is fixed rather than patching only the reported symptom.
 _Avoid_: Spot fix, local patch
 
+**Defect Guard**:
+The earliest executable, deterministic check—such as a type or schema constraint, static guardrail, or zero-mock behavioral test—added after a defect so future recurrences fail before a human sees them.
+_Avoid_: Safeguard, lint note, prose reminder
+
+**Revert Proof**:
+The verification step of temporarily removing only the behavioral fix hunk to capture verbatim failing output proving a **Defect Guard** catches the exact defect before restoring the fix cleanly.
+_Avoid_: Red check, rollback test, mutation hack
+
 ### Concept Drilling
 
 **Concept Map**:

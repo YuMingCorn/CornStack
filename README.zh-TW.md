@@ -1,8 +1,8 @@
 [English](README.md) | **繁體中文**
 
-# corn-stack `v0.3.1`
+# corn-stack `v0.4.0`
 
-`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 21 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
+`corn-stack` 為 Antigravity CLI（`agy`）、Claude Code 與 Codex 提供 7 個 subagent 與 22 個 skill。技能依單向四層架構組織：Mode、Playbooks、Skills、Principles（詞彙定義見 [GLOSSARY.md](GLOSSARY.md) 與 `docs/adr/`）。
 
 只修改 `agents/` 與 `skills/` 中的來源檔。執行 [`build.ps1`](./build.ps1) 會產生 `targets/` 下的 Claude Code 與 Codex 版本。
 
@@ -120,6 +120,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | 批次整理、定契並逐項執行多個 Bug、Feature 或改善項目 | [`/triage`](./skills/triage/SKILL.md) | 依相依排序的 Batch Plan、各類型 Work Item 契約、Sibling Audit、Gate check 與逐項驗證報告 |
 | 實作明確範圍的功能 | [`playbooks/build.md`](./skills/corn-mode/playbooks/build.md) | 計畫、程式碼、測試與獨立檢查結果 |
 | 重現並修復程式錯誤 | [`playbooks/bugfix.md`](./skills/corn-mode/playbooks/bugfix.md) | 失敗重現、根因修正與通過驗證的回歸測試 |
+| 修好當前或過往錯誤、加上確定性 Defect Guard 並執行 Revert Proof 驗證紅燈後再恢復 | [`/fix-and-guard`](./skills/fix-and-guard/SKILL.md) | 根因修復、可執行 Defect Guard、暫撤行為片段後的原始紅燈 Revert Proof，以及恢復後的綠燈驗證 |
 | 跨對話暫停、接續、回報進度與清理已合併分支或 worktree | [`playbooks/handoff.md`](./skills/corn-mode/playbooks/handoff.md) | 依即時 VCS／PR／CI 狀態整理的四段式進度帳本、寫入重疊警示與單一步驟接續指令 |
 | 效能優化、降低記憶體、精簡程式碼、性質測試或形式證明 | [`/forge`](./skills/forge/SKILL.md) | 基線與修改後的實測數據與驗證 diff |
 
@@ -142,6 +143,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 /corn-stack:corn-mode 回報上次進度總結，並檢查哪些已合併分支與 worktree 可以清理
 /corn-stack:corn-mode 從第一性原理分析快取失效發生競態條件的原因
 /corn-stack:corn-mode 修一下 Windows 下標準輸入為空時 CLI 會卡住的 bug
+/corn-stack:fix-and-guard 修好設定檔漏鍵錯誤、加一道自動檢查，先暫時拿掉修復證明真的會報錯再恢復
 /corn-stack:corn-mode 幫匯出器加上 dry-run 差異預覽功能
 /corn-stack:corn-mode 幫我精簡 src/parser 的多餘程式碼但不能破壞行為
 ```
@@ -160,12 +162,12 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 
 ## Skills
 
-全部 21 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
+全部 22 個 skill 均為手動觸發。每份來源 `SKILL.md` 皆設有 `disable-model-invocation: true` 並在描述中寫明 `"Use only when ..."`。Codex 版本另附 `agents/openai.yaml`。
 
-呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（13 個獨立能力），最後指向 Principles（7 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
+呼叫方式為在 Antigravity 或 Claude Code Plugin 安裝輸入 `/corn-stack:<名稱>`，獨立安裝輸入 `/名稱`，在 Codex 輸入 `$名稱`。四層架構嚴格限制依賴只能單向向下，由 Mode（`/corn-mode`）指向 Playbooks（`skills/corn-mode/playbooks/*.md`），再指向 Skills（14 個獨立能力），最後指向 Principles（7 個葉節點原則 skill）。標準 Skill 與 Principle 皆不可反向依賴 `/corn-mode`，也不得橫向依賴同層 Skill。
 
 <details>
-<summary>全部 21 個 skill（依四層架構分組）</summary>
+<summary>全部 22 個 skill（依四層架構分組）</summary>
 
 ### Mode（1）
 
@@ -173,7 +175,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 |---|---|---|
 | [`/corn-mode`](./skills/corn-mode/SKILL.md) | Antigravity CLI、Claude Code、Codex | 統一入口路由器（Plugin 模式為 `/corn-stack:corn-mode`），管理 `playbooks/`（`build`、`bugfix`、`verify`、`arch-audit`、`handoff`），落實協調者優先派工與無人值守關卡，並協調各 Skill、Principle 與子代理。 |
 
-### Skills（13）
+### Skills（14）
 
 | Skill | 支援工具 | 功能 |
 |---|---|---|
@@ -183,6 +185,7 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`/doc-write`](./skills/doc-write/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依原始碼事實撰寫、重寫或精簡技術文件、README、RFC、PR 說明與 commit 訊息，並支援 `--drift-audit` 比對程式碼與最新 ADR 以盤點文件矛盾與過時檔案。結合 Diataxis 模式分流、簡明句構規則、AI 套話清除清單（[`unslop-rules.md`](./skills/doc-write/references/unslop-rules.md)）與 6 種專案情境的 README 架構藍圖（[`readme-blueprints.md`](./skills/doc-write/references/readme-blueprints.md)）。 |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | Antigravity CLI、Claude Code、Codex | 使用者主導的「點→線→面」由下而上探索與活文件建構（與由上而下收斂訪談互為對偶）。透過 `corn-explore`、`corn-search` 或 `corn-web-research` 查證事實、即時糾正錯誤前提、持續更新 **Concept Map** 與 **Knowledge Frontier**，支援 `--doc` 跨對話接續模式與 `--no-write` 唯讀模式，並依 [`doc-template.md`](./skills/drill-with-docs/references/doc-template.md) 同步維護 **Living Concept Doc** 與 `GLOSSARY.md`。 |
 | [`/first-principle`](./skills/first-principle/SKILL.md) | Antigravity CLI、Claude Code、Codex | 將假設分類為公理、慣例與未驗證看法，再僅由公理推導解法。 |
+| [`/fix-and-guard`](./skills/fix-and-guard/SKILL.md) | Antigravity CLI、Claude Code、Codex | 落實三步錯誤閉環（支援當前錯誤、`--guard-only` 或 `--from-history` 過往錯誤）：修好根因與 Sibling Audit 同類點、加上最早可執行的確定性 Defect Guard（無法機械化時誠實回報 `UNVERIFIED / NO MECHANICAL GUARD`）、以單點行為片段暫撤或隔離 worktree 執行 Revert Proof 並排除假紅假綠，最後乾淨恢復並確認 `GREEN`。 |
 | [`/forge`](./skills/forge/SKILL.md) | Antigravity CLI、Claude Code、Codex | 依據量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程任務。 |
 | [`/harness-audit`](./skills/harness-audit/SKILL.md) | Antigravity CLI、Claude Code、Codex | 針對 LLM Agent Harness 執行期邊界（程式碼、推論引擎、Prompt／工具與評分器之間）的唯讀稽核手冊（預設止於 Phase 4），涵蓋跨工作區 Turn-1 KV 快取前綴比對、冷前綴 `(system + active_tools)` Token 成本、內建 Prompt／子代理 `[F1..F6]` 一致性、真實資料集離線評分器掃描與可選 Phase 5 確定性守護檢查，與 `/arch-audit` 的靜態程式碼架構健檢互補。 |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Antigravity CLI、Claude Code、Codex | 預設查證的兩段式領域轉譯器（唯讀）。先攤開 6 至 15 個通過 Search-Hit Test 的機制級分群詞彙，再以掛鉤詞彙的方向提問收斂，最後產出去模板化的深入研究或需求 Prompt。 |
@@ -238,13 +241,13 @@ $corn-mode 幫我完整驗證 src/auth 的改動再發佈
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | 指向 `./targets/claude` 的 Claude Code Marketplace 清單檔。 |
 | [`GLOSSARY.md`](./GLOSSARY.md) | 編排、圖表視覺化、領域翻譯、概念深鑽、架構健檢與對抗驗證的核心領域詞彙表。 |
 | `agents/` | 7 個 subagent，Antigravity CLI 格式。來源檔。 |
-| `skills/` | 21 個 skill，Agent Skills 格式。來源檔。 |
+| `skills/` | 22 個 skill，Agent Skills 格式。來源檔。 |
 | `evals/` | 純文字 skill 的輕量配對評估案例（`evals/<skill>.md`），供按需驗證且不打包進 `targets/`。 |
 | [`docs/roadmap.md`](./docs/roadmap.md) | 7 大主題能力地圖、演進波次與事件驅動修剪觸發條件（見 [ADR 0004](./docs/adr/0004-distillation-meta-loop.md)）。 |
 | `targets/` | 自動產生的 Claude Code（`targets/claude/`）與 Codex（`targets/codex/`）版本，勿手動編輯。 |
 | `tests/` | 內建 Python 腳本的零 mock `unittest` CLI 驗證測試集（由 `check.ps1` 自動執行與自檢）。 |
 | [`build.ps1`](./build.ps1) | 透過同磁碟暫存目錄原子置換重新產生 `targets/`（支援 `-OutDir` 與二進位安全複製）。 |
-| [`check.ps1`](./check.ps1) | 非破壞性驗證 agents、skills、雙語 README 同步、`targets/`、遞迴純 ASCII `.ps1`、清單檔、Codex `openai.yaml`、連結、分層邊界、Python 語法、`tests/`、`audit_test_slop.py --strict` 與 VCS ignore 檢查。 |
+| [`check.ps1`](./check.ps1) | 非破壞性驗證 agents、skills、雙語 README 同步、`targets/`、遞迴純 ASCII `.ps1`、清單檔、Claude `argument-hint`、Codex `openai.yaml`、連結、分層邊界、`corn-mode` 路由覆蓋、Python 語法、`tests/`、`audit_test_slop.py --strict` 與 VCS ignore 檢查。 |
 
 <details>
 <summary>修改流程</summary>

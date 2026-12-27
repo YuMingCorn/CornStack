@@ -1,6 +1,7 @@
 ---
 name: triage
 description: "Triage, structure, and sequentially execute one or more bugs, features, or improvements under strict per-type engineering contracts (reproduce first, root cause, sibling audit, regression test, gate check, and independent verification). Use only when the user types /triage."
+argument-hint: "[optional raw item list, --plan-only, or --stop-on-fail]"
 disable-model-invocation: true
 ---
 

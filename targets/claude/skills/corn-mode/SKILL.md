@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Entrypoint router for corn-stack unifying verification playbooks (/test-slop-audit + /adversarial-qa + corn-checker), architecture health audits (/arch-audit), agent harness audits (/harness-audit), visual software diagrams (/create-diagram), domain lexicon translation (/lexicon), point-to-line-to-plane concept drilling with living docs (/drill-with-docs), technical writing and README polish (/doc-write), multi-item bug/feature/improvement delivery (/triage), first-principles analysis (/first-principle), measured optimization (/forge), and lesson distillation (/reflect). Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Single-entry intent router for corn-stack (Mode -> Playbooks -> Skills -> Principles), coordinating verification, architecture and harness audits, diagramming, domain exploration, doc writing, triage, optimization, and reflection. Use only when the user types /corn-mode or /corn-stack:corn-mode."
 argument-hint: "[describe what you want in plain language]"
 disable-model-invocation: true
 ---
@@ -30,7 +30,8 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Write, rewrite, or tighten docs, READMEs, RFCs, PR descriptions, or commit messages（撰寫或精簡技術文件、README 架構與去 AI 味）** | `../doc-write/SKILL.md` (`/doc-write`) | `corn-explore` (grounding), `self` |
 | **Triage and deliver multiple bugs, features, or improvements under per-type contracts（批次整理並逐項執行多個 Bug、Feature 或改善）** | `../triage/SKILL.md` (`/triage`) | `corn-search`, `corn-audit`, fresh `corn-checker` |
 | **Build a feature / spec-to-code（功能開發）** | [`playbooks/build.md`](playbooks/build.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
-| **Fix a bug / hard regression（修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
+| **Fix a bug / hard regression (red-first repro -> fix -> green)（先重現再修的標準修錯與回歸）** | [`playbooks/bugfix.md`](playbooks/bugfix.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |
+| **Add an upstream Defect Guard and run a Revert Proof (current bug, already-fixed `--guard-only`, or `--from-history`)（修錯或補防線＋加自動化檢查＋暫撤修復驗證紅燈再恢復）** | `../fix-and-guard/SKILL.md` (`/fix-and-guard`) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Pause, resume, or report multi-session progress / clean up merged branches & worktrees（跨對話進度交接、續跑與分支清理）** | [`playbooks/handoff.md`](playbooks/handoff.md) | `corn-explore` (read-only), `self` |
 | **General multi-step delivery or mixed engineering batch（一般多步驟開發、整合或未分類交付）** | [`playbooks/build.md`](playbooks/build.md) (or `../triage/SKILL.md` for >= 2 independent items) | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> [`playbooks/verify.md`](playbooks/verify.md) | `corn-search`, `corn-builder`, fresh `corn-checker` |

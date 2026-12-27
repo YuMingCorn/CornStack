@@ -33,13 +33,17 @@ $claudeSkillHints = @{
     'arch-audit'       = "[optional path or question]"
     'create-diagram'   = "[optional path, --type, or topic]"
     'corn-mode'        = "[describe what you want in plain language]"
+    'doc-write'        = "[optional file, flag (--mode/--unslop-only/--drift-audit), or goal]"
+    'drill-with-docs'  = "[optional question, path, --doc <path>, or --no-write]"
     'first-principle'  = "[optional problem to break down]"
+    'fix-and-guard'    = "[optional bug, --from-history, or --guard-only]"
     'forge'            = "[optional optimization goal or path]"
     'harness-audit'    = "[optional codebase path, trace log, or benchmark results]"
     'lexicon'          = "[optional fuzzy request, topic, or path]"
     'reflect'          = "[optional focus area, diff range, or lesson notes]"
     'setup-corn-stack' = "[leave blank for interactive model setup]"
     'test-slop-audit'  = "[optional tests path or leave blank to auto-detect]"
+    'triage'           = "[optional raw item list, --plan-only, or --stop-on-fail]"
 }
 
 # Fallback tool mapping from Antigravity tool names to Claude Code tool names.
