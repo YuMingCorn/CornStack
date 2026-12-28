@@ -49,13 +49,14 @@ For each `PROMOTE` or `PRUNE / MERGE` item, produce:
 - **Root failure mode:** the specific defect or repeat correction it prevents (`>= 2 hits` or `high-cost`).
 - **Generality check (no overfitting):** before presenting any proposal for `corn-stack` core, audit every rule and paired eval to replace source-repo directory layouts, language-specific syntax or APIs, and hardcoded CI or linter tool names with language-agnostic responsibilities and boundary concepts.
 - **Paired eval sketch** (for prose rules, `Principle`, `Playbook`, or `Skill`): 1–2 concrete failure prompts with observable pass/fail criteria (saved under repo-root `evals/<name>.md` when applying inside `corn-stack`, excluded from installed bundles).
+- **Negative-case proof** (for Tier-1 `Script / Check / Test` promotions): specify a zero-mock failing fixture or temporary mutation that proves the new check exits non-zero (RED) on the exact violation before turning GREEN.
 - **Done when:** every promoted proposal passes both privacy sanitization and the generality check, and the user can copy-paste it into `corn-stack` as-is (external mode) or approve/reject each item one by one (in-repo mode).
 
 ### 4. Apply Only With Approval (In-Repo Mode Only)
 
 - Outside `corn-stack`: stop after presenting the sanitized proposal.
 - Inside `corn-stack`: wait for explicit approval before editing source files, updating docs/ADRs, rebuilding targets, or running verification checks.
-- **Done when (in-repo after approval):** approved edits are applied, affected docs (`README.md`, `README.zh-TW.md`, `docs/roadmap.md`, or relevant ADRs) are synced whenever capabilities, checks, or roadmap gaps change, edited Markdown receives a concise prose-tightening pass, `targets/` is rebuilt via `build.ps1`, and `check.ps1` exits `0` (`PASS`).
+- **Done when (in-repo after approval):** approved edits are applied, any new script/check rule has a passing zero-mock negative-case test (or observed RED -> GREEN proof), affected docs (`README.md`, `README.zh-TW.md`, `docs/roadmap.md`, or relevant ADRs) are synced whenever capabilities, checks, or roadmap gaps change, edited Markdown receives a concise prose-tightening pass, `targets/` is rebuilt via `build.ps1`, and `check.ps1` exits `0` (`PASS`).
 
 ## Output Format
 

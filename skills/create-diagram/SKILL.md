@@ -31,7 +31,7 @@ Supported intents and flags:
 | Theme (`--theme`) | `light` | Sets the initial canvas palette to `light` or `dark`. The HTML **Diagram Viewer** switches themes live. |
 | Output directory (`--out <dir>`) | `docs/diagrams/` | Sets the destination directory for `.svg`, `.png`, `.html`, and `.md` outputs. |
 | Single-diagram guide (`--md`) | Off for single; on (`README.md`) for suites | Writes a `<name>.md` **Diagram Guide** next to a single diagram. |
-| Keep JSON spec (`--save-spec`) | Off (temporary directory) | Saves the JSON **Diagram Spec** to `<out>/specs/<name>.json`. |
+| Keep JSON spec (`--save-spec`) | Off for sketches; on for living repo diagrams | Saves the JSON **Diagram Spec** to `<out>/specs/<name>.json` so future updates edit the spec instead of reverse-engineering HTML/SVG. |
 | Skip PNG (`--svg-only`) | Off | Skips browser PNG rasterization (`--no-png`) and writes `.svg` and `.html`. |
 | Fast sketch (`--draft`) | Off | Skips **Independent Visual Check**. The author self-checks and marks the output as a draft. |
 
@@ -75,7 +75,7 @@ Choose the path matching the input:
     1. **Wave 1 (topology and boundary map).** Dispatch `corn-explore` to map directory layout, **Entry Points**, dependency manifests, `GLOSSARY.md`, architecture docs, and top-level **Module** boundaries.
     2. **Wave 2 (parallel subsystem deep-dive).** Dispatch parallel `corn-search` subagents (one per subsystem/layer) returning owned files, public **Entry Points** (`path:line`), inbound/outbound **Dependencies** (`sync`/`async`/`dispatch` + `path:line`), external services, and dynamic hooks marked `? / runtime-bound`.
     3. **Pre-render cross-check (for `--type deps` and large suites).** Dispatch one read-only `corn-audit` subagent to check the merged dependency table against real source imports before rendering (catching ghost edges, missing reverse edges that form cycles, and non-relative `source` paths).
-  - Record repo-relative `path:line` evidence in `source` and caveats in `notes`. Never embed local absolute paths (`C:\`, `D:\`, `/Users/`). Mark unproven dynamic paths `? / runtime-bound`.
+  - Read exact repo-relative `path:line` anchors from a line-numbered search command (`rg -n`, `grep -n`, or `Select-String`) rather than counting lines by hand; record them in `source` and caveats in `notes`. Never embed local absolute paths (`C:\`, `D:\`, `/Users/`). Mark unproven dynamic paths `? / runtime-bound`.
 - **Conceptual / Proposed mode (design spec, RFC, or plain-language idea with no codebase).** Verify every actor, subsystem, state, or entity against the provided spec/prompt. Tag elements as `PROPOSED` (or note conceptual origin) and leave `source` free of fabricated `path:line` paths.
 
 Stage 1 is complete when every element, ownership badge (`自建`, `外部服務`, `開源`, or `外部`), branch condition, and relationship maps to repo-relative `path:line` evidence, `? / runtime-bound`, or `PROPOSED`, and any `--type deps` or large-suite graph passes the pre-render cross-check.
@@ -86,7 +86,7 @@ Read [`references/diagram-types.md`](references/diagram-types.md) for engine rou
 
 - For native types (`arch`, `deps`, `flow`, `seq`, `suite`), read [`references/spec-schema.md`](references/spec-schema.md) for JSON schemas, presets, icons, explicit `from`/`to` connectors, `cycle` style, `drilldown` links, `tour` steps, `source`/`notes` fields, multiline `\n` text rules, themes, and canvas sizing.
 - Write titles and subtitles in Traditional Chinese while keeping exact code identifiers and canonical English terms, unless the user asks for full English.
-- Store temporary JSON **Diagram Specs** in scratch or temp unless `--save-spec` is set.
+- Store temporary JSON **Diagram Specs** in scratch or temp for one-off sketches; save version-controlled living repo diagram specs to `<out>/specs/<name>.json` (`--save-spec`).
 
 Stage 2 is complete when the **Diagram Spec** (or Mermaid source) fits within the density ceilings and covers every verified element.
 
@@ -128,5 +128,5 @@ Stage 4 is complete when a fresh `corn-checker` returns `PASS`, when a `--draft`
 - Save a single native diagram to `docs/diagrams/<name>.{svg,png,html}` (plus `<name>.md` when requested), or to `--out`.
 - Save a **Diagram Suite** to `docs/diagrams/<topic>/` (or `--out`) with per-view `.svg`, `.png`, and `.html` files, a tabbed `index.html`, and `README.md`.
 - Save Mermaid outputs inline in the reply and/or to `<out>/<name>.md` when requested.
-- Keep intermediate JSON **Diagram Specs** in scratch or temp unless `--save-spec` is set (`<out>/specs/<name>.json`).
+- Keep intermediate JSON **Diagram Specs** in scratch or temp for one-off sketches; for version-controlled living diagrams (such as `docs/diagrams/`), save the spec to `<out>/specs/<name>.json` (`--save-spec`) so future refreshes edit the spec directly.
 - Report the output file paths, a short grounding summary, any `? / runtime-bound` or `PROPOSED` caveats, and the **Independent Visual Check** verdict. Leave unrelated dirty files untouched.

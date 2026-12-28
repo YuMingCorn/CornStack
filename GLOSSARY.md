@@ -142,6 +142,28 @@ _Avoid_: Security defense, hardening checklist
 An isolated attack-fix-reverify cycle in which a **Breaker** exposes defects with minimal reproduction proof, a **Builder** fixes the root cause with a zero-mock regression test, and a fresh **Breaker** re-verifies until approved.
 _Avoid_: Fix loop, test-and-fix cycle
 
+### Scripted Dogfooding
+
+**Scripted Dogfooding**:
+The practice of driving a real built artifact under authentic user goals, realistic data scales, and human timing rhythms, while codifying high-value checks into reusable project-local verification scripts.
+_Avoid_: Manual clicking, smoke test, ad-hoc QA
+
+**Silent Degradation**:
+A defect in which the system raises no exception and returns structurally valid responses or markup, yet harms user outcomes through truncated content, leaked internal prompts, stale indicators, lost state, or clipped layouts.
+_Avoid_: Cosmetic bug, minor glitch, UX quirk
+
+**User-Intent Oracle**:
+A pass/fail criterion defined by whether a real user can complete their intended goal and observe accurate, legible feedback—rather than merely confirming the absence of crashes or error codes.
+_Avoid_: Happy path, vibes check, manual judgment
+
+**Scale Cliff**:
+A threshold failure that remains invisible on minimal test fixtures and emerges only under realistic content lengths, item counts, viewport widths, wait windows, or asymmetric backend latencies.
+_Avoid_: Load test, stress test, edge case
+
+**Feature Map**:
+A maintained, user-perspective index of an application's workflows, entry points, driving recipes, blind-spot probes, and known gotchas stored inside a project-local verification skill.
+_Avoid_: Test plan, route list, QA checklist
+
 ### Distillation & Meta-Loop
 
 **Distillation Meta-Loop**:

@@ -36,6 +36,7 @@ $claudeSkillHints = @{
     'create-diagram'   = "[optional path, --type, or topic]"
     'corn-mode'        = "[describe what you want in plain language]"
     'doc-write'        = "[optional file, flag (--mode/--unslop-only/--drift-audit), or goal]"
+    'dogfood'          = "[optional --init, --run, --maintain, --explore-only, or feature focus]"
     'drill-with-docs'  = "[optional question, path, --doc <path>, or --no-write]"
     'explain-back'     = "[optional diff range, target files, or PR]"
     'first-principle'  = "[optional problem to break down]"
