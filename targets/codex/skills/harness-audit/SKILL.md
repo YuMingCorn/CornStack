@@ -24,13 +24,14 @@ Read-only by default through Phase 4. Propose prioritized fixes and edit files o
 
 ## Phase 2: Cold-Prefix Token Economics
 
-1. Measure exact character and estimated token counts for every system block and every active tool schema sent on Turn 1.
-2. Compute total cold Turn-1 prefix: `tokens(system_message) + tokens(active_tool_schemas)`.
-3. Rank active tool schemas by size and flag:
-   - Prose duplicated between the system prompt and tool descriptions.
+1. Measure exact character and estimated token counts for every system block, always-loaded context file (e.g., workspace/user instruction files and always-on rules), and active tool schema sent on Turn 1.
+2. Compute total cold Turn-1 prefix: `tokens(system_message) + tokens(context_files) + tokens(active_tool_schemas)`.
+3. Rank active tool schemas and always-loaded context-file blocks by size and flag:
+   - Prose duplicated across the system prompt, context files, and tool descriptions.
    - Internal constant names or implementation details leaked into tool descriptions.
    - Heavy orchestration, scheduling, or background tools loaded eagerly in single-shot or headless modes instead of deferred on demand.
    - Write/mutation instructions injected into read-only modes or read-only subagents.
+   - High-token context-file rules that carry fixed per-turn tax without an observable failure mode or paired eval proving lift (candidates for A/B context-file ablation).
 4. Multiply the cold prefix by median turns per task to quantify true session token cost.
 
 ## Phase 3: Built-In Prompt & Subagent Inventory
@@ -49,7 +50,10 @@ Read-only by default through Phase 4. Propose prioritized fixes and edit files o
 1. Before trusting any benchmark pass rate, inspect error counts, timeouts, uncached prompt tokens, Turn-1 KV hit rate, and tool error samples per axis.
 2. Trace every 0% or anomalous axis to verbatim grader failure reasons.
 3. Sweep graders and verifiers offline across all real cached dataset rows (not synthetic hand-written fixtures) to catch key-format mismatches, delimiter splitting bugs, missing comparison helper imports, and semantic drift.
-4. Verify the benchmark runner supports:
+4. Inspect **eval-lift and ablation anomalies** when context files or rule blocks are loaded:
+   - Flag rules that add measurable Turn-1 prefix tokens while showing zero or negative pass-rate delta across paired/ablated eval runs (sediment candidates).
+   - Flag recurring error classes that persist even when an explicit prose rule is active in context (escalation candidates for deterministic hooks, linters, or harness guards rather than more prose).
+5. Verify the benchmark runner supports:
    - Fail-closed baseline reuse across identical `(model, sampling_params, timeout, network_policy)` configurations.
    - Deliverable snapshotting for zero-GPU offline regrading after grader fixes.
    - Always-on visibility of uncached tokens, Turn-1 KV hit %, and compact tool-error samples even when raw logs are excluded.

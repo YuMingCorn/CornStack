@@ -31,3 +31,7 @@
 
 - **Positive:** Repeatable `Capture -> Distill -> Verify -> Prune` loop aligned with `pstack`'s `encode-lessons-in-structure` discipline; safe cross-repo usage; clear 7-theme roadmap.
 - **Negative / Trade-offs:** Lessons from outside repos require one manual copy-paste into `corn-stack`, and prose skill evals rely on on-demand `checker` runs rather than automated LLM CI calls inside `check.ps1`.
+
+## Amendments
+
+- **2026-12-28:** Synced baseline inventory context to 9 leaf principles, 5 playbooks, and 16 standalone skills (26 skills total including `corn-mode`). Extended `/reflect` with an explicit A/B **Context-File Ablation** step against `evals/` so zero-lift prose is flagged as **Sediment** and persistent prose failures (`>= 2` repeated reminders) must be escalated to Tier-1 mechanical enforcement (**Defect Guard**). Hardened `check.ps1` with section-scoped `## Principles Index` title parity and per-layer count parity across `plugin.json`, `.claude-plugin/marketplace.json`, `README.md`, and `README.zh-TW.md`.

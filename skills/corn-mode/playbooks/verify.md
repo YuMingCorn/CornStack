@@ -15,6 +15,7 @@ Use when verifying a branch, PR, feature, CLI, API, library, or test suite befor
    - **Tier 3 — Hostile release gate (default for `verify` / pre-release / untrusted AI code):** run both skills in order:
      1. `../../test-slop-audit/SKILL.md` (any unaddressed critical slop violation blocks `APPROVED`).
      2. `../../adversarial-qa/SKILL.md` with fresh read-only Breaker subagent(s) (`worker.md`).
+   - **Conditional Explain-Back Gate (complex or detoured diffs):** When the verified diff spans non-trivial cross-module state/concurrency logic, emerged from `>= 2` winding fix rounds, or appears opaque to review, run `../../explain-back/SKILL.md` (read-only). A `GAPS FOUND` verdict blocks merge readiness until the surfaced comprehension debt is retired.
 3. **Fix loop (only when asked to fix until clean, max 2 rounds):**
    - Pass `REJECTED` forensics and slop findings to `corn-builder` (`inherit`) with `worker.md` running `../../adversarial-qa/references/probes/defense-remediation.md`.
    - Dispatch a **fresh** Breaker / `corn-checker` to re-run `../../test-slop-audit/SKILL.md` and `../../adversarial-qa/SKILL.md` on touched boundaries.

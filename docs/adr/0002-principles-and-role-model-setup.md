@@ -33,3 +33,7 @@ Three design tensions emerged as `corn-stack` matured across Antigravity, Claude
 
 - **Positive:** Modular leaf principles, optional user-level model budget tuning without repo edits, and a simpler build/check/plugin workflow.
 - **Negative / Trade-offs:** Local contributors install via plugin links or generated `targets/` rather than one-off copy scripts, and `README.md` / `README.zh-TW.md` / `check.ps1` must track the updated skill count and script inventory.
+
+## Amendments
+
+- **2026-12-28:** Expanded the leaf principle set from the initial 6 to 9 by adding `principle-proportional-agent-steering`, `principle-gate-irreversible-actions`, and `principle-lead-with-structure` under the same pure-leaf constraints (no subdirectories, no cross-skill links, `disable-model-invocation: true`). `check.ps1` now enforces section-scoped `## Principles Index` title parity in `skills/corn-mode/SKILL.md` and per-layer counts across manifests and bilingual READMEs. The 7 `corn-*` role agents and versionless `inherit` default remain unchanged.

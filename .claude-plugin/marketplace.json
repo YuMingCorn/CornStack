@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "corn-stack",
-      "version": "0.4.0",
-      "description": "4-layer agent stack (Mode -> Playbooks -> Skills -> Principles) with 7 role-based subagents, 7 reusable principles, 5 playbooks, and 14 standalone skills for verification, audits, diagramming, docs, triage, optimization, and reflection.",
+      "version": "0.5.0",
+      "description": "4-layer agent stack (Mode -> Playbooks -> Skills -> Principles) with 7 role-based subagents, 9 reusable principles, 5 playbooks, and 16 standalone skills for verification, audits, diagramming, docs, triage, canary pilots, explain-back gates, optimization, and reflection.",
       "author": {
         "name": "YuMingCorn",
         "url": "https://github.com/YuMingCorn"

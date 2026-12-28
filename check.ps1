@@ -12,15 +12,21 @@
 #      targets\claude\skills\<name>\SKILL.md sets argument-hint on every non-principle skill;
 #      targets\codex\skills\<name>\agents\openai.yaml enforces allow_implicit_invocation: false.
 #   7. Relative markdown links and skill path pointers under agents\, skills\, docs\, evals\, and READMEs exist (skipping fenced code blocks).
-#   8. Layered skill architecture boundaries: directory hygiene, one-way dependencies, and corn-mode coverage of all sibling skills and playbooks.
+#   8. Layered skill architecture boundaries: directory hygiene, one-way dependencies, corn-mode coverage,
+#      section-scoped Principles Index title parity, and per-layer count parity across manifests and READMEs.
 #   9. Closed-loop Python verification: ast.parse syntax check scripts, run tests\ via unittest, and self-audit tests\ with audit_test_slop.py --strict.
 #  10. VCS ignore hygiene: ensure no unexpected files under agents\, skills\, tests\, docs\, or evals\ are silently hidden by .gitignore.
-# Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff]
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
 
+param(
+    [string]$RepoRoot = '',
+    [switch]$SkipTargetsDiff
+)
+
 $ErrorActionPreference = 'Stop'
-$repo = $PSScriptRoot
+$repo = if ($RepoRoot) { [IO.Path]::GetFullPath($RepoRoot) } else { $PSScriptRoot }
 $utf8 = New-Object Text.UTF8Encoding($false)
 $problems = New-Object System.Collections.Generic.List[string]
 $validAgyTools = @('read_file', 'edit_file', 'write_file', 'run_command', 'manage_task', 'search_web')
@@ -130,49 +136,90 @@ foreach ($d in (Get-ChildItem (Join-Path $repo 'skills') -Directory | Where-Obje
     $skills += $d.Name
 }
 
-# 3. READMEs. CJK regex escapes keep this script ASCII-only.
+$principleSkills = @($skills | Where-Object { $_.StartsWith('principle-') })
+$standaloneSkills = @($skills | Where-Object { $_ -ne 'corn-mode' -and (-not $_.StartsWith('principle-')) })
+$playbooksDir = Join-Path $repo 'skills\corn-mode\playbooks'
+$playbookFiles = if (Test-Path $playbooksDir) {
+    @(Get-ChildItem $playbooksDir -File -Filter '*.md' | Sort-Object Name)
+} else {
+    @()
+}
+
+# 3. READMEs (agent/skill listings, total counts, and per-layer counts). CJK regex escapes keep this script ASCII-only.
 $cjkCounter = '\' + 'u500B'; $fullComma = '\' + 'uFF0C'
+$cjkStandalone = '\' + 'u7368\' + 'u7ACB'
+$cjkReusablePrinciple = '\' + 'u53EF\' + 'u8907\' + 'u7528\' + 'u539F\' + 'u5247'
+$fullLParen = '\' + 'uFF08'; $fullRParen = '\' + 'uFF09'
 $readmes = @(
-    @('README.md', '(\d+) subagents', '(\d+) skills in Agent Skills'),
-    @('README.zh-TW.md', "(\d+) $cjkCounter subagent", "(\d+) $cjkCounter skill${fullComma}Agent Skills")
+    @{
+        file = 'README.md'
+        agentRe = '(\d+) subagents'
+        skillRe = '(\d+) skills in Agent Skills'
+        layerChecks = @(
+            @('(\d+) reusable principles', $principleSkills.Count, 'reusable principle'),
+            @('(\d+) playbooks', $playbookFiles.Count, 'playbook'),
+            @('(\d+) standalone skills', $standaloneSkills.Count, 'standalone skill'),
+            @('### Skills \((\d+)\)', $standaloneSkills.Count, 'Skills section'),
+            @('### Principles \((\d+)\)', $principleSkills.Count, 'Principles section')
+        )
+    },
+    @{
+        file = 'README.zh-TW.md'
+        agentRe = "(\d+) $cjkCounter subagent"
+        skillRe = "(\d+) $cjkCounter skill${fullComma}Agent Skills"
+        layerChecks = @(
+            @("(\d+) ${cjkCounter}${cjkReusablePrinciple}", $principleSkills.Count, 'reusable principle'),
+            @("(\d+) $cjkCounter playbook", $playbookFiles.Count, 'playbook'),
+            @("(\d+) ${cjkCounter}${cjkStandalone} skill", $standaloneSkills.Count, 'standalone skill'),
+            @("### Skills${fullLParen}(\d+)${fullRParen}", $standaloneSkills.Count, 'Skills section'),
+            @("### Principles${fullLParen}(\d+)${fullRParen}", $principleSkills.Count, 'Principles section')
+        )
+    }
 )
 foreach ($r in $readmes) {
-    $path = Join-Path $repo $r[0]
-    if (-not (Test-Path $path)) { $problems.Add("$($r[0]): missing"); continue }
+    $path = Join-Path $repo $r.file
+    if (-not (Test-Path $path)) { $problems.Add("$($r.file): missing"); continue }
     $t = Read-Text $path
-    foreach ($a in $agents) { if (-not $t.Contains("``$a``")) { $problems.Add("$($r[0]): agent $a is not listed") } }
-    foreach ($s in $skills) { if (-not $t.Contains("``/$s``")) { $problems.Add("$($r[0]): skill /$s is not listed") } }
-    foreach ($pair in @(@($r[1], $agents.Count, 'shared agent'), @($r[2], $skills.Count, 'shared skill'))) {
+    foreach ($a in $agents) { if (-not $t.Contains("``$a``")) { $problems.Add("$($r.file): agent $a is not listed") } }
+    foreach ($s in $skills) { if (-not $t.Contains("``/$s``")) { $problems.Add("$($r.file): skill /$s is not listed") } }
+    foreach ($pair in @(@($r.agentRe, $agents.Count, 'shared agent'), @($r.skillRe, $skills.Count, 'shared skill'))) {
         $m = [regex]::Match($t, $pair[0])
-        if (-not $m.Success) { $problems.Add("$($r[0]): no $($pair[2]) count found") }
-        elseif ([int]$m.Groups[1].Value -ne $pair[1]) { $problems.Add("$($r[0]): says $($m.Groups[1].Value) $($pair[2])s, the repo has $($pair[1])") }
+        if (-not $m.Success) { $problems.Add("$($r.file): no $($pair[2]) count found") }
+        elseif ([int]$m.Groups[1].Value -ne $pair[1]) { $problems.Add("$($r.file): says $($m.Groups[1].Value) $($pair[2])s, the repo has $($pair[1])") }
+    }
+    foreach ($lc in $r.layerChecks) {
+        $m = [regex]::Match($t, $lc[0])
+        if (-not $m.Success) { $problems.Add("$($r.file): no $($lc[2]) count found") }
+        elseif ([int]$m.Groups[1].Value -ne $lc[1]) { $problems.Add("$($r.file): says $($m.Groups[1].Value) $($lc[2])s, the repo has $($lc[1])") }
     }
 }
 
 # 4. targets\ is up to date with build.ps1 (non-mutating: builds into a temp dir and diffs)
-$targetsDir = Join-Path $repo 'targets'
-$tempOut = Join-Path ([IO.Path]::GetTempPath()) ("corn_stack_check_" + [Guid]::NewGuid().ToString('N'))
-try {
-    $before = Get-TreeSnapshot $targetsDir
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'build.ps1') -OutDir $tempOut | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        $problems.Add("build.ps1 failed (exit code $LASTEXITCODE)")
-    } else {
-        $after = Get-TreeSnapshot $tempOut
-        $diffFiles = @()
-        foreach ($k in $after.Keys) {
-            if (-not $before.ContainsKey($k) -or $before[$k] -ne $after[$k]) { $diffFiles += $k }
+if (-not $SkipTargetsDiff) {
+    $targetsDir = Join-Path $repo 'targets'
+    $tempOut = Join-Path ([IO.Path]::GetTempPath()) ("corn_stack_check_" + [Guid]::NewGuid().ToString('N'))
+    try {
+        $before = Get-TreeSnapshot $targetsDir
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'build.ps1') -OutDir $tempOut | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            $problems.Add("build.ps1 failed (exit code $LASTEXITCODE)")
+        } else {
+            $after = Get-TreeSnapshot $tempOut
+            $diffFiles = @()
+            foreach ($k in $after.Keys) {
+                if (-not $before.ContainsKey($k) -or $before[$k] -ne $after[$k]) { $diffFiles += $k }
+            }
+            foreach ($k in $before.Keys) {
+                if (-not $after.ContainsKey($k)) { $diffFiles += $k }
+            }
+            if ($diffFiles.Count -gt 0) {
+                $sample = ($diffFiles | Sort-Object | Select-Object -First 5) -join ', '
+                $problems.Add("targets\ is out of date ($($diffFiles.Count) files differ, e.g. $sample). Run .\build.ps1 and re-run check.ps1.")
+            }
         }
-        foreach ($k in $before.Keys) {
-            if (-not $after.ContainsKey($k)) { $diffFiles += $k }
-        }
-        if ($diffFiles.Count -gt 0) {
-            $sample = ($diffFiles | Sort-Object | Select-Object -First 5) -join ', '
-            $problems.Add("targets\ is out of date ($($diffFiles.Count) files differ, e.g. $sample). Run .\build.ps1 and re-run check.ps1.")
-        }
+    } finally {
+        if (Test-Path $tempOut) { Remove-Item -Recurse -Force $tempOut -ErrorAction SilentlyContinue }
     }
-} finally {
-    if (Test-Path $tempOut) { Remove-Item -Recurse -Force $tempOut -ErrorAction SilentlyContinue }
 }
 
 # 5. ASCII-only PowerShell scripts (recursive, excluding .git, targets, and local-backups)
@@ -185,7 +232,13 @@ foreach ($f in (Get-ChildItem $repo -Recurse -File -Filter '*.ps1' | Where-Objec
     }
 }
 
-# 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json) and version parity
+# 6. Plugin manifests (Antigravity plugin.json and Claude Code marketplace.json), version & per-layer count parity
+$manifestLayerChecks = @(
+    @('(\d+) role-based subagents', $agents.Count, 'role-based subagent'),
+    @('(\d+) reusable principles', $principleSkills.Count, 'reusable principle'),
+    @('(\d+) playbooks', $playbookFiles.Count, 'playbook'),
+    @('(\d+) standalone skills', $standaloneSkills.Count, 'standalone skill')
+)
 $pluginFile = Join-Path $repo 'plugin.json'
 $pluginVersion = $null
 if (-not (Test-Path $pluginFile)) {
@@ -200,6 +253,12 @@ if (-not (Test-Path $pluginFile)) {
             $problems.Add('plugin.json: version must be semver (MAJOR.MINOR.PATCH)')
         } else {
             $pluginVersion = $pj.version
+        }
+        $pDesc = if ($pj.description) { [string]$pj.description } else { '' }
+        foreach ($mlc in $manifestLayerChecks) {
+            $m = [regex]::Match($pDesc, $mlc[0])
+            if (-not $m.Success) { $problems.Add("plugin.json: description missing $($mlc[2]) count") }
+            elseif ([int]$m.Groups[1].Value -ne $mlc[1]) { $problems.Add("plugin.json: description says $($m.Groups[1].Value) $($mlc[2])s, the repo has $($mlc[1])") }
         }
     } catch {
         $problems.Add("plugin.json: invalid JSON ($($_.Exception.Message))")
@@ -218,7 +277,13 @@ if (-not (Test-Path $marketFile)) {
                 if ($pluginVersion -and ($pe.version -cne $pluginVersion)) {
                     $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' version '$($pe.version)' differs from plugin.json '$pluginVersion'")
                 }
-                if ($pe.source -is [string] -and $pe.source.StartsWith('./')) {
+                $mDesc = if ($pe.description) { [string]$pe.description } else { '' }
+                foreach ($mlc in $manifestLayerChecks) {
+                    $m = [regex]::Match($mDesc, $mlc[0])
+                    if (-not $m.Success) { $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' description missing $($mlc[2]) count") }
+                    elseif ([int]$m.Groups[1].Value -ne $mlc[1]) { $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' description says $($m.Groups[1].Value) $($mlc[2])s, the repo has $($mlc[1])") }
+                }
+                if ((-not $SkipTargetsDiff) -and $pe.source -is [string] -and $pe.source.StartsWith('./')) {
                     $srcPath = Join-Path $repo ($pe.source.Substring(2).Replace('/', '\'))
                     if (-not (Test-Path -LiteralPath $srcPath)) {
                         $problems.Add(".claude-plugin/marketplace.json: plugin source '$($pe.source)' does not exist")
@@ -231,40 +296,42 @@ if (-not (Test-Path $marketFile)) {
     }
 }
 if ($pluginVersion) {
-    $claudePluginFile = Join-Path $repo 'targets\claude\.claude-plugin\plugin.json'
-    if (-not (Test-Path $claudePluginFile)) {
-        $problems.Add('targets/claude/.claude-plugin/plugin.json: missing')
-    } else {
-        try {
-            $cpj = (Read-Text $claudePluginFile) | ConvertFrom-Json
-            if ($cpj.version -cne $pluginVersion) {
-                $problems.Add("targets/claude/.claude-plugin/plugin.json: version '$($cpj.version)' differs from plugin.json '$pluginVersion'")
+    if (-not $SkipTargetsDiff) {
+        $claudePluginFile = Join-Path $repo 'targets\claude\.claude-plugin\plugin.json'
+        if (-not (Test-Path $claudePluginFile)) {
+            $problems.Add('targets/claude/.claude-plugin/plugin.json: missing')
+        } else {
+            try {
+                $cpj = (Read-Text $claudePluginFile) | ConvertFrom-Json
+                if ($cpj.version -cne $pluginVersion) {
+                    $problems.Add("targets/claude/.claude-plugin/plugin.json: version '$($cpj.version)' differs from plugin.json '$pluginVersion'")
+                }
+            } catch {
+                $problems.Add("targets/claude/.claude-plugin/plugin.json: invalid JSON ($($_.Exception.Message))")
             }
-        } catch {
-            $problems.Add("targets/claude/.claude-plugin/plugin.json: invalid JSON ($($_.Exception.Message))")
         }
-    }
-    foreach ($s in $skills) {
-        if (-not $s.StartsWith('principle-')) {
-            $claudeSkillFile = Join-Path $repo "targets\claude\skills\$s\SKILL.md"
-            if (-not (Test-Path $claudeSkillFile)) {
-                $problems.Add("targets/claude/skills/$s/SKILL.md: missing")
-            } else {
-                try {
-                    $cfm = Read-Frontmatter $claudeSkillFile
-                    if (-not $cfm['argument-hint']) {
-                        $problems.Add("targets/claude/skills/$s/SKILL.md: missing 'argument-hint' (add '$s' to claudeSkillHints in build.ps1)")
+        foreach ($s in $skills) {
+            if (-not $s.StartsWith('principle-')) {
+                $claudeSkillFile = Join-Path $repo "targets\claude\skills\$s\SKILL.md"
+                if (-not (Test-Path $claudeSkillFile)) {
+                    $problems.Add("targets/claude/skills/$s/SKILL.md: missing")
+                } else {
+                    try {
+                        $cfm = Read-Frontmatter $claudeSkillFile
+                        if (-not $cfm['argument-hint']) {
+                            $problems.Add("targets/claude/skills/$s/SKILL.md: missing 'argument-hint' (add '$s' to claudeSkillHints in build.ps1)")
+                        }
+                    } catch {
+                        $problems.Add("targets/claude/skills/$s/SKILL.md: $($_.Exception.Message)")
                     }
-                } catch {
-                    $problems.Add("targets/claude/skills/$s/SKILL.md: $($_.Exception.Message)")
                 }
             }
-        }
-        $yamlPath = Join-Path $repo "targets\codex\skills\$s\agents\openai.yaml"
-        if (-not (Test-Path $yamlPath)) {
-            $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing")
-        } elseif ((Read-Text $yamlPath) -notmatch 'allow_implicit_invocation:\s*false') {
-            $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing 'allow_implicit_invocation: false'")
+            $yamlPath = Join-Path $repo "targets\codex\skills\$s\agents\openai.yaml"
+            if (-not (Test-Path $yamlPath)) {
+                $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing")
+            } elseif ((Read-Text $yamlPath) -notmatch 'allow_implicit_invocation:\s*false') {
+                $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing 'allow_implicit_invocation: false'")
+            }
         }
     }
     foreach ($rm in @('README.md', 'README.zh-TW.md')) {
@@ -412,11 +479,61 @@ if (Test-Path $cornModeSkillPath) {
             $problems.Add("skills/corn-mode/SKILL.md: missing route/index pointer '../$s/SKILL.md'")
         }
     }
-    $playbooksDir = Join-Path $repo 'skills\corn-mode\playbooks'
-    if (Test-Path $playbooksDir) {
-        foreach ($pb in (Get-ChildItem $playbooksDir -File -Filter '*.md' | Sort-Object Name)) {
-            if (-not $cmBody.Contains("playbooks/$($pb.Name)")) {
-                $problems.Add("skills/corn-mode/SKILL.md: missing route pointer 'playbooks/$($pb.Name)'")
+    foreach ($pb in $playbookFiles) {
+        if (-not $cmBody.Contains("playbooks/$($pb.Name)")) {
+            $problems.Add("skills/corn-mode/SKILL.md: missing route pointer 'playbooks/$($pb.Name)'")
+        }
+    }
+
+    # Section-scoped Principles Index parity: every skills/principle-*/SKILL.md must appear under '## Principles Index'
+    # with an exact Title Case match against the leaf SKILL.md H1 heading, and no stale/ghost rows.
+    $cmLines = $cmBody.Split("`n")
+    $inPrinciplesIndex = $false
+    $foundPrinciplesIndex = $false
+    $indexedPrinciples = @{}
+    foreach ($line in $cmLines) {
+        if (-not $inPrinciplesIndex) {
+            if ($line -match '^##\s+Principles Index\s*$') {
+                $inPrinciplesIndex = $true
+                $foundPrinciplesIndex = $true
+            }
+            continue
+        }
+        if ($line -match '^##\s+') { break }
+        if ($line -match '^\|\s*\*\*([^*]+)\*\*\s*\|\s*`?\.\./(principle-[a-z0-9-]+)/SKILL\.md`?\s*\|') {
+            $rowTitle = $Matches[1].Trim()
+            $rowSlug = $Matches[2].Trim()
+            if ($indexedPrinciples.ContainsKey($rowSlug)) {
+                $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' has duplicate entry for '$rowSlug'")
+            } else {
+                $indexedPrinciples[$rowSlug] = $rowTitle
+            }
+            if ($principleSkills -notcontains $rowSlug) {
+                $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' references unknown principle '$rowSlug'")
+            }
+        }
+    }
+    if (-not $foundPrinciplesIndex) {
+        $problems.Add("skills/corn-mode/SKILL.md: missing '## Principles Index' section")
+    } else {
+        foreach ($p in $principleSkills) {
+            $pFile = Join-Path $repo "skills\$p\SKILL.md"
+            $pText = Read-Text $pFile
+            $pBody = $pText
+            if ($pText.StartsWith("---`n")) {
+                $pEnd = $pText.IndexOf("`n---`n", 4)
+                if ($pEnd -ge 0) { $pBody = $pText.Substring($pEnd + 5) }
+            }
+            $h1Match = [regex]::Match($pBody, '(?m)^#\s+(.+?)\s*$')
+            if (-not $h1Match.Success) {
+                $problems.Add("skills/$p/SKILL.md: missing H1 title heading")
+                continue
+            }
+            $leafTitle = $h1Match.Groups[1].Value.Trim()
+            if (-not $indexedPrinciples.ContainsKey($p)) {
+                $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' missing entry for '../$p/SKILL.md'")
+            } elseif ($indexedPrinciples[$p] -cne $leafTitle) {
+                $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' title '$($indexedPrinciples[$p])' for '$p' does not match leaf title '$leafTitle'")
             }
         }
     }

@@ -23,7 +23,9 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Audit test suite for AI mock-slop only（只掃假綠測試／mock 灌水）** | `../test-slop-audit/SKILL.md` (`/test-slop-audit`) | `corn-audit` / `corn-checker` (read-only) |
 | **Verify code / release gate / black-box adversarial QA（完整程式碼驗證與黑箱壓測）** | [`playbooks/verify.md`](playbooks/verify.md) + `../test-slop-audit/SKILL.md` + `../adversarial-qa/SKILL.md` | `corn-checker`, `corn-audit`, fresh Breaker (`self` read-only) |
 | **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（靜態程式碼架構健檢、熱點分析與安全重構）** | [`playbooks/arch-audit.md`](playbooks/arch-audit.md) + `../arch-audit/SKILL.md` | `corn-search` (parallel read-only), `corn-builder`, fresh `corn-checker` |
-| **Audit LLM agent harness / KV-cache prefix / cold-prefix tokens / prompt steering / benchmark grader fidelity（Agent Harness 健檢、KV 快取前綴、冷前綴 Token、Prompt 引導與評分器稽核）** | `../harness-audit/SKILL.md` (`/harness-audit`) | `corn-search`, `corn-audit` (read-only), fresh `corn-checker` |
+| **Audit LLM agent harness / KV-cache prefix / cold-prefix tokens / context-file overhead / prompt steering / benchmark grader fidelity（Agent Harness 健檢、KV 快取前綴、冷前綴與常駐規則 Token、Prompt 引導與評分器稽核）** | `../harness-audit/SKILL.md` (`/harness-audit`; hand off high-token / zero-lift context rules to `../reflect/SKILL.md` for A/B ablation) | `corn-search`, `corn-audit` (read-only), fresh `corn-checker` |
+| **Explain back a complex or winding diff in plain language before merging（合併前白話重述複雜改動、暴露理解債務）** | `../explain-back/SKILL.md` (`/explain-back`) | `corn-search` / fresh `corn-checker` (read-only) |
+| **Preflight a high-cost, slow, or large-scale batch task with a 2–3 item Canary Batch preview before fan-out（高耗時／高費用／大規模批次任務先跑 2–3 筆代表性小樣與預覽再放量）** | `../canary-pilot/SKILL.md` (`/canary-pilot`) | `corn-explore`, `corn-worker` / `corn-builder`, HITL gate |
 | **Visualize a codebase / draw architecture, flowchart, sequence, ERD, state, or class diagram（軟體視覺化畫圖）** | `../create-diagram/SKILL.md` (`/create-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
 | **Map domain vocabulary & craft deep-research/requirement prompt（查證領域專有名詞地圖、聚焦方向與升級版 Prompt）** | `../lexicon/SKILL.md` (`/lexicon`) | `corn-explore` / `corn-search`, `corn-web-research` |
 | **Drill from point to line to plane with living docs（由使用者持續追問、點→線→面建立整體概念並同步更新活文件）** | `../drill-with-docs/SKILL.md` (`/drill-with-docs`) | `corn-explore` / `corn-search`, `corn-web-research` |
@@ -46,13 +48,15 @@ Load the matching leaf principle skill on demand when a review, refactor, optimi
 
 | Principle | Leaf Skill | Core Rule |
 |---|---|---|
-| **Verify with evidence** | `../principle-verify-with-evidence/SKILL.md` | Every pass, fix, or benchmark requires raw command output, exit code, or diff; code reading alone is `UNVERIFIED`. |
-| **Fresh independent review** | `../principle-fresh-independent-review/SKILL.md` | The author of code or diagram specs never approves their own work; dispatch a fresh `corn-checker` or Breaker with zero shared assumptions. |
-| **Measure before changing** | `../principle-measure-before-changing/SKILL.md` | Capture a reproducible baseline before optimizing or refactoring, and re-measure with the exact same method afterward. |
-| **Diagnose before refactoring** | `../principle-diagnose-before-refactoring/SKILL.md` | Trace failures to the first place state goes wrong and map boundaries before patching or restructuring; smallest clean diff. |
-| **Test behavior, not mocks** | `../principle-test-behavior-not-mocks/SKILL.md` | Apply the Two-Edit Bar: go **red** on behavior breaks, stay **green** on internal refactors; reject mocked-SUT and tautological tests on sight. |
-| **Ground in source truth** | `../principle-ground-in-source-truth/SKILL.md` | Ground every claim in verified files or tool output; offload broad searches/audits to subagents and pause before irreversible or external writes (`git push`, PRs, data deletion, force-overwriting home configs). |
-| **Proportional agent steering** | `../principle-proportional-agent-steering/SKILL.md` | Scale agent instructions to task shape; keep project-specific paths out of core prompts, reference deferred tools only through discovery, and cut cross-surface prefix duplication. |
+| **Verify with Evidence** | `../principle-verify-with-evidence/SKILL.md` | Every pass, fix, or benchmark requires raw command output, exit code, or diff; code reading alone is `UNVERIFIED`. |
+| **Fresh Independent Review** | `../principle-fresh-independent-review/SKILL.md` | The author of code or diagram specs never approves their own work; dispatch a fresh `corn-checker` or Breaker with zero shared assumptions. |
+| **Measure Before Changing** | `../principle-measure-before-changing/SKILL.md` | Capture a reproducible baseline before optimizing or refactoring, and re-measure with the exact same method afterward. |
+| **Diagnose Before Refactoring** | `../principle-diagnose-before-refactoring/SKILL.md` | Trace failures to the first place state goes wrong and map boundaries before patching or restructuring; smallest clean diff. |
+| **Test Behavior, Not Mocks** | `../principle-test-behavior-not-mocks/SKILL.md` | Apply the Two-Edit Bar: go **red** on behavior breaks, stay **green** on internal refactors; reject mocked-SUT and tautological tests on sight. |
+| **Ground in Source Truth** | `../principle-ground-in-source-truth/SKILL.md` | Anchor every claim, symbol, diagram, and domain term in primary source code, active config, git history, or official docs rather than memory. |
+| **Proportional Agent Steering** | `../principle-proportional-agent-steering/SKILL.md` | Scale agent instructions to task shape; keep project-specific paths out of core prompts, reference deferred tools only through discovery, and cut cross-surface prefix duplication. |
+| **Gate Irreversible Actions** | `../principle-gate-irreversible-actions/SKILL.md` | Execute reversible local Two-Way Doors directly; pause at One-Way Doors (`git push`, any PR incl. draft PRs, protected merges, data deletion, external writes/configs) with a deterministic diff and compensation path. |
+| **Lead with Structure** | `../principle-lead-with-structure/SKILL.md` | Lock top-level goals, constraints, and boundaries before decomposing complex work, and open progress or closing reports BLUF-first (conclusion -> done, remaining, next step). |
 
 ---
 
@@ -79,7 +83,7 @@ Models update constantly, so **never pin versioned model slugs** in prompts or a
   `Read <abs-path-to-corn-mode-dir>/worker.md before anything else.`
   followed by the goal, scope, and exact completion criterion.
 - **Coordinator-first for non-trivial work:** Keep the lead thread focused on planning, subagent dispatch, diff/evidence auditing, and concise summaries. Delegate bulk file exploration, multi-file edits, and test or verification runs to scoped subagents (`corn-search`, `corn-builder`, fresh `corn-checker`) so raw noise stays out of the lead context window.
-- **Unattended / autonomous runs:** When the user explicitly asks to run end-to-end or unattended, proceed autonomously across reversible steps (local edits, local tests, branch creation, draft PRs) and stop or return `BLOCKED` only at irreversible gates (force-push, merging to protected branches, release tags, production deploys, destructive deletion) unless explicitly authorized.
+- **Unattended / autonomous runs:** When the user explicitly asks to run end-to-end or unattended, proceed autonomously across reversible **Two-Way Door** steps (read-only inspection, local edits, local tests, local working-branch creation) and stop or return `BLOCKED` at every **One-Way Door** gate (`git push`, opening or updating any PR including draft PRs, merging to protected branches, release tags, production deploys, destructive deletion, external messages, or overwriting external configs) with a deterministic diff and compensation path unless explicitly authorized.
 - **Separate shared state before parallelizing:** Give parallel subagents read-only scopes or distinct scratch files/directories; never let two parallel subagents write the same file or branch.
 - **Fresh by default:** Give retries, fix rounds, and re-verification passes to a **fresh subagent** with the original brief and latest evidence. Reuse an active subagent only when it holds expensive workspace state.
 - **Cross-harness dispatch & situational tiers:**

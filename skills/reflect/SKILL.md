@@ -20,7 +20,7 @@ Optional input: `[focus area, commit/diff range, or raw lesson notes; default: c
 3. **Cross-repo privacy boundary:**
    - **Outside `corn-stack`:** output a **sanitized**, copy-paste-ready proposal only. Replace local absolute paths, repo/company names, internal URLs, usernames, tokens, and proprietary domain identifiers with generic placeholders. Never write to another repo's `corn-stack` checkout.
    - **Inside `corn-stack`:** present the exact proposed diff plan and edit files only after explicit user approval.
-4. **No sediment:** Prefer tightening or deleting an existing rule over adding a new file. Flag any existing rule that failed to fire, overlapped another trigger, or added zero lift as a **Prune / Merge** candidate.
+4. **No sediment (ablate before keeping, escalate persistent prose):** Prefer tightening or deleting an existing rule over adding a new file. Run **A/B Context-File Ablation** on suspect rules against paired evals (`evals/`): flag zero-lift rules as **Sediment** for deletion, and whenever repeated prose emphasis (`>= 2` reminders) still fails to hold a behavior, forbid adding stronger prose and design a Tier-1 mechanical enforcement upgrade (**Defect Guard**: `check.ps1`, `--strict` script, linter, or harness `PreToolUse` hook).
 
 ## Steps
 
@@ -30,14 +30,16 @@ Optional input: `[focus area, commit/diff range, or raw lesson notes; default: c
 - Inspect the user's specified scope (or the current session history plus read-only `git status` / `git diff --stat` when inside a repo) to list every concrete stall, repeated correction, false green, workaround, or wasted round.
 - **Done when:** each candidate lists the exact observed symptom and evidence (or is marked `user-reported` / `session-only`).
 
-### 2. Filter & Classify Every Candidate
+### 2. Filter, Ablate & Classify Every Candidate
 
-Apply the intake bar and 3-tier carrier priority to each candidate:
+Apply the intake bar, A/B Context-File Ablation, and 3-tier carrier priority to each candidate:
 
 - **Reject** (list briefly with 1-line reason): one-off incident, project/framework-specific rule, or already enforced by an existing tool/default behavior.
-- **Prune / Merge**: existing prose that stayed silent, duplicated another rule, or is now redundant with model defaults or a script check.
-- **Promote**: assign exactly one primary carrier (`Script / Check / Test`, `Principle`, `Playbook`, or `Skill`), state the **theme** (`Framing`, `Design`, `Implementation`, `Verification`, `Review`, `Orchestration`, or `Meta-Loop`), and explain why a stronger carrier does not fit.
-- **Done when:** every candidate is classified as `PROMOTE`, `PRUNE / MERGE`, or `REJECT`, with zero private strings remaining in cross-repo outputs.
+- **Prune / Merge (A/B Context-File Ablation):** For any suspect, high-token, or overlapping rule, test marginal lift by dispatching a fresh read-only `corn-checker` to compare `A` (with the rule loaded) against `B` (with the single rule ablated from context) on the matching `evals/` case (or a fresh failure prompt when no eval exists yet):
+  - **Zero marginal lift (`A == B`, or baseline `B` already passes):** mark as **Sediment** and propose deletion or compression.
+  - **Persistent prose failure (`A` still fails, or the rule already required `>= 2` repeated text reminders):** forbid adding stronger prose; reclassify as `PROMOTE` to **Tier 1 (Mechanical Enforcement)** and propose a concrete deterministic **Defect Guard** (`check.ps1` rule, `--strict` script flag, linter rule, or harness `PreToolUse` hook).
+- **Promote**: assign exactly one primary carrier (`Script / Check / Test / Hook`, `Principle`, `Playbook`, or `Skill`), state the **theme** (`Framing`, `Design`, `Implementation`, `Verification`, `Review`, `Orchestration`, or `Meta-Loop`), and explain why a stronger carrier does not fit.
+- **Done when:** every candidate is classified as `PROMOTE`, `PRUNE / MERGE`, or `REJECT`, every suspect rule has an explicit ablation verdict (`LIFT`, `SEDIMENT`, or `ESCALATE TO MECHANICAL`), and zero private strings remain in cross-repo outputs.
 
 ### 3. Draft Sanitized Proposal (+ Paired Eval Case)
 
@@ -58,6 +60,6 @@ For each `PROMOTE` or `PRUNE / MERGE` item, produce:
 ## Output Format
 
 1. **Context:** `external (sanitized proposal only)` or `in-repo (corn-stack — read-only until approved)`.
-2. **Triage Table:** `Candidate | Evidence / Hits | Verdict (PROMOTE / PRUNE / REJECT) | Carrier & Theme | Why`.
+2. **Triage Table:** `Candidate | Evidence / Hits | Ablation (`LIFT` / `SEDIMENT` / `ESCALATE` / `N/A`) | Verdict (PROMOTE / PRUNE / REJECT) | Carrier & Theme | Why`.
 3. **Ready-to-Apply Proposals:** compact fenced blocks for each `PROMOTE` / `PRUNE / MERGE` item (including the paired eval sketch for prose changes).
 4. **Sanitization & Generality Check:** one line confirming private paths, names, URLs, and secrets were stripped and that promoted core rules do not overfit to source-repo folder names, language syntax, or concrete toolchains (or noting what to scrub manually if ambiguous).

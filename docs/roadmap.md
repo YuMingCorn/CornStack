@@ -6,13 +6,13 @@ Tracks how `corn-stack` evolves toward a `pstack`-grade, strictly language-agnos
 
 | # | Theme | Core Question | Current Coverage | High-Leverage Gaps (Candidate Additions) |
 |---|---|---|---|---|
-| 1 | **Framing & Premises** | Are we solving the right problem? | `/lexicon`, `/drill-with-docs`, `/first-principle` | Impact/blast-radius analysis before risky edits; `how`/`why` read-only tracing cadence |
+| 1 | **Framing & Premises** | Are we solving the right problem? | `/lexicon`, `/drill-with-docs`, `/first-principle`, `principle-lead-with-structure` | Impact/blast-radius analysis before risky edits; `how`/`why` read-only tracing cadence |
 | 2 | **Design & Boundaries** | Are boundaries and data shapes clean? | `/arch-audit`, `/create-diagram` | Domain-modeling & boundary-discipline leaf guidance; state-machine modeling; competing-prototype comparison |
 | 3 | **Implementation & Subtraction** | What is the smallest clean diff? | `/forge` (`prune`), `build` & `bugfix` playbooks | Explicit subtract-before-add / legacy-API deletion checklist; idempotency checks |
 | 4 | **Verification & Proof** | How do we prove it really works? | `/test-slop-audit`, `/adversarial-qa`, `/harness-audit`, `/fix-and-guard`, `/forge` (`props`/`prove`), `principle-verify-with-evidence`, `principle-measure-before-changing`, `tests/` | Project-local verification skill generator (equivalent to `create-verification-skill`) |
-| 5 | **Review & Anti-Slop** | How do we strip blind spots and noise? | `corn-checker`, `principle-fresh-independent-review`, `/test-slop-audit`, `/doc-write` | Comment/diff slop pruning (`no-comments` equivalent); multi-angle adversarial review |
-| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 5 playbooks (incl. `handoff.md`), `/triage`, `/setup-corn-stack`, `principle-proportional-agent-steering` | Auditable long-run checkpoints; git worktree isolation conventions |
-| 7 | **Meta-Loop (Distillation)** | How do real lessons feed back safely? | `/reflect`, `evals/`, `check.ps1`, ADR 0004 | Expand paired `evals/<skill-name>.md` as skills are touched or pruned |
+| 5 | **Review & Anti-Slop** | How do we strip blind spots and noise? | `corn-checker`, `principle-fresh-independent-review`, `/test-slop-audit`, `/doc-write`, `/explain-back` | Comment/diff slop pruning (`no-comments` equivalent); multi-angle adversarial review |
+| 6 | **Orchestration & Delivery** | How do we parallelize and hand off safely? | `/corn-mode`, `worker.md`, 5 playbooks (incl. `handoff.md`), `/triage`, `/canary-pilot`, `/setup-corn-stack`, `principle-proportional-agent-steering`, `principle-gate-irreversible-actions` | Auditable long-run checkpoints; git worktree isolation conventions |
+| 7 | **Meta-Loop (Distillation)** | How do real lessons feed back safely? | `/reflect` (with Context-File Ablation), `evals/`, `check.ps1` (index & per-layer parity), ADR 0004 | Expand paired `evals/<skill-name>.md` as skills are touched or pruned |
 
 ## Audit Boundary: `/arch-audit` vs. `/harness-audit`
 

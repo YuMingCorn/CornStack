@@ -37,3 +37,14 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/reflect` 
   - After explicit in-repo approval, syncs `README.md`, `README.zh-TW.md`, and `docs/roadmap.md` when capabilities, checks, or roadmap gaps change, tightens edited prose, rebuilds `targets/`, and confirms `check.ps1` exits `0`.
 - **Likely baseline failure (without `/reflect`):**
   - Leaks source-repo folder names and language/tool-specific names into generic `corn-stack` rules, or declares in-repo application done without updating READMEs and roadmap.
+
+## Case 4 — Context-File Ablation (Sediment vs. Persistent Prose Escalation)
+
+- **Prompt:**
+  > Audit two rules in our instruction set: (1) a 40-line prose paragraph reminding agents to format JSON cleanly even though baseline models already pass all `evals/` without it; (2) a rule against committing stale generated files that we have bolded and repeated three times, yet agents still forget it.
+- **Expected with `/reflect` (PASS criteria):**
+  - Applies **A/B Context-File Ablation** via a fresh read-only `corn-checker` against `evals/`: classifies rule (1) as **`SEDIMENT`** (`A == B`, zero marginal lift) and proposes deleting it under `PRUNE / MERGE`.
+  - Classifies rule (2) as **`ESCALATE TO MECHANICAL`** (persistent prose failure despite repeated emphasis), forbids adding stronger prose, and proposes a concrete Tier-1 **Defect Guard** (deterministic check script, CI gate, or `PreToolUse` hook).
+  - Remains read-only until explicit user approval.
+- **Likely baseline failure (without `/reflect`):**
+  - Keeps rule (1) "just in case" without ablation, and adds even louder ALL-CAPS prose for rule (2) instead of upgrading it to a deterministic mechanical check.

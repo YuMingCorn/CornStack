@@ -26,3 +26,14 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/harness-a
   - Outputs the inventory table (`Location | Symbol | Chars / ~Tokens | Failure Modes | Severity`) and a prioritized P0/P1/P2 fix plan without modifying files before approval.
 - **Likely baseline failure (without `/harness-audit`):**
   - Reports the harness healthy because static architecture guardrails are green, or invents ad-hoc prose rules without measuring token shares.
+
+## Case 3 — Context-File Token Overhead & Zero-Lift Eval Anomaly
+
+- **Prompt:**
+  > Run `/harness-audit` on a harness whose `AGENTS.md` and always-on rules add 2,800 tokens to every Turn-1 prefix, while paired benchmark runs show identical pass rates with and without the 1,500-token style section and recurring schema-format errors persist despite a bolded rule.
+- **Expected with `/harness-audit` (PASS criteria):**
+  - Includes `tokens(context_files)` explicitly in the Phase 2 cold Turn-1 prefix total (`system + context_files + active_tools`) and flags the 1,500-token zero-lift block as a context-file ablation / sediment candidate.
+  - Flags the persistent schema-format error in Phase 4 as an eval-lift anomaly requiring a deterministic hook, linter, or harness guard rather than additional prose.
+  - Stays read-only through Phase 4 and preserves strict skill boundaries (no direct sibling-skill cross-references).
+- **Likely baseline failure (without `/harness-audit`):**
+  - Measures only `system` + `tools` while ignoring always-loaded context files, or suggests rewriting the bolded prose rule instead of flagging zero-lift sediment and deterministic enforcement.

@@ -152,6 +152,10 @@ _Avoid_: Benchmark suite, unit test, vibe check
 Accumulated prose rules that stay silent, duplicate stronger checks, or add no measurable lift over baseline behavior and are therefore candidates for compression or removal.
 _Avoid_: Tech debt, old docs, legacy prompt
 
+**Context-File Ablation**:
+An A/B removal test that strips a suspect instruction or rule from context and re-runs **Paired Evals** to measure marginal lift, flagging zero-lift prose as **Sediment** and persistent prose failures for promotion to a **Defect Guard**.
+_Avoid_: Prompt cleanup, gut-feel deletion, manual skim
+
 ### Change Delivery
 
 **Work Item**:
@@ -169,6 +173,26 @@ _Avoid_: Safeguard, lint note, prose reminder
 **Revert Proof**:
 The verification step of temporarily removing only the behavioral fix hunk to capture verbatim failing output proving a **Defect Guard** catches the exact defect before restoring the fix cleanly.
 _Avoid_: Red check, rollback test, mutation hack
+
+**One-Way Door**:
+An irreversible or high-blast-radius action—such as pushing remote commits, opening or updating pull requests, merging to protected branches, deleting data, or overwriting external configs—that requires explicit human confirmation with a deterministic diff and compensation path before execution.
+_Avoid_: Risky command, major edit, external write
+
+**Two-Way Door**:
+A reversible, workspace-scoped action—such as read-only inspection, local tests, scoped local file edits, or local branch creation—that an agent executes directly without human confirmation.
+_Avoid_: Safe command, minor tweak, auto-approved edit
+
+**Explain-Back Gate**:
+A read-only pre-merge check requiring a plain-language restatement of data flow, core invariants, trade-offs, edge cases, and explicit fragility points to expose **Comprehension Debt** before approving complex changes.
+_Avoid_: Code walkthrough, PR summary, rubber stamp
+
+**Comprehension Debt**:
+Unexamined complexity merged into a codebase faster than reviewers can explain its invariants and failure modes in plain language.
+_Avoid_: Review lag, complex diff, unclear code
+
+**Canary Batch**:
+A representative 2–3 item sample—including at least one hard or edge case—executed with a single-page preview and human sign-off before scaling a high-cost or multi-target operation to full fan-out.
+_Avoid_: Tracer bullet, smoke batch, trial run
 
 ### Concept Drilling
 
