@@ -100,6 +100,14 @@ _Avoid_: Static coupling, import graph
 A one-way baseline freeze that lets enforcement start immediately on existing violations by blocking any new ones while allowing the ceiling only to move downward.
 _Avoid_: Ignore-all, disabled lint
 
+**Rule Ratchet**:
+A continuous enforcement discipline in which every newly discovered mechanically checkable boundary breach or escape hatch adds or tightens an automated rule and its paired tests in the same change, while frozen **Ratchet** baselines may only shrink.
+_Avoid_: Lint backlog, rule wishlist, one-off cleanup
+
+**Meta-Rule**:
+A self-checking rule applied to rule definitions themselves to enforce provenance, rationale, and documented exception hygiene across a **Rule Ratchet**.
+_Avoid_: Meta-lint, config style check, rule template
+
 **Waiver**:
 A time-boxed, owner-attributed exception to a single **Architecture Fitness Function** rule that expires automatically unless resolved or explicitly renewed.
 _Avoid_: Permanent disable, silent skip

@@ -31,6 +31,7 @@ $claudeAgentConfig = @{
 $claudeSkillHints = @{
     'adversarial-qa'   = "[optional target or leave blank to auto-detect]"
     'arch-audit'       = "[optional path or question]"
+    'ast-grep-guard'   = "[optional path, commit range, or rule goal]"
     'canary-pilot'     = "[optional batch task, target list, or --plan-only]"
     'create-diagram'   = "[optional path, --type, or topic]"
     'corn-mode'        = "[describe what you want in plain language]"
