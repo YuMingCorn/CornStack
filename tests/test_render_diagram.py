@@ -278,6 +278,188 @@ class TestRenderDiagramCLI(unittest.TestCase):
             self.assertIn("breadcrumb-bar", idx_html)
             self.assertIn('"drilldown": "detail"', idx_html)
 
+    def test_emitted_text_artifacts_use_lf_line_endings_only(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            spec = root / "lf.json"
+            spec.write_text(json.dumps(_minimal_arch_spec()), encoding="utf-8")
+            svg = root / "lf.svg"
+            html_out = root / "lf.html"
+            md_out = root / "lf.md"
+            res = _run_render(
+                str(spec),
+                "--svg",
+                str(svg),
+                "--html",
+                str(html_out),
+                "--md",
+                str(md_out),
+                "--save-spec",
+                "--no-png",
+                "--strict",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            saved_spec = root / "specs" / "lf.json"
+            for artifact in (svg, html_out, md_out, saved_spec):
+                self.assertTrue(artifact.is_file(), f"missing artifact {artifact}")
+                self.assertNotIn(b"\r\n", artifact.read_bytes(), f"CRLF found in {artifact}")
+
+    def test_strict_catches_badge_collisions_and_disconnected_connector_endpoints(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            # 1. Protruding badge pill collides with zone subtitle (card y = zone y + 36 -> pill top = y + 26)
+            badge_zone = _minimal_arch_spec()
+            badge_zone["zones"][0]["subtitle"] = "Right Aligned Subtitle"
+            badge_zone["cards"][0]["x"] = 340
+            badge_zone["cards"][0]["y"] = 166  # zone y=130, subtitle bottom=161, pill top=156
+            p1 = root / "badge_zone.json"
+            p1.write_text(json.dumps(badge_zone), encoding="utf-8")
+            r1 = _run_render(str(p1), "--svg", str(root / "badge_zone.svg"), "--no-png", "--strict")
+            self.assertEqual(r1.returncode, 2, r1.stderr)
+            self.assertIn("protruding badge pill", r1.stderr)
+
+            # 2. Protruding badge pill crowds sibling card above (<6px vertical gap)
+            badge_sib = _minimal_arch_spec()
+            badge_sib["zones"][0]["h"] = 420
+            badge_sib["cards"][0]["y"] = 180
+            badge_sib["cards"][0]["h"] = 90  # bottom = 270
+            badge_sib["cards"].append(
+                {
+                    "id": "c2",
+                    "zone": "z1",
+                    "title": "Worker",
+                    "sub": "queue consumer",
+                    "badge": "自建",
+                    "x": 90,
+                    "y": 282,  # pill top = 272 -> only 2px below c1 bottom 270
+                    "w": 220,
+                    "h": 90,
+                    "source": ["src/worker.py:1"],
+                }
+            )
+            p2 = root / "badge_sib.json"
+            p2.write_text(json.dumps(badge_sib), encoding="utf-8")
+            r2 = _run_render(str(p2), "--svg", str(root / "badge_sib.svg"), "--no-png", "--strict")
+            self.assertEqual(r2.returncode, 2, r2.stderr)
+            self.assertIn("protruding badge pill", r2.stderr)
+
+            # Moving c2 down to y=290 gives 10px clearance above pill -> PASS
+            badge_sib["cards"][1]["y"] = 290
+            p2_ok = root / "badge_sib_ok.json"
+            p2_ok.write_text(json.dumps(badge_sib), encoding="utf-8")
+            r2_ok = _run_render(str(p2_ok), "--svg", str(root / "badge_sib_ok.svg"), "--no-png", "--strict")
+            self.assertEqual(r2_ok.returncode, 0, r2_ok.stderr)
+
+            # 3. Connector declared from='c1' but points[0] starts 50px away from c1 bounds
+            bad_geom = _minimal_arch_spec()
+            bad_geom["cards"].append(
+                {
+                    "id": "c2",
+                    "zone": "z1",
+                    "title": "DB",
+                    "sub": "store",
+                    "badge": "自建",
+                    "x": 350,
+                    "y": 190,
+                    "w": 200,
+                    "h": 110,
+                    "source": ["src/db.py:1"],
+                }
+            )
+            bad_geom["connectors"] = [
+                {"id": "e1", "from": "c1", "to": "c2", "points": [[360, 240], [360, 240]], "style": "sync"}
+            ]
+            p3 = root / "bad_geom.json"
+            p3.write_text(json.dumps(bad_geom), encoding="utf-8")
+            r3 = _run_render(str(p3), "--svg", str(root / "bad_geom.svg"), "--no-png", "--strict")
+            self.assertEqual(r3.returncode, 2, r3.stderr)
+            self.assertIn("is 50.0px from element 'c1'", r3.stderr)
+
+    def test_save_spec_repo_root_anchors_and_verify_html(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = root / "repo"
+            (repo / "src").mkdir(parents=True)
+            (repo / "src" / "api.py").write_text(
+                "def handle():\n    return 200\n\n}\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+
+            # Valid anchor + --save-spec + --repo-root + --verify-html -> PASS
+            spec_ok = _minimal_arch_spec(source=["src/api.py:1"])
+            spec_path = root / "ok.json"
+            spec_path.write_text(json.dumps(spec_ok), encoding="utf-8")
+            out_dir = root / "out"
+            svg_out = out_dir / "arch.svg"
+            html_out = out_dir / "arch.html"
+            res = _run_render(
+                str(spec_path),
+                "--svg",
+                str(svg_out),
+                "--html",
+                str(html_out),
+                "--save-spec",
+                "--repo-root",
+                str(repo),
+                "--no-png",
+                "--strict",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            saved = out_dir / "specs" / "arch.json"
+            self.assertTrue(saved.is_file())
+            self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["title"], spec_ok["title"])
+
+            ver = _run_render("--verify-html", str(html_out), "--repo-root", str(repo))
+            self.assertEqual(ver.returncode, 0, ver.stdout + ver.stderr)
+            payload = json.loads(ver.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["tabs"], 1)
+            self.assertGreaterEqual(payload["elements"], 2)
+
+            # Negative: out-of-bounds line, blank line, lone delimiter, missing file all fail --strict and --verify-html
+            for bad_src, expected_msg in (
+                ("src/missing.py:1", "does not exist"),
+                ("src/api.py:99", "line out of bounds"),
+                ("src/api.py:3", "blank or lone-delimiter"),
+                ("src/api.py:4", "blank or lone-delimiter"),
+            ):
+                bad_spec = _minimal_arch_spec(source=[bad_src])
+                bp = root / "bad.json"
+                bp.write_text(json.dumps(bad_spec), encoding="utf-8")
+                bh = root / "bad.html"
+                r_bad = _run_render(
+                    str(bp),
+                    "--svg",
+                    str(root / "bad.svg"),
+                    "--html",
+                    str(bh),
+                    "--repo-root",
+                    str(repo),
+                    "--no-png",
+                    "--strict",
+                )
+                self.assertEqual(r_bad.returncode, 2, f"expected fail for {bad_src}: {r_bad.stderr}")
+                self.assertIn(expected_msg, r_bad.stderr)
+
+                v_bad = _run_render("--verify-html", str(bh), "--repo-root", str(repo))
+                self.assertEqual(v_bad.returncode, 2, f"expected verify-html fail for {bad_src}: {v_bad.stdout}")
+                v_payload = json.loads(v_bad.stdout)
+                self.assertFalse(v_payload["ok"])
+                self.assertTrue(any(expected_msg in w for w in v_payload["warnings"]), v_payload)
+
+            # Negative: tampered HTML missing a data-el-id fails --verify-html
+            tampered = root / "tampered.html"
+            tampered.write_text(
+                html_out.read_text(encoding="utf-8").replace('data-el-id="c1"', 'data-el-id="other"'),
+                encoding="utf-8",
+                newline="\n",
+            )
+            v_tampered = _run_render("--verify-html", str(tampered))
+            self.assertEqual(v_tampered.returncode, 2, v_tampered.stdout)
+            self.assertIn("missing data-el-id", v_tampered.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

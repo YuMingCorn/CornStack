@@ -15,7 +15,8 @@
 #   8. Layered skill architecture boundaries: directory hygiene, one-way dependencies, corn-mode coverage,
 #      section-scoped Principles Index title parity, and per-layer count parity across manifests and READMEs.
 #   9. Closed-loop Python verification: ast.parse syntax check scripts, run tests\ via unittest, and self-audit tests\ with audit_test_slop.py --strict.
-#  10. VCS ignore hygiene: ensure no unexpected files under agents\, skills\, tests\, docs\, or evals\ are silently hidden by .gitignore.
+#  10. Diagram parity (docs/diagrams/skills-arch.{md,html}), docs/roadmap.md standalone skill coverage, and evals/ ratchet.
+#  11. VCS ignore hygiene: ensure no unexpected files under agents\, skills\, tests\, docs\, or evals\ are silently hidden by .gitignore.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff]
 # Exit code 0 when all checks pass, 1 otherwise.
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -132,6 +133,17 @@ foreach ($d in (Get-ChildItem (Join-Path $repo 'skills') -Directory | Where-Obje
     if (-not $fm['description']) { $problems.Add("skills/$($d.Name)/SKILL.md: no description") }
     elseif ($fm['description'].Length -gt 1024) { $problems.Add("skills/$($d.Name)/SKILL.md: description exceeds 1024 chars") }
     elseif ($fm['description'] -notmatch 'Use only when') { $problems.Add("skills/$($d.Name)/SKILL.md: description should say 'Use only when ...'") }
+    if ($d.Name -eq 'corn-mode' -and $fm['description']) {
+        if ($fm['description'].Length -gt 400) {
+            $problems.Add("skills/corn-mode/SKILL.md: description exceeds 400 chars ($($fm['description'].Length))")
+        }
+        foreach ($sm in [regex]::Matches($fm['description'], '(?<![A-Za-z0-9_.-])/(?:corn-stack:)?([a-z0-9-]+)(?![A-Za-z0-9_:-])')) {
+            $citedSlug = $sm.Groups[1].Value
+            if ($citedSlug -cne 'corn-mode') {
+                $problems.Add("skills/corn-mode/SKILL.md: description must not enumerate '/$citedSlug' (keep entrypoint description concise)")
+            }
+        }
+    }
     if ($fm['disable-model-invocation'] -ne 'true') { $problems.Add("skills/$($d.Name)/SKILL.md: disable-model-invocation must be true") }
     $skills += $d.Name
 }
@@ -255,6 +267,9 @@ if (-not (Test-Path $pluginFile)) {
             $pluginVersion = $pj.version
         }
         $pDesc = if ($pj.description) { [string]$pj.description } else { '' }
+        if ($pDesc.Length -gt 400) {
+            $problems.Add("plugin.json: description exceeds 400 chars ($($pDesc.Length))")
+        }
         foreach ($mlc in $manifestLayerChecks) {
             $m = [regex]::Match($pDesc, $mlc[0])
             if (-not $m.Success) { $problems.Add("plugin.json: description missing $($mlc[2]) count") }
@@ -278,6 +293,9 @@ if (-not (Test-Path $marketFile)) {
                     $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' version '$($pe.version)' differs from plugin.json '$pluginVersion'")
                 }
                 $mDesc = if ($pe.description) { [string]$pe.description } else { '' }
+                if ($mDesc.Length -gt 400) {
+                    $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' description exceeds 400 chars ($($mDesc.Length))")
+                }
                 foreach ($mlc in $manifestLayerChecks) {
                     $m = [regex]::Match($mDesc, $mlc[0])
                     if (-not $m.Success) { $problems.Add(".claude-plugin/marketplace.json: plugin '$($pe.name)' description missing $($mlc[2]) count") }
@@ -296,20 +314,8 @@ if (-not (Test-Path $marketFile)) {
     }
 }
 if ($pluginVersion) {
-    if (-not $SkipTargetsDiff) {
-        $claudePluginFile = Join-Path $repo 'targets\claude\.claude-plugin\plugin.json'
-        if (-not (Test-Path $claudePluginFile)) {
-            $problems.Add('targets/claude/.claude-plugin/plugin.json: missing')
-        } else {
-            try {
-                $cpj = (Read-Text $claudePluginFile) | ConvertFrom-Json
-                if ($cpj.version -cne $pluginVersion) {
-                    $problems.Add("targets/claude/.claude-plugin/plugin.json: version '$($cpj.version)' differs from plugin.json '$pluginVersion'")
-                }
-            } catch {
-                $problems.Add("targets/claude/.claude-plugin/plugin.json: invalid JSON ($($_.Exception.Message))")
-            }
-        }
+    $claudeSkillsDir = Join-Path $repo 'targets\claude\skills'
+    if ((-not $SkipTargetsDiff) -or (Test-Path $claudeSkillsDir)) {
         foreach ($s in $skills) {
             if (-not $s.StartsWith('principle-')) {
                 $claudeSkillFile = Join-Path $repo "targets\claude\skills\$s\SKILL.md"
@@ -326,6 +332,23 @@ if ($pluginVersion) {
                     }
                 }
             }
+        }
+    }
+    if (-not $SkipTargetsDiff) {
+        $claudePluginFile = Join-Path $repo 'targets\claude\.claude-plugin\plugin.json'
+        if (-not (Test-Path $claudePluginFile)) {
+            $problems.Add('targets/claude/.claude-plugin/plugin.json: missing')
+        } else {
+            try {
+                $cpj = (Read-Text $claudePluginFile) | ConvertFrom-Json
+                if ($cpj.version -cne $pluginVersion) {
+                    $problems.Add("targets/claude/.claude-plugin/plugin.json: version '$($cpj.version)' differs from plugin.json '$pluginVersion'")
+                }
+            } catch {
+                $problems.Add("targets/claude/.claude-plugin/plugin.json: invalid JSON ($($_.Exception.Message))")
+            }
+        }
+        foreach ($s in $skills) {
             $yamlPath = Join-Path $repo "targets\codex\skills\$s\agents\openai.yaml"
             if (-not (Test-Path $yamlPath)) {
                 $problems.Add("targets/codex/skills/$s/agents/openai.yaml: missing")
@@ -590,7 +613,96 @@ if (-not $pyCmd) {
     }
 }
 
-# 10. VCS ignore hygiene: catch unanchored .gitignore rules silently hiding source files
+# 10. Diagram parity, roadmap coverage, and evals/ ratchet
+$archMdPath = Join-Path $repo 'docs\diagrams\skills-arch.md'
+if (Test-Path $archMdPath) {
+    $archMdText = Read-Text $archMdPath
+    $cjkSkillUnit = '\' + 'u500B\' + 'u6280\' + 'u80FD'
+    $archChecks = @(
+        @("(\d+)\s+$cjkSkillUnit", $skills.Count, 'total skill'),
+        @('(\d+)\s+Skills', $standaloneSkills.Count, 'standalone skill'),
+        @('(\d+)\s+Principles', $principleSkills.Count, 'principle'),
+        @('(\d+)\s+Playbooks', $playbookFiles.Count, 'playbook'),
+        @('(\d+)\s+Subagents', $agents.Count, 'subagent')
+    )
+    foreach ($ac in $archChecks) {
+        $m = [regex]::Match($archMdText, $ac[0])
+        if (-not $m.Success) { $problems.Add("docs/diagrams/skills-arch.md: missing $($ac[2]) count") }
+        elseif ([int]$m.Groups[1].Value -ne $ac[1]) {
+            $problems.Add("docs/diagrams/skills-arch.md: says $($m.Groups[1].Value) $($ac[2])s, the repo has $($ac[1])")
+        }
+    }
+    foreach ($s in $standaloneSkills) {
+        if (-not $archMdText.Contains("skills/$s/SKILL.md")) {
+            $problems.Add("docs/diagrams/skills-arch.md: missing grounding evidence for standalone skill 'skills/$s/SKILL.md'")
+        }
+    }
+}
+
+$archHtmlPath = Join-Path $repo 'docs\diagrams\skills-arch.html'
+if ((Test-Path $archHtmlPath) -and $pyCmd) {
+    $rendererPath = Join-Path $repo 'skills\create-diagram\scripts\render_diagram.py'
+    if (-not (Test-Path $rendererPath)) {
+        $rendererPath = Join-Path $PSScriptRoot 'skills\create-diagram\scripts\render_diagram.py'
+    }
+    if (Test-Path $rendererPath) {
+        $prevEapDiag = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $verOut = & $pyCmd @pyPrefix $rendererPath --verify-html $archHtmlPath --repo-root $repo 2>&1 | ForEach-Object { "$_" }
+            if ($LASTEXITCODE -ne 0) {
+                $tail = ($verOut | Select-Object -Last 8) -join ' | '
+                $problems.Add("docs/diagrams/skills-arch.html: render_diagram.py --verify-html failed (exit $LASTEXITCODE): $tail")
+            }
+        } finally {
+            $ErrorActionPreference = $prevEapDiag
+        }
+    }
+}
+
+$roadmapPath = Join-Path $repo 'docs\roadmap.md'
+if (Test-Path $roadmapPath) {
+    $roadmapText = Read-Text $roadmapPath
+    foreach ($s in $standaloneSkills) {
+        if (-not $roadmapText.Contains("``/$s``")) {
+            $problems.Add("docs/roadmap.md: missing standalone skill '/$s'")
+        }
+    }
+}
+
+if (Test-Path $evalsDir) {
+    $evalsLegacyAllowlist = @(
+        'adversarial-qa',
+        'create-diagram',
+        'first-principle',
+        'forge',
+        'principle-diagnose-before-refactoring',
+        'principle-fresh-independent-review',
+        'principle-ground-in-source-truth',
+        'principle-test-behavior-not-mocks',
+        'setup-corn-stack',
+        'test-slop-audit'
+    )
+    foreach ($s in $skills) {
+        if ($s -eq 'corn-mode') {
+            $hasModeEval = (Test-Path (Join-Path $evalsDir 'corn-mode-orchestration.md')) -or (Test-Path (Join-Path $evalsDir 'corn-mode.md'))
+            if (-not $hasModeEval) {
+                $problems.Add("evals/: missing eval scenario for 'corn-mode' ('evals/corn-mode-orchestration.md')")
+            }
+            continue
+        }
+        $evalPath = Join-Path $evalsDir "$s.md"
+        $hasEval = Test-Path $evalPath
+        $isLegacy = $evalsLegacyAllowlist -contains $s
+        if ((-not $hasEval) -and (-not $isLegacy)) {
+            $problems.Add("evals/: missing eval scenario 'evals/$s.md' (new skills must ship with paired evals)")
+        } elseif ($hasEval -and $isLegacy) {
+            $problems.Add("evals/: '$s' now has evals/$s.md -- remove '$s' from evalsLegacyAllowlist in check.ps1 to tighten the ratchet")
+        }
+    }
+}
+
+# 11. VCS ignore hygiene: catch unanchored .gitignore rules silently hiding source files
 if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $repo '.git'))) {
     $prevEapGit = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'

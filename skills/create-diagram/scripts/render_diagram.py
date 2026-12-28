@@ -36,6 +36,71 @@ def _lint_source_privacy(meta: list[dict[str, Any]]) -> list[str]:
     return warnings
 
 
+SOURCE_ANCHOR_RE = re.compile(r"^(?P<path>[^:\s][^:]*?)(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?$")
+LONE_DELIMITERS = {"{", "}", "(", ")", "[", "]", ";"}
+
+
+def _lint_source_anchors(meta: list[dict[str, Any]], repo_root: Path) -> list[str]:
+    warnings: list[str] = []
+    root_resolved = repo_root.resolve()
+    line_cache: dict[Path, list[str]] = {}
+    for el in meta:
+        el_id = str(el.get("id") or el.get("title") or "element")
+        for src in el.get("source") or []:
+            if not isinstance(src, str):
+                continue
+            raw = src.strip()
+            if not raw or ABS_LOCAL_PATH_RE.match(raw):
+                continue
+            low = raw.lower()
+            if low.startswith(("http://", "https://")) or "runtime-bound" in low or "proposed" in low:
+                continue
+            m = SOURCE_ANCHOR_RE.match(raw)
+            if not m:
+                warnings.append(f"Element '{el_id}' source '{src}' is not a valid repo-relative path[:line[-end]] anchor.")
+                continue
+            rel = m.group("path").replace("\\", "/").lstrip("./")
+            target = (root_resolved / rel).resolve()
+            try:
+                target.relative_to(root_resolved)
+            except ValueError:
+                warnings.append(f"Element '{el_id}' source '{src}' escapes repo root.")
+                continue
+            if not target.exists():
+                warnings.append(f"Element '{el_id}' source path '{src}' does not exist under repo root.")
+                continue
+            start_s = m.group("start")
+            if start_s is None:
+                continue
+            if not target.is_file():
+                warnings.append(f"Element '{el_id}' source anchor '{src}' specifies a line number on a non-file path.")
+                continue
+            lines = line_cache.get(target)
+            if lines is None:
+                lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+                line_cache[target] = lines
+            start_i = int(start_s)
+            end_i = int(m.group("end")) if m.group("end") else start_i
+            if start_i < 1 or start_i > len(lines) or end_i < start_i or end_i > len(lines):
+                warnings.append(
+                    f"Element '{el_id}' source anchor '{src}' line out of bounds (file has {len(lines)} lines)."
+                )
+                continue
+            anchor_line = lines[start_i - 1].strip()
+            if not anchor_line or anchor_line in LONE_DELIMITERS:
+                warnings.append(
+                    f"Element '{el_id}' source anchor '{src}' points to a blank or lone-delimiter line."
+                )
+    return warnings
+
+
+def _point_to_rect_dist(px: float, py: float, rect: tuple[float, float, float, float]) -> float:
+    x1, y1, x2, y2 = rect
+    dx = max(x1 - px, 0.0, px - x2)
+    dy = max(y1 - py, 0.0, py - y2)
+    return (dx * dx + dy * dy) ** 0.5
+
+
 def _safe_script_json(payload: Any) -> str:
     return (
         json.dumps(payload, ensure_ascii=False)
@@ -549,12 +614,26 @@ def lint_architecture(spec: dict[str, Any], zones: dict[str, dict[str, Any]], w_
     dark = is_dark_theme(spec)
     cards = spec.get("cards", [])
 
-    # Zone header title vs. right-aligned subtitle collision check
+    # Zone header title vs. right-aligned subtitle collision check + header bboxes
     zt_fs = 16.0 if dark else 14.5
     zs_fs = 12.0 if dark else 11.0
+    zone_header_boxes: dict[str, list[tuple[str, tuple[float, float, float, float]]]] = {}
     for zid, z in zones.items():
         z_title = str(z.get("title") or "")
         z_sub = str(z.get("subtitle") or "")
+        hboxes: list[tuple[str, tuple[float, float, float, float]]] = []
+        if z_title:
+            est_tw = estimate_font_width(z_title, zt_fs)
+            if z.get("title_align") == "center":
+                tx1 = z["x"] + (z["w"] - est_tw) / 2.0
+            else:
+                tx1 = float(z["x"] + 20)
+            hboxes.append(("title", (tx1, float(z["y"] + 10), tx1 + est_tw, float(z["y"] + 32))))
+        if z_sub:
+            est_sw = estimate_font_width(z_sub, zs_fs)
+            sx2 = float(z["x"] + z["w"] - 18)
+            hboxes.append(("subtitle", (sx2 - est_sw, float(z["y"] + 14), sx2, float(z["y"] + 31))))
+        zone_header_boxes[zid] = hboxes
         if z_title and z_sub and z.get("title_align") != "center":
             avail_zw = z["w"] - 40
             est_tw = estimate_font_width(z_title, zt_fs)
@@ -564,6 +643,7 @@ def lint_architecture(spec: dict[str, Any], zones: dict[str, dict[str, Any]], w_
                     f"Zone '{zid}' title and subtitle ({est_tw:.0f}px + {est_sw:.0f}px + 16px) exceed header width ({avail_zw}px)."
                 )
 
+    badge_boxes: list[tuple[str, str, tuple[float, float, float, float]]] = []
     for idx, c in enumerate(cards):
         cid = _resolve_el_id(c, "card", idx)
         z = zones.get(c["zone"])
@@ -595,6 +675,18 @@ def lint_architecture(spec: dict[str, Any], zones: dict[str, dict[str, Any]], w_
         pill_w = max(46, int(estimate_text_width(b_text, 10.8, 6.8) + 18)) if b_text else 0
         avail_title_w = c["w"] - tx_offset - (pill_w + 14 if b_text else right_pad)
         avail_sub_w = c["w"] - tx_offset - right_pad
+
+        if b_text:
+            px1 = float(c["x"] + c["w"] - pill_w - 10)
+            py1 = float(c["y"] - 10)
+            px2 = px1 + pill_w
+            py2 = float(c["y"] + 10)
+            badge_boxes.append((cid, c["zone"], (px1, py1, px2, py2)))
+            for label, (hx1, hy1, hx2, hy2) in zone_header_boxes.get(c["zone"], []):
+                if px1 < hx2 + 4 and px2 > hx1 - 4 and py1 < hy2 + 4 and py2 > hy1 - 4:
+                    warnings.append(
+                        f"Card '{cid}' protruding badge pill collides with or crowds zone '{c['zone']}' {label}."
+                    )
 
         for ln in title_lines:
             est_w = estimate_font_width(ln, t_fs)
@@ -628,13 +720,41 @@ def lint_architecture(spec: dict[str, Any], zones: dict[str, dict[str, Any]], w_
             ):
                 warnings.append(f"Cards '{aid}' and '{bid}' overlap.")
 
-    known_targets = set(zones.keys()) | {_resolve_el_id(c, "card", i) for i, c in enumerate(cards)}
+    # Protruding badge pill vs. sibling cards (vertical gutter >= 6px)
+    card_rects = [
+        (_resolve_el_id(c, "card", i), (float(c["x"]), float(c["y"]), float(c["x"] + c["w"]), float(c["y"] + c["h"])))
+        for i, c in enumerate(cards)
+    ]
+    for cid, _, (px1, py1, px2, py2) in badge_boxes:
+        for oid, (bx1, by1, bx2, by2) in card_rects:
+            if oid == cid:
+                continue
+            if px1 < bx2 and px2 > bx1 and py1 < by2 + 6 and py2 > by1:
+                warnings.append(
+                    f"Card '{cid}' protruding badge pill overlaps or has <6px vertical clearance from card '{oid}'."
+                )
+
+    element_boxes: dict[str, tuple[float, float, float, float]] = {
+        zid: (float(z["x"]), float(z["y"]), float(z["x"] + z["w"]), float(z["y"] + z["h"]))
+        for zid, z in zones.items()
+    }
+    for cid, rect in card_rects:
+        element_boxes[cid] = rect
+    known_targets = set(element_boxes.keys())
     for idx, conn in enumerate(spec.get("connectors", [])):
-        for ep_key in ("from", "to"):
-            ep_val = str(conn.get(ep_key) or "").strip()
-            if ep_val and ep_val not in known_targets:
-                warnings.append(f"Connector #{idx} '{ep_key}' references unknown element '{ep_val}'.")
         pts = conn["points"]
+        for ep_key, pt in (("from", pts[0] if pts else None), ("to", pts[-1] if pts else None)):
+            ep_val = str(conn.get(ep_key) or "").strip()
+            if not ep_val:
+                continue
+            if ep_val not in known_targets:
+                warnings.append(f"Connector #{idx} '{ep_key}' references unknown element '{ep_val}'.")
+            elif pt is not None:
+                dist = _point_to_rect_dist(float(pt[0]), float(pt[1]), element_boxes[ep_val])
+                if dist > 12.0:
+                    warnings.append(
+                        f"Connector #{idx} '{ep_key}' endpoint ({pt[0]},{pt[1]}) is {dist:.1f}px from element '{ep_val}' bounds (max 12px)."
+                    )
         for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
             if x1 != x2 and y1 != y2:
                 warnings.append(f"Connector #{idx} has non-orthogonal segment ({x1},{y1})->({x2},{y2}).")
@@ -3716,7 +3836,7 @@ def render_png(svg_text: str, out_png: Path, w: int, h: int, scale: int, font_wa
         td_path = Path(td)
         html_path = td_path / "diagram.html"
         udir = td_path / "browser_profile"
-        html_path.write_text(html_doc, encoding="utf-8")
+        html_path.write_text(html_doc, encoding="utf-8", newline="\n")
         cmd = [
             str(browser),
             "--headless",
@@ -3747,7 +3867,113 @@ def render_png(svg_text: str, out_png: Path, w: int, h: int, scale: int, font_wa
             raise RuntimeError(f"Browser exited 0 but did not write a non-empty PNG: {out_png}")
 
 
+SUITE_META_RE = re.compile(
+    r'<script\s+id="suite-meta"\s+type="application/json">(.*?)</script>',
+    re.DOTALL,
+)
+TPL_RE = re.compile(
+    r'<template\s+id="tpl-(\d+)-(light|dark)">(.*?)</template>',
+    re.DOTALL,
+)
+DATA_EL_ID_RE = re.compile(r'data-el-id="([^"]+)"')
+
+
+def _write_saved_spec(spec: dict[str, Any], dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def verify_html_viewer(html_path: Path, *, repo_root: Path | None = None) -> tuple[dict[str, Any], int]:
+    warnings: list[str] = []
+    if not html_path.is_file():
+        summary = {"html": str(html_path), "tabs": 0, "elements": 0, "warnings": [f"HTML file not found: {html_path}"], "ok": False}
+        return summary, 2
+    text = html_path.read_text(encoding="utf-8", errors="replace")
+    m = SUITE_META_RE.search(text)
+    if not m:
+        summary = {
+            "html": str(html_path),
+            "tabs": 0,
+            "elements": 0,
+            "warnings": ['Missing <script id="suite-meta" type="application/json"> block.'],
+            "ok": False,
+        }
+        return summary, 2
+    raw_json = m.group(1).replace("<\\/", "</").replace("<\\!--", "<!--")
+    try:
+        tabs = json.loads(raw_json)
+    except json.JSONDecodeError as exc:
+        summary = {
+            "html": str(html_path),
+            "tabs": 0,
+            "elements": 0,
+            "warnings": [f"Invalid JSON in #suite-meta: {exc}"],
+            "ok": False,
+        }
+        return summary, 2
+    if not isinstance(tabs, list) or not tabs:
+        summary = {
+            "html": str(html_path),
+            "tabs": 0,
+            "elements": 0,
+            "warnings": ["#suite-meta must be a non-empty JSON array of tabs."],
+            "ok": False,
+        }
+        return summary, 2
+
+    tpl_map: dict[tuple[int, str], str] = {}
+    for tm in TPL_RE.finditer(text):
+        tpl_map[(int(tm.group(1)), tm.group(2))] = tm.group(3)
+
+    total_elements = 0
+    tab_bundles: list[dict[str, Any]] = []
+    for idx, tab in enumerate(tabs):
+        if not isinstance(tab, dict):
+            warnings.append(f"Tab #{idx} is not a JSON object.")
+            continue
+        slug = str(tab.get("slug") or tab.get("id") or f"tab-{idx}")
+        elements = tab.get("elements") if isinstance(tab.get("elements"), list) else []
+        tour = tab.get("tour") if isinstance(tab.get("tour"), list) else []
+        total_elements += len(elements)
+        tab_bundles.append({"id": str(tab.get("id") or slug), "slug": slug, "meta": elements})
+
+        for theme in ("light", "dark"):
+            svg_body = tpl_map.get((idx, theme))
+            if not svg_body or "<svg" not in svg_body:
+                warnings.append(f"[{slug}] Missing or empty <template id=\"tpl-{idx}-{theme}\"> SVG.")
+                continue
+            svg_ids = {html.unescape(eid) for eid in DATA_EL_ID_RE.findall(svg_body)}
+            for el in elements:
+                eid = str(el.get("id") or "")
+                if eid and eid not in svg_ids:
+                    warnings.append(f"[{slug}] Element '{eid}' missing data-el-id in {theme} template SVG.")
+
+        for w in _lint_source_privacy(elements):
+            warnings.append(f"[{slug}] {w}")
+        for w in _lint_tour(tour, elements):
+            warnings.append(f"[{slug}] {w}")
+        if repo_root is not None:
+            for w in _lint_source_anchors(elements, repo_root):
+                warnings.append(f"[{slug}] {w}")
+
+    warnings.extend(_lint_suite_drilldowns(tab_bundles))
+    ok = len(warnings) == 0
+    summary = {
+        "html": str(html_path),
+        "tabs": len(tabs),
+        "elements": total_elements,
+        "warnings": warnings,
+        "ok": ok,
+    }
+    return summary, (0 if ok else 2)
+
+
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(description="Render Clean SaaS technical diagrams (Architecture, Flowchart, Sequence) as SVG + 4K PNG + Interactive HTML.")
     parser.add_argument("spec", nargs="?", type=Path, help="Input JSON diagram spec file (single mode).")
     parser.add_argument("--svg", type=Path, help="Output SVG file path (single mode).")
@@ -3756,11 +3982,19 @@ def main() -> int:
     parser.add_argument("--md", type=Path, help="Output Markdown diagram guide path (single mode).")
     parser.add_argument("--suite", nargs="+", type=Path, help="Suite mode: render multiple JSON specs into --out-dir.")
     parser.add_argument("--out-dir", type=Path, help="Output directory for --suite mode.")
+    parser.add_argument("--save-spec", nargs="?", const="__AUTO__", default=None, help="Persist normalized JSON spec (default: <out>/specs/<slug>.json).")
+    parser.add_argument("--repo-root", type=Path, default=None, help="Verify repo-relative source path:line anchors against this directory.")
+    parser.add_argument("--verify-html", type=Path, default=None, help="Read-only verification of an existing interactive HTML diagram viewer.")
     parser.add_argument("--scale", type=int, default=2, help="Device scale factor for PNG (2 = 3840x2160+ UHD).")
     parser.add_argument("--font-wait-ms", type=int, default=5000, help="Virtual time budget (ms) for web fonts.")
     parser.add_argument("--no-png", action="store_true", help="Skip PNG rasterization.")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero if geometry linter reports warnings.")
     args = parser.parse_args()
+
+    if args.verify_html is not None:
+        summary, rc = verify_html_viewer(args.verify_html, repo_root=args.repo_root)
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return rc
 
     if args.scale < 1:
         print(f"Error: --scale must be >= 1 (got {args.scale})", file=sys.stderr)
@@ -3807,14 +4041,22 @@ def main() -> int:
             bundle = _build_tab_bundle(spec, slug=slug, tab_id=slug, primary_svg=svg_text, w=w, h=h)
             warnings.extend(_lint_source_privacy(bundle["meta"]))
             warnings.extend(_lint_tour(bundle["tour"], bundle["meta"]))
+            if args.repo_root is not None:
+                warnings.extend(_lint_source_anchors(bundle["meta"], args.repo_root))
             for warn in warnings:
                 msg = f"[{slug}] {warn}"
                 print(f"[LINT WARNING] {msg}", file=sys.stderr)
                 all_warnings.append(msg)
 
             svg_out = out_dir / f"{slug}.svg"
-            svg_out.write_text(svg_text, encoding="utf-8")
+            svg_out.write_text(svg_text, encoding="utf-8", newline="\n")
             print(f"SVG written: {svg_out} ({svg_out.stat().st_size} bytes, {w}x{h})")
+
+            if args.save_spec is not None:
+                spec_dir = (out_dir / "specs") if args.save_spec == "__AUTO__" else Path(args.save_spec)
+                spec_dest = spec_dir / f"{slug}.json"
+                _write_saved_spec(spec, spec_dest)
+                print(f"Spec saved: {spec_dest} ({spec_dest.stat().st_size} bytes)")
 
             if not args.no_png:
                 png_out = out_dir / f"{slug}.png"
@@ -3829,7 +4071,11 @@ def main() -> int:
             tab_bundles.append(bundle)
 
             single_html_out = out_dir / f"{slug}.html"
-            single_html_out.write_text(build_interactive_html([bundle], page_title=bundle["title"]), encoding="utf-8")
+            single_html_out.write_text(
+                build_interactive_html([bundle], page_title=bundle["title"]),
+                encoding="utf-8",
+                newline="\n",
+            )
             print(f"HTML written: {single_html_out} ({single_html_out.stat().st_size} bytes)")
 
         for dd_warn in _lint_suite_drilldowns(tab_bundles):
@@ -3837,11 +4083,15 @@ def main() -> int:
             all_warnings.append(dd_warn)
 
         index_out = out_dir / "index.html"
-        index_out.write_text(build_interactive_html(tab_bundles, page_title="Diagram Suite Viewer"), encoding="utf-8")
+        index_out.write_text(
+            build_interactive_html(tab_bundles, page_title="Diagram Suite Viewer"),
+            encoding="utf-8",
+            newline="\n",
+        )
         print(f"Suite index written: {index_out} ({index_out.stat().st_size} bytes)")
 
         readme_out = out_dir / "README.md"
-        readme_out.write_text(build_suite_readme(tab_bundles, has_png=not args.no_png), encoding="utf-8")
+        readme_out.write_text(build_suite_readme(tab_bundles, has_png=not args.no_png), encoding="utf-8", newline="\n")
         print(f"Suite guide written: {readme_out} ({readme_out.stat().st_size} bytes)")
 
         if args.strict and all_warnings:
@@ -3849,7 +4099,7 @@ def main() -> int:
         return 0
 
     if not args.spec or not args.svg:
-        parser.error("spec and --svg are required in single-diagram mode (or pass --suite ... --out-dir ...).")
+        parser.error("spec and --svg are required in single-diagram mode (or pass --suite ... --out-dir ..., or --verify-html ...).")
 
     try:
         spec = _load_spec(args.spec)
@@ -3860,12 +4110,23 @@ def main() -> int:
     bundle = _build_tab_bundle(spec, slug=args.svg.stem, tab_id=args.svg.stem, primary_svg=svg_text, w=w, h=h)
     warnings.extend(_lint_source_privacy(bundle["meta"]))
     warnings.extend(_lint_tour(bundle["tour"], bundle["meta"]))
+    if args.repo_root is not None:
+        warnings.extend(_lint_source_anchors(bundle["meta"], args.repo_root))
     for warn in warnings:
         print(f"[LINT WARNING] {warn}", file=sys.stderr)
 
     args.svg.parent.mkdir(parents=True, exist_ok=True)
-    args.svg.write_text(svg_text, encoding="utf-8")
+    args.svg.write_text(svg_text, encoding="utf-8", newline="\n")
     print(f"SVG written: {args.svg} ({args.svg.stat().st_size} bytes, {w}x{h})")
+
+    if args.save_spec is not None:
+        if args.save_spec == "__AUTO__":
+            spec_dest = args.svg.parent / "specs" / f"{args.svg.stem}.json"
+        else:
+            raw_dest = Path(args.save_spec)
+            spec_dest = (raw_dest / f"{args.svg.stem}.json") if raw_dest.is_dir() else raw_dest
+        _write_saved_spec(spec, spec_dest)
+        print(f"Spec saved: {spec_dest} ({spec_dest.stat().st_size} bytes)")
 
     rendered_png: Path | None = None
     if not args.no_png and args.png:
@@ -3880,7 +4141,11 @@ def main() -> int:
 
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
-        args.html.write_text(build_interactive_html([bundle], page_title=bundle["title"]), encoding="utf-8")
+        args.html.write_text(
+            build_interactive_html([bundle], page_title=bundle["title"]),
+            encoding="utf-8",
+            newline="\n",
+        )
         print(f"HTML written: {args.html} ({args.html.stat().st_size} bytes)")
 
     if args.md:
@@ -3893,7 +4158,7 @@ def main() -> int:
             html_path=args.html,
             png_path=rendered_png,
         )
-        args.md.write_text(md_text, encoding="utf-8")
+        args.md.write_text(md_text, encoding="utf-8", newline="\n")
         print(f"Markdown written: {args.md} ({args.md.stat().st_size} bytes)")
 
     if args.strict and warnings:

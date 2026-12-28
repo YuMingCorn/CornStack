@@ -243,6 +243,153 @@ class TestCheckPs1ParityCLI(unittest.TestCase):
                     self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
                     self.assertIn(expected_msg, res.stdout)
 
+    def test_missing_corn_mode_route_or_claude_argument_hint_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            cm = root / "skills" / "corn-mode" / "SKILL.md"
+            cm.write_text(
+                cm.read_text(encoding="utf-8").replace("| Sample | `../sample-skill/SKILL.md` |\n", ""),
+                encoding="utf-8",
+                newline="\n",
+            )
+            r1 = _run_check(root)
+            self.assertEqual(r1.returncode, 1, r1.stdout + r1.stderr)
+            self.assertIn("missing route/index pointer '../sample-skill/SKILL.md'", r1.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            cm = root / "skills" / "corn-mode" / "SKILL.md"
+            cm.write_text(
+                cm.read_text(encoding="utf-8").replace("| Build | [`playbooks/build.md`](playbooks/build.md) |\n", ""),
+                encoding="utf-8",
+                newline="\n",
+            )
+            r2 = _run_check(root)
+            self.assertEqual(r2.returncode, 1, r2.stdout + r2.stderr)
+            self.assertIn("missing route pointer 'playbooks/build.md'", r2.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            _write(
+                root / "targets" / "claude" / "skills" / "corn-mode" / "SKILL.md",
+                "---\nname: corn-mode\ndescription: \"Router.\"\nargument-hint: \"[task]\"\n---\n",
+            )
+            _write(
+                root / "targets" / "claude" / "skills" / "sample-skill" / "SKILL.md",
+                "---\nname: sample-skill\ndescription: \"Sample.\"\n---\n",
+            )
+            r3 = _run_check(root)
+            self.assertEqual(r3.returncode, 1, r3.stdout + r3.stderr)
+            self.assertIn("targets/claude/skills/sample-skill/SKILL.md: missing 'argument-hint'", r3.stdout)
+
+    def test_description_budget_anti_enumeration_roadmap_and_evals_ratchet(self) -> None:
+        # 1. corn-mode description exceeding 400 chars or enumerating another /skill fails
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            cm = root / "skills" / "corn-mode" / "SKILL.md"
+            cm.write_text(
+                cm.read_text(encoding="utf-8").replace(
+                    'description: "Entrypoint router. Use only when the user types /corn-mode."',
+                    'description: "Entrypoint router for /sample-skill. Use only when the user types /corn-mode."',
+                ),
+                encoding="utf-8",
+                newline="\n",
+            )
+            r_enum = _run_check(root)
+            self.assertEqual(r_enum.returncode, 1, r_enum.stdout + r_enum.stderr)
+            self.assertIn("must not enumerate '/sample-skill'", r_enum.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            pj = root / "plugin.json"
+            data = json.loads(pj.read_text(encoding="utf-8"))
+            data["description"] = data["description"] + " " + ("x" * 350)
+            pj.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+            r_len = _run_check(root)
+            self.assertEqual(r_len.returncode, 1, r_len.stdout + r_len.stderr)
+            self.assertIn("plugin.json: description exceeds 400 chars", r_len.stdout)
+
+        # 2. docs/roadmap.md missing standalone skill fails
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            _write(root / "docs" / "roadmap.md", "# Roadmap\n\nNo skills listed yet.\n")
+            r_rm = _run_check(root)
+            self.assertEqual(r_rm.returncode, 1, r_rm.stdout + r_rm.stderr)
+            self.assertIn("docs/roadmap.md: missing standalone skill '/sample-skill'", r_rm.stdout)
+
+        # 3. evals/ ratchet rejects new skill missing evals/<name>.md, passes when present
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            _write(root / "evals" / "corn-mode-orchestration.md", "# Eval\n")
+            _write(root / "evals" / "principle-alpha.md", "# Eval\n")
+            r_eval_miss = _run_check(root)
+            self.assertEqual(r_eval_miss.returncode, 1, r_eval_miss.stdout + r_eval_miss.stderr)
+            self.assertIn("missing eval scenario 'evals/sample-skill.md'", r_eval_miss.stdout)
+
+            _write(root / "evals" / "sample-skill.md", "# Eval\n")
+            r_eval_ok = _run_check(root)
+            self.assertEqual(r_eval_ok.returncode, 0, r_eval_ok.stdout + r_eval_ok.stderr)
+
+    def test_skills_arch_md_and_html_parity_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _build_minimal_repo(root)
+            # Stale skills-arch.md (wrong counts + missing skills/sample-skill/SKILL.md)
+            _write(
+                root / "docs" / "diagrams" / "skills-arch.md",
+                "# Arch\n\n"
+                "> 99 \u500b\u6280\u80fd\uff081 Mode / 9 Skills / 1 Principles\uff09\u00b7 1 Playbooks \u00b7 1 Subagents\n",
+            )
+            r_md = _run_check(root)
+            self.assertEqual(r_md.returncode, 1, r_md.stdout + r_md.stderr)
+            self.assertIn("docs/diagrams/skills-arch.md: says 99 total skills, the repo has 3", r_md.stdout)
+            self.assertIn("missing grounding evidence for standalone skill 'skills/sample-skill/SKILL.md'", r_md.stdout)
+
+            # Fix skills-arch.md, add broken skills-arch.html (pointing to nonexistent source file)
+            _write(
+                root / "docs" / "diagrams" / "skills-arch.md",
+                "# Arch\n\n"
+                "> 3 \u500b\u6280\u80fd\uff081 Mode / 1 Skills / 1 Principles\uff09\u00b7 1 Playbooks \u00b7 1 Subagents\n"
+                "| **Sample** | card | `skills/sample-skill/SKILL.md:1` | ok |\n",
+            )
+            bad_meta = [
+                {
+                    "id": "arch",
+                    "slug": "arch",
+                    "elements": [
+                        {"id": "c1", "source": ["skills/does-not-exist/SKILL.md:1"]},
+                    ],
+                    "tour": [],
+                }
+            ]
+            _write(
+                root / "docs" / "diagrams" / "skills-arch.html",
+                f'<!doctype html><template id="tpl-0-light"><svg><g data-el-id="c1"></g></svg></template>'
+                f'<template id="tpl-0-dark"><svg><g data-el-id="c1"></g></svg></template>'
+                f'<script id="suite-meta" type="application/json">{json.dumps(bad_meta)}</script>',
+            )
+            r_html = _run_check(root)
+            self.assertEqual(r_html.returncode, 1, r_html.stdout + r_html.stderr)
+            self.assertIn("render_diagram.py --verify-html failed", r_html.stdout)
+
+            # Fix HTML source anchor -> PASS
+            bad_meta[0]["elements"][0]["source"] = ["skills/sample-skill/SKILL.md:1"]
+            _write(
+                root / "docs" / "diagrams" / "skills-arch.html",
+                f'<!doctype html><template id="tpl-0-light"><svg><g data-el-id="c1"></g></svg></template>'
+                f'<template id="tpl-0-dark"><svg><g data-el-id="c1"></g></svg></template>'
+                f'<script id="suite-meta" type="application/json">{json.dumps(bad_meta)}</script>',
+            )
+            r_ok = _run_check(root)
+            self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
