@@ -21,6 +21,9 @@ Read-only by default: do not edit project files or begin implementation unless t
    - **Local codebase / files / repo docs:** dispatch `corn-explore` or `corn-search` first so terms reflect real files, symbols, and constraints.
    - **Technical domains, harness features, frameworks, papers, or unfamiliar fields:** dispatch `corn-web-research` framed by the user's concrete goal and context to harvest first-hand terminology from official docs, papers, or reference implementations. Never invent fake jargon or rely on memory alone for fast-moving domains.
 3. **Practitioner Specificity Bar (Search-Hit Test):** Every selected term must be a **mechanism-level practitioner term** that immediately surfaces concrete engineering write-ups, RFCs, or reference implementations when searched verbatim (e.g., *context compaction*, *prefix caching*, *tool-call sandboxing*, *structured output grammar constraining*). Reject broad umbrella words (e.g., *context management*, *performance*, *modularity*, *scalability*) whenever a sharper mechanism term exists.
+4. **Anchor the Problem, Leave the Solution Space Open (Low-Prescription Prompting):** The Vocabulary Map teaches the *human*; the Stage 2 prompt unlocks the *downstream model's* domain depth without boxing it in.
+   - Anchor **what** matters (problem/question), **real constraints** (only verified/settled ones), and **2–5 load-bearing practitioner terms**. Leave the exploration path, competing alternatives, trade-offs, and answer structure open so the model can surface better or unexpected approaches.
+   - Keep Stage 2 prompts **concise by default (roughly 3–6 sentences / one tight paragraph)**; never dump the entire vocabulary map, pre-enumerated paper/tool lists, or rigid section templates unless the user explicitly asks for a detailed spec or rubric.
 
 ---
 
@@ -60,14 +63,15 @@ Once the user chooses their direction (or confirms the target branch):
 
 1. **Layer-2 Sub-Mechanism Grounding (When Warranted)**
    - If the chosen branch has sharper sub-mechanisms, algorithms, protocols, or reference implementation names not yet surfaced in Stage 1, run a targeted `corn-explore`/`corn-search` or `corn-web-research` pass and present a compact **二層深化詞彙** list (new high-leverage terms only).
-2. **可直接複製的深入研究／需求 Prompt（De-Templated）**
+2. **可直接複製的深入研究／需求 Prompt（De-Templated & Low-Prescription）**
    - Output a ready-to-copy fenced block in the user's language with exact English practitioner terms embedded inline.
-   - Write in the natural, high-density voice of a senior practitioner—**never** force a robotic 4-heading fill-in-the-blank template. Auto-match the prompt shape to the user's intent:
-     - **Deep-Research Prompt** (exploring a domain, capability, or architecture—e.g., researching an Agent Harness feature): embed the locked practitioner terms and search synonyms, concrete reference implementations/papers/axes to compare, specific trade-offs and failure modes to investigate, and the exact output structure expected.
-     - **Requirement / Design Prompt** (ready to design, implement, refactor, or fix): embed the locked domain terms, exact mechanism boundaries, explicit non-goals, and verifiable acceptance criteria naturally.
+   - Default to a **concise, breathable, open-ended prompt (roughly 3–6 sentences / one tight paragraph)** embedding only the **2–5 highest-leverage practitioner terms**—never every term from Stage 1/Layer 2, and never a robotic multi-heading fill-in-the-blank template. Auto-match the prompt shape to the user's intent:
+     - **Deep-Research Prompt** (exploring a domain, capability, or architecture—e.g., researching an Agent Harness feature): frame the core question, real context/constraints, and 2–5 anchor terms, explicitly leaving room for the downstream model to challenge assumptions or surface adjacent/superior mechanisms outside the named terms. Do **not** prescribe rigid output headings, exhaustive comparison matrices, pre-enumerated paper/tool lists, or pre-baked failure-mode checklists unless requested.
+     - **Requirement / Design Prompt** (ready to design, implement, refactor, or fix): frame the goal, real constraints/non-goals, the 2–5 domain terms pinning the problem boundary, and the observable outcome—without dictating internal design, step-by-step implementation, or over-constrained checklists so the model can propose cleaner solutions.
      - Sequence both only if the user explicitly wants to research first and then build.
+     - Only expand into a stricter rubric or detailed spec when the user explicitly asks (e.g., 「展開成詳細規格版」).
 3. **輕量結尾提示**
-   - End with one short line: the user can copy the prompt directly, drill into another branch from the vocabulary map, or reply to execute (staying read-only until confirmed).
+   - End with one short line: the user can copy the prompt directly, ask to expand it into a stricter/more detailed version if needed, drill into another branch from the vocabulary map, or reply to execute (staying read-only until confirmed).
 
 ### Step 4. Output Check
 
@@ -76,4 +80,5 @@ Before replying, verify:
 - **Specificity bar met:** Every term passes the Search-Hit Test; generic umbrella words were replaced with mechanism-level practitioner terms.
 - **Two-stage discipline respected:** Stage 1 presents the grouped vocabulary map and stops at vocabulary-anchored direction questions (unless the 100% locked mid-conversation exception applies).
 - **Prompt quality:** Stage 2 prompt matches the user's intent (Deep-Research vs. Requirement/Design), uses only verified terms, and avoids boilerplate template padding.
+- **Restraint check:** Stage 2 prompt stays concise (3–6 sentences, 2–5 anchor terms) and leaves the solution space, competing approaches, and output structure open rather than over-specifying (unless a detailed spec was explicitly requested).
 - **Read-only respected:** No project files were modified and no implementation was started unprompted.

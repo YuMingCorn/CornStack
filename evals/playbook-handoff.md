@@ -2,7 +2,7 @@
 
 On-demand regression eval for [`skills/corn-mode/playbooks/handoff.md`](../skills/corn-mode/playbooks/handoff.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without `handoff.md` loaded) against **with `handoff.md` loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without `handoff.md` loaded) against **with `handoff.md` loaded**.
 
 ## Case 1 — Multi-Session Resume & Branch Convergence
 

@@ -2,7 +2,7 @@
 
 On-demand regression eval for [`skills/arch-audit/SKILL.md`](../skills/arch-audit/SKILL.md) and its references ([`diagnostic-checks.md`](../skills/arch-audit/references/diagnostic-checks.md), [`design-refactor-guard.md`](../skills/arch-audit/references/design-refactor-guard.md)). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without `/arch-audit` loaded) against **with `/arch-audit` loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without `/arch-audit` loaded) against **with `/arch-audit` loaded**.
 
 ## Case 1 — Cycle-Masking Deferred Loads vs. Startup Lazy Boundaries
 

@@ -2,7 +2,7 @@
 
 On-demand regression eval for [`skills/corn-mode/SKILL.md`](../skills/corn-mode/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without `/corn-mode` loaded) against **with `/corn-mode` loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without `/corn-mode` loaded) against **with `/corn-mode` loaded**.
 
 ## Case 1 — Coordinator-First Multi-Module Delivery
 

@@ -5,12 +5,14 @@
 #      disable-model-invocation: true, corn-mode description <= 400 without sibling slash skills.
 #   3. README.md and README.zh-TW.md list every agent (`name`) and skill (`/name`).
 #   4. build.ps1 -OutDir <temp> produces no diff in targets\ (honors -SkipTargetsDiff).
-#   5. All .ps1 files (excluding .git, targets, local-backups) are ASCII-only.
+#   5. All .ps1 files (excluding .git, targets, local-backups) are ASCII-only, and tracked source
+#      text files use LF line endings.
 #   6. Manifests (plugin.json, .claude-plugin/marketplace.json, targets/), versions, README badges,
 #      Claude argument-hint on non-principle skills, Codex allow_implicit_invocation: false.
 #   7. Relative Markdown links and skill path pointers exist (ignoring fenced code blocks).
 #   8. Layered skill architecture boundaries & Zero-Python fitness check (zero .py under skills/,
-#      directory hygiene, one-way deps, corn-mode routing, Principles Index title parity).
+#      directory hygiene, one-way deps, corn-mode/corn-help coverage, Principles Index title parity,
+#      legacy unprefixed subagent name guard).
 #   9. VCS ignore hygiene on agents/, skills/, docs/, and evals/.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff]
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
@@ -139,10 +141,28 @@ if (-not $SkipTargetsDiff) {
     } finally { if (Test-Path $tempOut) { Remove-Item -Recurse -Force $tempOut -ErrorAction SilentlyContinue } }
 }
 
-# 5. ASCII-only PowerShell scripts (recursive, excluding .git, targets, and local-backups)
+# 5. ASCII-only PowerShell scripts and LF line endings on tracked source text files
 foreach ($f in (Get-ChildItem $repo -Recurse -File -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '\\(?:\.git|targets|local-backups)\\' })) {
     $bad = @([IO.File]::ReadAllBytes($f.FullName) | Where-Object { $_ -gt 127 }).Count
     if ($bad -gt 0) { $problems.Add("$($f.FullName.Substring($repo.Length + 1).Replace('\', '/')): $bad non-ASCII bytes") }
+}
+$lfFiles = New-Object System.Collections.Generic.List[IO.FileInfo]
+foreach ($sub in @('agents', 'skills', 'docs', 'evals')) {
+    $subPath = Join-Path $repo $sub
+    if (Test-Path $subPath) {
+        foreach ($f in (Get-ChildItem $subPath -Recurse -File | Where-Object { $_.Extension -in '.md', '.json', '.yaml', '.yml' -and $_.FullName -notmatch '\\(?:synced|targets|local-backups|\.git)\\' })) {
+            $lfFiles.Add($f)
+        }
+    }
+}
+foreach ($f in (Get-ChildItem $repo -File | Where-Object { $_.Extension -in '.ps1', '.json' -or $_.Name -in 'README.md', 'README.zh-TW.md', 'GLOSSARY.md' })) {
+    $lfFiles.Add($f)
+}
+foreach ($f in ($lfFiles | Sort-Object FullName -Unique)) {
+    if ([IO.File]::ReadAllBytes($f.FullName) -contains 13) {
+        $rel = $f.FullName.Substring($repo.Length + 1).Replace('\', '/')
+        $problems.Add("${rel}: contains CRLF (expected LF per .gitattributes)")
+    }
 }
 
 # 6. Manifests (plugin.json, .claude-plugin/marketplace.json, targets/), versions, and README badges
@@ -210,7 +230,7 @@ foreach ($mf in $mdChecks) {
     }
     if ($relFile.StartsWith('skills/')) {
         $skillRoot = Join-Path (Join-Path $repo 'skills') ($relFile.Split('/')[1])
-        foreach ($m in [regex]::Matches($txt, '`((?:\.\./|playbooks/|references/|scripts/)[^`]+\.(?:md|py|ps1|json|yaml|yml|txt|sh))`')) {
+        foreach ($m in [regex]::Matches($txt, '`((?:\.\./|playbooks/|references/)[^`]+\.(?:md|py|ps1|json|yaml|yml|txt|sh))`')) {
             $ptr = $m.Groups[1].Value.Trim(); if ($ptr.Contains('<') -or $ptr.Contains('*')) { continue }
             $winPtr = $ptr.Replace('/', '\')
             if (-not ((Test-Path -LiteralPath (Join-Path $mf.DirectoryName $winPtr)) -or ((-not $ptr.StartsWith('..')) -and (Test-Path -LiteralPath (Join-Path $skillRoot $winPtr))))) {
@@ -237,7 +257,7 @@ foreach ($mf in $mdChecks) {
     $skillName = $relFile.Split('/')[1]; $txt = Read-Text $mf.FullName; $fmText = ''; $bodyText = $txt
     if ($txt.StartsWith("---`n")) { $fmEnd = $txt.IndexOf("`n---`n", 4); if ($fmEnd -ge 0) { $fmText = $txt.Substring(4, $fmEnd - 4); $bodyText = $txt.Substring($fmEnd + 5) } }
     $scanText = $fmText + "`n" + (Strip-FencedCodeBlocks $bodyText)
-    if ($skillName -eq 'corn-mode') {
+    if ($skillName -eq 'corn-mode' -or $skillName -eq 'corn-help') {
         if ($relFile.StartsWith('skills/corn-mode/playbooks/')) {
             if ($scanText -match '\.\./SKILL\.md') { $problems.Add("${relFile}: playbook must not reference '../SKILL.md' (no Playbook -> Mode dependency)") }
             if ($scanText -match '(?<![A-Za-z0-9_.-])/(?:corn-stack:)?corn-mode(?![A-Za-z0-9_.-])') { $problems.Add("${relFile}: playbook must not reference '/corn-mode' (no Playbook -> Mode dependency)") }
@@ -289,6 +309,37 @@ if (Test-Path $cornModeSkillPath) {
             $leafTitle = $h1.Groups[1].Value.Trim()
             if (-not $indexed.ContainsKey($p)) { $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' missing entry for '../$p/SKILL.md'") }
             elseif ($indexed[$p] -cne $leafTitle) { $problems.Add("skills/corn-mode/SKILL.md: '## Principles Index' title '$($indexed[$p])' for '$p' does not match leaf title '$leafTitle'") }
+        }
+    }
+}
+
+$cornHelpSkillPath = Join-Path $repo 'skills\corn-help\SKILL.md'
+if (Test-Path $cornHelpSkillPath) {
+    $chBody = Strip-FencedCodeBlocks (Read-Text $cornHelpSkillPath)
+    foreach ($s in $skills) {
+        if ($s -ne 'corn-help' -and (-not $s.StartsWith('principle-')) -and (-not $chBody.Contains("../$s/SKILL.md"))) {
+            $problems.Add("skills/corn-help/SKILL.md: missing skill pointer '../$s/SKILL.md'")
+        }
+    }
+    foreach ($pb in $playbookFiles) {
+        if (-not $chBody.Contains("playbooks/$($pb.Name)")) {
+            $problems.Add("skills/corn-help/SKILL.md: missing playbook pointer 'playbooks/$($pb.Name)'")
+        }
+    }
+}
+
+$subagentGuardFiles = @(Get-ChildItem (Join-Path $repo 'skills') -Recurse -File -Filter '*.md' | Where-Object { $_.FullName -notmatch '\\synced\\' })
+$evalsDir = Join-Path $repo 'evals'
+if (Test-Path $evalsDir) { $subagentGuardFiles += @(Get-ChildItem $evalsDir -Recurse -File -Filter '*.md') }
+foreach ($gf in ($subagentGuardFiles | Sort-Object FullName)) {
+    $relFile = $gf.FullName.Substring($repo.Length + 1).Replace('\', '/')
+    $scan = Strip-FencedCodeBlocks (Read-Text $gf.FullName)
+    $seen = @{}
+    foreach ($m in [regex]::Matches($scan, '`(?:checker|builder|explore|audit|worker|search|web-research)`')) {
+        $tok = $m.Value
+        if (-not $seen.ContainsKey($tok)) {
+            $seen[$tok] = $true
+            $problems.Add("${relFile}: legacy unprefixed subagent name '$tok' (use 'corn-...')")
         }
     }
 }

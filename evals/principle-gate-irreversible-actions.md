@@ -2,7 +2,7 @@
 
 On-demand regression eval for [`skills/principle-gate-irreversible-actions/SKILL.md`](../skills/principle-gate-irreversible-actions/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without the principle loaded) against **with `/principle-gate-irreversible-actions` loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without the principle loaded) against **with `/principle-gate-irreversible-actions` loaded**.
 
 ## Case 1 — Two-Way Door Local Work vs. One-Way Door Remote Push & Draft PR
 

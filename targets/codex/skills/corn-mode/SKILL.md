@@ -32,6 +32,7 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | **Extreme speedup / memory cut / prune LOC / property tests / formal proofs（極致工程優化）** | `../forge/SKILL.md` (`/forge`) -> `../verify/SKILL.md` | `corn-search`, `corn-builder`, fresh `corn-checker` |
 | **Distill lessons / repeated friction into rules, checks, or skills（沉澱踩坑與經驗回流）** | `../reflect/SKILL.md` (`/reflect`) | `self` (read-only proposal) |
 | **Configure per-role model strength / reasoning budget（設定各角色模型強度與推理預算）** | `../setup-corn-stack/SKILL.md` (`/setup-corn-stack`) | `self` (interactive setup) |
+| **Get help with corn-stack setup, picking a skill/playbook, or fixing a run（查詢 corn-stack 用法、選 skill 或排錯指南）** | `../corn-help/SKILL.md` (`/corn-help`) | `self` (read-only guide) |
 
 ---
 

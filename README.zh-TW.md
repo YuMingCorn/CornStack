@@ -55,6 +55,7 @@ Copy-Item -Recurse -Force targets\codex\agents\* "$HOME\.codex\agents\"; Copy-It
 | [`/forge`](./skills/forge/SKILL.md) | 依量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程強化。 |
 | [`/reflect`](./skills/reflect/SKILL.md) | 唯讀經驗沉澱迴圈，透過 A/B 上下文檔案消融移除無效規則，並將重複失效的文字規則升級為機械檢查。 |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | 互動式設定各角色子代理的模型與推理 effort（輸出 `corn-stack-models.md`）。 |
+| [`/corn-help`](./skills/corn-help/SKILL.md) | 唯讀使用指南、技能與 Playbook 選用對照、安裝檢查及常見問題排錯。 |
 
 <details>
 <summary>底層 Principles 與 Subagents（預設無版本號 inherit）</summary>

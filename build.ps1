@@ -30,6 +30,7 @@ $claudeAgentConfig = @{
 # Claude Code per-skill argument hints shown in the slash-command menu (all optional, natural language first).
 $claudeSkillHints = @{
     'arch-audit'       = "[optional path or question]"
+    'corn-help'        = "[optional question about setup, /corn-mode, skills, or troubleshooting]"
     'corn-mode'        = "[describe what you want in plain language]"
     'create-diagram'   = "[optional path, --type, or topic]"
     'doc-write'        = "[optional file, flag (--mode/--unslop-only/--drift-audit), or goal]"

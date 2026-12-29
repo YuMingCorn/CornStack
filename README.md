@@ -55,6 +55,7 @@ All skills enforce `disable-model-invocation: true` and strict downward dependen
 | [`/forge`](./skills/forge/SKILL.md) | Baseline-measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes. |
 | [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with A/B context-file ablation and escalation of repeated prose rules to mechanical checks. |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Interactive per-role subagent model and reasoning-effort setup (`corn-stack-models.md`). |
+| [`/corn-help`](./skills/corn-help/SKILL.md) | Read-only usage guide, skill/playbook picker, setup checklist, and troubleshooting reference. |
 
 <details>
 <summary>Leaf Principles and Subagents (versionless inherit default)</summary>

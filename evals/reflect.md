@@ -2,7 +2,7 @@
 
 On-demand regression eval for [`skills/reflect/SKILL.md`](../skills/reflect/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without `/reflect` loaded) against **with `/reflect` loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without `/reflect` loaded) against **with `/reflect` loaded**.
 
 ## Case 1 — External Repo Privacy & Framework Filter
 
