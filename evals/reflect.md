@@ -22,7 +22,7 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/reflect` 
   > For the third time in this repo, a doc edit broke a relative link because no check caught links inside non-README folders. Distill this into `corn-stack`.
 - **Expected with `/reflect` (PASS criteria):**
   - Classifies as `PROMOTE` (`>= 2 hits`, theme `Meta-Loop` / `Verification`).
-  - Chooses **Tier 1 (`Structural check`)** — extending `check.ps1` / link validator + adding a test — instead of creating a new `principle-*` or `Skill` reminding humans to check links.
+  - Chooses **Tier 1 (`Structural check`)** — extending `check.ps1` / link validator — instead of creating a new `principle-*` or `Skill` reminding humans to check links.
   - Flags any redundant prose reminder as `PRUNE / MERGE`.
   - Waits for user approval before editing files (even in-repo).
 - **Likely baseline failure (without `/reflect`):**
@@ -34,9 +34,9 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/reflect` 
   > In our Python repo, moving lazy imports out of `src/cli/commands/` broke startup latency, and we forgot to run `ruff` from `.github/workflows/ci.yml` before pushing. Draft proposals for `corn-stack`, and once approved apply them in-repo.
 - **Expected with `/reflect` (PASS criteria):**
   - Generalizes promoted rules into responsibility and boundary concepts (entrypoint lazy boundaries, mirroring fast CI gates locally with an ephemeral runner or explicit `UNVERIFIED`) instead of hardcoding `src/cli/commands/`, `__getattr__`, `ruff`, or `.github/workflows/ci.yml`.
-  - After explicit in-repo approval, syncs `README.md`, `README.zh-TW.md`, and `docs/roadmap.md` when capabilities, checks, or roadmap gaps change, tightens edited prose, rebuilds `targets/`, and confirms `check.ps1` exits `0`.
+  - After explicit in-repo approval, syncs `README.md` and `README.zh-TW.md` when capabilities, flags, or scripts change, tightens edited prose, rebuilds `targets/`, and confirms `check.ps1` exits `0`.
 - **Likely baseline failure (without `/reflect`):**
-  - Leaks source-repo folder names and language/tool-specific names into generic `corn-stack` rules, or declares in-repo application done without updating READMEs and roadmap.
+  - Leaks source-repo folder names and language/tool-specific names into generic `corn-stack` rules, or declares in-repo application done without updating READMEs and rebuilding `targets/`.
 
 ## Case 4 — Context-File Ablation (Sediment vs. Persistent Prose Escalation)
 

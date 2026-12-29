@@ -1,6 +1,6 @@
 ---
 name: arch-audit
-description: "Language-agnostic software architecture health audit, deterministic hotspot ranking, boundary design, safe refactoring, and continuous CI guardrails (S1-S8 with Ratchet, expiring waivers, ADR triggers, and regression-checked git_hotspots.py). Use only when the user types /arch-audit."
+description: "Language-agnostic software architecture health audit, deterministic hotspot ranking, boundary design, safe refactoring, and continuous CI guardrails (S1-S8 with Ratchet, expiring waivers, and ADR triggers). Use only when the user types /arch-audit."
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ Diagnose structural health, rank real **Hotspots** with a reproducible scoring r
 Just describe what you need in plain language (for example: "做一次完整架構健檢", "找出 `src/` 的循環依賴與死碼", "查最近常一起改卻分散在不同資料夾的檔案", or "幫我把架構邊界規則與 Ratchet / Waiver 寫進 CI"). The agent maps your request to the matching S1–S8 modules automatically.
 
 - If neither target scope nor goal is stated, default to auditing the current workspace root (read-only through Phase 3), state that scope explicitly, and proceed instead of blocking on a question.
-- **Default output location**: keep baseline JSON and audit reports in scratch/temp and present a concise summary in chat; write to `docs/arch-audit/` in the target repo only if the user asks to save them.
+- **Default output location**: keep baseline snapshots and audit reports in scratch/temp and present a concise summary in chat; write to `docs/arch-audit/` in the target repo only if the user asks to save them.
 
 ## Nine Core Principles
 
@@ -36,7 +36,7 @@ Load only the reference file(s) needed for the requested scope:
 | **S1 Inventory & Reachability** | What exists? What is unreachable dead code or a junk-drawer module? | Periodic / optional PR unused-export check | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) (read-only) |
 | **S2 Dependency Structure** | Which direction do dependencies flow? Any cycles, reverse `I` violations, or DSM crossings? | **PR-gate CI** | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) (+ optional architecture diagram) |
 | **S3 Complexity & Responsibility** | Where is cyclomatic complexity or `LCOM4` high? Which units mix concerns? | Hybrid (Ratchet complexity cap in CI; `LCOM4` periodic) | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
-| **S4 Evolutionary Coupling** | Which files always change together? How wide is change dispersion? | **Scheduled trend** (weekly/monthly `--compare`) | [`scripts/git_hotspots.py`](scripts/git_hotspots.py) + [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
+| **S4 Evolutionary Coupling** | Which files always change together? How wide is change dispersion? | **Scheduled trend** (weekly/monthly baseline diff) | Native `git log` + [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S5 Implicit Coupling** | Which dependencies are hidden (shared mutable state, config reads, magic strings, order assumptions)? | Periodic / triggered diagnosis | [`references/diagnostic-checks.md`](references/diagnostic-checks.md) |
 | **S6 Boundary Design** | How should modules be sliced, encapsulated (public surface), and recorded in ADRs? | Milestone / design review | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) (+ optional architecture diagram) |
 | **S7 Safe Refactoring** | How do we reach the target structure without breaking behavior? | On-demand refactoring wave | [`references/design-refactor-guard.md`](references/design-refactor-guard.md) + static test-suite audit + independent verification |
@@ -44,26 +44,22 @@ Load only the reference file(s) needed for the requested scope:
 
 **Re-audit triggers (re-run Phase 0–3 when any fires):** a new top-level module/service is added, scheduled S4 reports regression, a waiver expires without removal, an incident exposes unexpected cross-module coupling, or an ADR alters dependency direction.
 
-## Cross-Language S4 Measurement (`scripts/git_hotspots.py`)
+## Cross-Language S4 Measurement (Native Git Log Analysis)
 
-Prefer the bundled stdlib-only Python script (zero third-party packages; works on any Git repo regardless of programming language):
+Measure evolutionary coupling in any Git repo directly with native `git log` and shell aggregation (no bundled script required):
 
-```powershell
-uv run --no-project python -I "<skill_dir>/scripts/git_hotspots.py" "<repo_path>" `
-  --exclude "**/tests/**" --exclude "*.md" --exclude "package-lock.json" `
-  --json "<scratch>/arch-baseline.json"
-```
+- **Churn & commit stream**: run `git -C "<repo_path>" log -M --since="180 days ago" -n 500 --numstat --format="COMMIT %H %an %ae %s"` (adjust `--since` / `-n` or use `<ref>..HEAD` for post-refactor windows). Exclude non-structural noise (`**/tests/**`, `*.md`, lockfiles, generated/build outputs) via Git pathspecs (e.g., `':!**/tests/**' ':!*.md' ':!package-lock.json'`) or shell filtering *before* computing metrics.
+- **Rename-aware history**: pass `-M` on multi-file `git log` scans so renames unify across commits newest-to-oldest, and use `git -C "<repo_path>" log --follow --numstat` when tracing an individual hotspot file's full lineage (flag deleted paths as `exists: false`).
+- **Co-change pairs & dispersion**: drop bulk commits touching `> 30` analyzed files (report excluded count explicitly). Group remaining commits' file sets to find **co-change pairs** (`>= 3` co-changes and `>= 30%` coupling), map paths to logical **Modules** (subpackage prefix map or consistent directory depth), and record `avg_modules_per_commit` plus untruncated `cross_module_coupled_pairs`.
+- **Author & bugfix counts**: summarize distinct commit authors (`%an`/`%ae`) and bugfix commit counts (subjects matching `fix`, `bug`, `hotfix`, or `revert`) per module to surface knowledge silos and defect-prone hotspots.
+- **Baseline comparison**: save the Phase 0 S4 parameters (window/ref, exact exclusions, module mapping) and metrics to `<scratch>/arch-baseline.md` (or `.json`); in Phase 6 or scheduled follow-ups, re-run with identical scope and exclusions (or `<post-refactor-tag>..HEAD`) to verify deltas apples-to-apples.
 
-- Fallback to `python` if `uv` is unavailable.
-- **No-Python graceful fallback**: if Python 3.10+ is absent, run `git -C "<repo_path>" log -M --since="180 days ago" -n 500 --numstat --format="COMMIT %H"` directly to summarize top churn files and note that automated co-change clustering and rename unification were approximated.
-- **Key flags**:
-  - `--exclude <glob>` (repeatable): drop noise files (tests, docs, lockfiles, generated/build outputs) *before* bulk-commit filtering and coupling calculation.
-  - `--boundary-map <json>`: map path prefixes (`{"apps/web/src/billing": "billing"}`) to logical **Module** names instead of relying solely on fixed `--module-depth 2`.
-  - `--since-ref <git-ref>`: scan `<ref>..HEAD` (e.g., post-refactor tag) instead of `--days 180`.
-  - `--compare <baseline.json>`: compute deltas and flag any `config_mismatches` (use `--strict-compare` to exit `2` on mismatch).
-  - `--fail-on-regression` (with `--compare` and optional `--regression-tolerance 0.0`): exit `1` when `avg_modules_per_commit` or `cross_module_coupled_pairs` regresses beyond tolerance.
-- **Exit codes**: `0` pass, `1` regression detected (`--fail-on-regression`), `2` invalid input / Git error / `--strict-compare` mismatch.
-- Defaults: last **180 days** / **500 commits**, exclude bulk commits touching **> 30 analyzed files** (reported explicitly), temporal coupling pairs **>= 3 co-changes** and **>= 30% coupling**. Summary totals (`total_coupled_pairs`, `cross_module_coupled_pairs`) are computed **before** `--top` display truncation, and renames are unified newest-to-oldest across commits (deleted paths are flagged with `exists: false`).
+## Subagent Execution Lanes
+
+- **Phase 1–3 (read-only diagnosis & S6 design)**:
+  - **`>= 30` source files**: dispatch 3 parallel read-only lanes — Lane A (`corn-search`: S1 reachability + S2 dependency graph/cycles), Lane B (`corn-search`: S3 complexity/LCOM4 + S5 implicit coupling/escape hatches), Lane C (`corn-explore` or lead: S4 native `git log` churn, co-change pairs, and author/bugfix counts).
+  - **`< 30` source files**: dispatch 1 `corn-search` lane for S1–S3/S5 alongside the S4 `git log` scan.
+- **Phase 4–6 (S7 refactoring + S8 guardrails, after explicit approval)**: execute each single-kind batch via `corn-builder` and verify with a fresh read-only `corn-checker`.
 
 ## Companion Checks & Practices
 
@@ -74,6 +70,6 @@ uv run --no-project python -I "<skill_dir>/scripts/git_hotspots.py" "<repo_path>
 ## Default Execution Boundary (Phase 0–6)
 
 Follow this execution boundary across all runs:
-1. **Default stop after Phase 3**: run Phase 0 (baseline checklist + S4 JSON), Phase 1 (read-only S1–S5), Phase 2 (deterministic Hotspot ranking), and Phase 3 (S6 target structure + ADR triggers + phased migration plan), then **pause for explicit user approval**.
+1. **Default stop after Phase 3**: run Phase 0 (baseline checklist + S4 snapshot), Phase 1 (read-only S1–S5), Phase 2 (deterministic Hotspot ranking), and Phase 3 (S6 target structure + ADR triggers + phased migration plan), then **pause for explicit user approval**.
 2. **Never edit production code or CI files** until the user approves the migration plan (or explicitly asks to refactor end-to-end).
 3. After Phase 4 (S7) and Phase 5 (S8), run Phase 6 verification against the Phase 0 baseline using the 4 stop conditions (including post-refactor S4 window handling) in [`references/design-refactor-guard.md`](references/design-refactor-guard.md).

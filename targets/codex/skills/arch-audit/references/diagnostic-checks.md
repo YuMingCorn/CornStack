@@ -1,6 +1,6 @@
 # Diagnostic Checks (S1–S5, Strictly Read-Only)
 
-All five diagnostic modules are **strictly read-only**. Never edit project files during Phase 0–1. Pair every finding with reproducible evidence (`path:line`, tool output, or `git_hotspots.py` metrics) and rank relatively within the target codebase.
+All five diagnostic modules are **strictly read-only**. Never edit project files during Phase 0–1. Pair every finding with reproducible evidence (`path:line`, static tool output, or native `git log` S4 metrics) and rank relatively within the target codebase.
 
 ---
 
@@ -24,7 +24,7 @@ Assign one confidence label to every reported finding:
 
 - **`high`**: confirmed directly by an AST/compiler/static analyzer, test, or complete import/Git scan with no dynamic-indirection blind spots.
 - **`medium`**: inferred from naming/grep/partial static inspection where dynamic loading, reflection, DI, or macro-generated code could alter reachability or coupling.
-- **`low`**: heuristic guess from manual sampling or Python-absent fallback (`git log` approximation); never delete code or enforce a blocking CI rule solely on `low` confidence.
+- **`low`**: heuristic guess from manual sampling or incomplete `git log` history (e.g., shallow clone); never delete code or enforce a blocking CI rule solely on `low` confidence.
 
 ---
 
@@ -33,7 +33,7 @@ Assign one confidence label to every reported finding:
 Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apples:
 
 1. **Snapshot identity**: target repo path, scope subpath, and current `HEAD` commit SHA (plus optional refactor tag if starting S7).
-2. **S4 command & config**: exact `--days` / `--since-ref`, `--exclude` globs (tests, docs, lockfiles, generated/build outputs), `--boundary-map` file (if used), and `--json` baseline output.
+2. **S4 command & config**: exact `--since` window or `<ref>..HEAD` range, pathspec/glob exclusions (tests, docs, lockfiles, generated/build outputs), logical **Module** mapping rules, and saved baseline snapshot.
 3. **Structural counts**: S1 dead-code candidate count, S2 cycle count & reverse-`I` violation count, S3 top-percentile complexity snapshot.
 4. **Existing Safety Net status**: test command, current exit code, and pass/fail count.
 
@@ -80,18 +80,18 @@ Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apple
 
 - **Answers**: Which files actually change together over time? How wide does a single change ripple?
 - **Vocabulary**: Temporal Coupling, Change Dispersion, Shotgun Surgery, Common Closure Principle (`CCP`).
-- **Inputs**: Git commit history via `scripts/git_hotspots.py` (or native `git log -M --numstat` fallback).
+- **Inputs**: Git commit history via native `git log` (`-M --numstat --format="COMMIT %H %an %ae %s"` for multi-file churn, co-change, author, and bugfix scans; `--follow --numstat` for single-file rename lineage).
 - **Noise & Boundary Rules**:
-  - Exclude non-structural co-change noise with repeatable `--exclude` globs (e.g., `**/tests/**`, `*.md`, `*.lock`, `package-lock.json`, generated/build dirs) and record the exact globs in Phase 0 baseline.
-  - Run a **production-only Shotgun Surgery pass** scoped to the source package with `--module-depth` or `--boundary-map` matched to real subpackage depth (e.g., `src/<pkg>/<subpkg>/...`), and separate routine release/version-bump metadata (version files, changelogs, lockfiles, docs) so release noise never masks real cross-subpackage co-change.
-  - Use `--boundary-map <json>` when folder depth varies across packages or monorepo apps (instead of relying only on `--module-depth 2`).
-  - Bulk commits (> 30 analyzed files by default) are excluded and reported transparently.
-  - Deleted paths remain visible with `exists: false` (`[deleted]`) for historical honesty; cross-commit renames are unified newest-to-oldest.
+  - Exclude non-structural co-change noise with Git pathspecs or shell filtering (e.g., `':!**/tests/**'`, `':!*.md'`, `':!*.lock'`, `':!package-lock.json'`, generated/build dirs) and record the exact exclusions in the Phase 0 baseline.
+  - Run a **production-only Shotgun Surgery pass** scoped to the source package using logical module boundaries matched to real subpackage depth (e.g., `src/<pkg>/<subpkg>/...`), and separate routine release/version-bump metadata (version files, changelogs, lockfiles, docs) so release noise never masks real cross-subpackage co-change.
+  - Define an explicit path-prefix module mapping when folder depth varies across packages or monorepo apps (instead of relying on a single fixed directory depth).
+  - Filter out bulk commits (`> 30` analyzed files by default) and report excluded commits transparently.
+  - Track renames newest-to-oldest (`-M` / `--follow`), keep deleted paths visible (`exists: false` / `[deleted]`) for historical honesty, and count distinct authors plus bugfix commits (`fix`, `bug`, `hotfix`, `revert`) per module.
 - **Interpretation Rules**:
   - Files frequently changing together in different modules -> wrong boundary or hidden implicit coupling.
   - Files inside the same module that never change together -> weak cohesion.
   - High average modules touched per commit -> Shotgun Surgery signal.
-- **Output**: Co-change file pairs, full untruncated `cross_module_coupled_pairs` count, change dispersion metric (saved as baseline JSON).
+- **Output**: Co-change file pairs, full untruncated `cross_module_coupled_pairs` count, author/bugfix counts, and change dispersion metric (saved in the Phase 0 baseline snapshot).
 
 ## S5: Implicit Coupling
 

@@ -29,25 +29,17 @@ $claudeAgentConfig = @{
 
 # Claude Code per-skill argument hints shown in the slash-command menu (all optional, natural language first).
 $claudeSkillHints = @{
-    'adversarial-qa'   = "[optional target or leave blank to auto-detect]"
     'arch-audit'       = "[optional path or question]"
-    'ast-grep-guard'   = "[optional path, commit range, or rule goal]"
-    'canary-pilot'     = "[optional batch task, target list, or --plan-only]"
-    'create-diagram'   = "[optional path, --type, or topic]"
     'corn-mode'        = "[describe what you want in plain language]"
+    'create-diagram'   = "[optional path, --type, or topic]"
     'doc-write'        = "[optional file, flag (--mode/--unslop-only/--drift-audit), or goal]"
-    'dogfood'          = "[optional --init, --run, --maintain, --explore-only, or feature focus]"
     'drill-with-docs'  = "[optional question, path, --doc <path>, or --no-write]"
-    'explain-back'     = "[optional diff range, target files, or PR]"
-    'first-principle'  = "[optional problem to break down]"
-    'fix-and-guard'    = "[optional bug, --from-history, or --guard-only]"
     'forge'            = "[optional optimization goal or path]"
-    'harness-audit'    = "[optional codebase path, trace log, or benchmark results]"
     'lexicon'          = "[optional fuzzy request, topic, or path]"
     'reflect'          = "[optional focus area, diff range, or lesson notes]"
     'setup-corn-stack' = "[leave blank for interactive model setup]"
-    'test-slop-audit'  = "[optional tests path or leave blank to auto-detect]"
-    'triage'           = "[optional raw item list, --plan-only, or --stop-on-fail]"
+    'structural-guard' = "[optional path, commit range, or rule goal]"
+    'verify'           = "[optional --test-audit, --adversarial, --dogfood, or target path]"
 }
 
 # Fallback tool mapping from Antigravity tool names to Claude Code tool names.

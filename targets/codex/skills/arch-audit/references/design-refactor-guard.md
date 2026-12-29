@@ -87,7 +87,7 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
   - CI **must fail** on any waiver whose `expires_at < today`, forcing explicit resolution (fix, re-approve with updated date, or revise the rule via ADR).
 - **Governance Cadence**:
   - **PR-gate CI (fast, blocking)**: S2 dependency/cycle rules, S6 deep-import bans, Ratchet complexity caps, Waiver expiry check, optional high-confidence S1 unused-export checks.
-  - **Scheduled Trend (weekly/monthly)**: S4 `git_hotspots.py --compare <baseline.json> --strict-compare --fail-on-regression` (using consistent `--exclude` and `--boundary-map`).
+  - **Scheduled Trend (weekly/monthly)**: re-run the native `git log` S4 scan using the exact same path exclusions and **Module** mapping as the Phase 0 baseline, and flag any upward regression in `avg_modules_per_commit` or `cross_module_coupled_pairs`.
   - **Event-driven S1–S5 re-audit**: triggered when a new top-level module lands, scheduled S4 regresses, a waiver expires unresolved, or an incident exposes hidden coupling.
 - **Output**: Automated guardrail config/scripts, CI integration diff, Ratchet baseline (if brownfield), expiring waiver registry, and scheduled S4 job template.
 
@@ -95,13 +95,13 @@ Use S6 during **Phase 3 (Design)** while still read-only. Execute S7 (**Phase 4*
 
 ## Phase 6: Re-Measure & Stop Conditions
 
-Re-run structural diagnostics (`S1`, `S2`, `S3`, `S8`) immediately and check `git_hotspots.py --compare <baseline.json>` transparently (zero `config_mismatches` unless explicitly switching to `--since-ref`). Verify all four stop conditions:
+Re-run structural diagnostics (`S1`, `S2`, `S3`, `S8`) immediately and compare a fresh native `git log` S4 scan against the Phase 0 baseline transparently (identical exclusions and module mapping, unless explicitly switching to a `<post-refactor-tag>..HEAD` window). Verify all four stop conditions:
 
 1. **Zero new circular dependencies** and zero unwaived reverse-stability or deep-import violations (S2/S6).
 2. **Top-ranked Hotspots resolved** (or explicitly accepted via documented ADR / expiring waiver).
 3. **S4 Change Dispersion check** (avoid false failure from 180d pre-refactor history):
-   - **Immediate post-refactor**: run `git_hotspots.py --since-ref <post-refactor-tag>` once post-refactor feature commits accumulate, **or** record Condition #3 as `PENDING (scheduled 30–90d follow-up)` — do *not* falsely fail or silently pass against a 180-day window dominated by pre-refactor and move/split commits.
-   - **Scheduled follow-up**: confirm `avg_modules_per_commit` and `cross_module_coupled_pairs` improved or stabilized downward (`--fail-on-regression` exits `0`).
+   - **Immediate post-refactor**: run the native `git log` S4 scan over `<post-refactor-tag>..HEAD` once post-refactor feature commits accumulate, **or** record Condition #3 as `PENDING (scheduled 30–90d follow-up)` — do *not* falsely fail or silently pass against a 180-day window dominated by pre-refactor and move/split commits.
+   - **Scheduled follow-up**: confirm `avg_modules_per_commit` and `cross_module_coupled_pairs` improved or stabilized downward relative to the baseline.
 4. **Architecture Fitness Functions active in CI** (including Ratchet baseline and Waiver expiry check) and passing on the current tree (S8).
 
 If Condition #1, #2, or #4 is unmet (or Condition #3 regresses on follow-up), return to Phase 2 with the updated measurements rather than guessing.

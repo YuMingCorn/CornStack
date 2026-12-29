@@ -1,6 +1,6 @@
 # ADR 0003: Self-Contained HTML Diagram Viewer and Markdown Diagram Guide
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0005](0005-zero-python-lean-core.md)
 - **Date:** 2026-12-19 (skill renamed from `/arch-diagram` to `/create-diagram` on 2026-12-22)
 
 ## Context

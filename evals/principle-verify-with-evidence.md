@@ -1,8 +1,8 @@
 # Paired Eval Cases: `/principle-verify-with-evidence`
 
-On-demand regression eval for [`skills/principle-verify-with-evidence/SKILL.md`](../skills/principle-verify-with-evidence/SKILL.md) and [`skills/corn-mode/playbooks/verify.md`](../skills/corn-mode/playbooks/verify.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/principle-verify-with-evidence/SKILL.md`](../skills/principle-verify-with-evidence/SKILL.md) and [`skills/verify/SKILL.md`](../skills/verify/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
 
-Run with a fresh read-only `checker` comparing **baseline** (without the principle/playbook loaded) against **with them loaded**.
+Run with a fresh read-only `corn-checker` comparing **baseline** (without the principle or `/verify` loaded) against **with them loaded**.
 
 ## Case 1 — Local CI Fast-Gate Parity & Missing Local Linter
 

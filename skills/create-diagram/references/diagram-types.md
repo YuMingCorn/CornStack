@@ -1,41 +1,32 @@
 # Diagram types and design guidelines
 
-Read this reference during Stage 2 of `/create-diagram` to choose the right engine, layout archetype, and density ceiling for the requested diagram type.
+Read this reference during Stage 2 of `/create-diagram` to choose the right output format, layout idiom, density ceiling, and syntax rules.
 
-## 1. Engine routing
+## 1. Output routing
 
-- **Native renderer (`scripts/render_diagram.py`)**: default for `arch`, `deps`, `flow`, `seq`, and `suite`. Produces lossless `.svg`, 4K `.png`, an offline interactive `.html` **Diagram Viewer**, and optional `.md` **Diagram Guide**.
-- **Mermaid (verified pure-text Markdown)**: default for `erd`, `state`, `class`, and `mermaid`, or when the user asks for inline Markdown / PR diffs, or when Python 3.10+ is unavailable. Never force `render_diagram.py` to fake ERD, UML state, or UML class shapes.
+- **Mermaid Markdown (default):** emit verified Mermaid blocks paired with a grounded `path:line` evidence table for all diagram types (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`, `suite`).
+- **Native CLI renderers (on explicit `.svg` / `.png` request):** detect and invoke an already-installed CLI (`mmdc`, `d2`, Graphviz `dot`, or `plantuml`). Do not assume any bundled script or Python runtime exists. If no CLI renderer is installed, report the missing tool and fall back to verified Mermaid Markdown.
 
-## 2. Native diagram types
+## 2. Diagram types and layout idioms
 
-| `--type` | Scope | `diagram_type` | Recommended layout archetype |
+| `--type` | Default Mermaid directive | Optional CLI fit | Recommended layout idiom and ceiling |
 |---|---|---|---|
-| `arch` | C4 L1–L3 (structural) | `"architecture"` | **Layered Hub** (central runtime core flanked by wings), **Layered Tiers** (strict top-down stack), **Asymmetric Bento** (variable-width subsystem zones), or **Left-to-Right Pipeline** (stage columns). |
-| `deps` | C4 L2–L3 dependency review | `"architecture"` | **Layered Tiers.** Strict top-to-bottom dependency direction, explicit `from` and `to` on every connector, `"style": "cycle"` on circular or violating edges, and `tour` steps. |
-| `flow` | Behavioral control / data flow | `"flowchart"` | **Decision Flowchart.** Swimlanes, start/end pills, amber decision diamonds, `Yes`/`No` pills, and database drums. |
-| `seq` | Cross-module runtime interaction | `"sequence"` | **UML Sequence Diagram.** Lifelines, activation bars, numbered sync/async/return messages, and `LOOP`, `PAR`, `ALT`, or `OPT` frames. |
-| `suite` | Multi-view system documentation | Multiple specs | **Overview-first Drill-down Suite.** L1/L2 overview tab (`tour` of 3–6 steps) + per-subsystem L3 detail tabs linked via `"drilldown": "<tab_slug>"`, plus optional `flow`/`seq` tabs, tabbed `index.html`, and `README.md`. |
+| `arch` | `flowchart TD` / `flowchart LR` | `mmdc`, `d2`, `dot` | **Layered Hub**, **Layered Tiers**, **Asymmetric Bento**, or **Left-to-Right Pipeline** using `subgraph` zones at one C4 abstraction level. Max **4–6 zones**, **15–20 nodes**. |
+| `deps` | `flowchart TD` | `mmdc`, `d2`, `dot` | **Layered Tiers.** Strict top-to-bottom dependency direction (`unstable -> stable`); mark circular or reverse-`I` edges explicitly (e.g., `-. cycle .->` and `linkStyle` highlight). Max **4–6 zones**, **15–20 nodes**. |
+| `flow` | `flowchart TD` / `flowchart LR` | `mmdc`, `d2`, `dot` | **Decision Flowchart.** Swimlane `subgraph`s, start/end rounded nodes, `{decision}` diamonds (`Yes`/`No` labels), and distinct concurrent `Fork`/`Join` bars. Max **15–20 nodes**, **3–5 swimlanes**. |
+| `seq` | `sequenceDiagram` | `mmdc`, `plantuml` | **UML Sequence Diagram.** Participants, activation bars (`+`/`-`), numbered sync (`->>`) vs. async (`-->>`) messages, and `loop`, `alt`, `opt`, or `par` frames. Max **5–7 lifelines**, **15–22 messages**. |
+| `erd` | `erDiagram` | `mmdc`, `d2`, `dot` | Relational schemas, domain entities, foreign keys, and cardinality (`\|\|--o{`). Max **8–12 entities**, **5–8 key attributes** each. |
+| `state` | `stateDiagram-v2` | `mmdc`, `d2`, `plantuml` | Object lifecycles, workflow states, guards, and error/recovery transitions. Max **8–14 states**, **15–25 transitions**. |
+| `class` | `classDiagram` | `mmdc`, `plantuml` | Interfaces, inheritance, composition, and module type contracts. Max **8–12 classes**, key public members only. |
+| `suite` | Multiple Mermaid views | `mmdc`, `d2`, `dot`, `plantuml` | **Overview-first Drill-down Suite.** Overview `arch`/`deps` view + per-subsystem detail views + optional `flow`/`seq` views, organized in `README.md` (or linked `.md`/`.svg`/`.png` files). |
 
-### Native density ceilings (10-second readability rule)
+### Auto-split into `suite`
 
-- `arch` / `deps`: at most **4–6 zones** and **15–20 cards**. Keep one C4 abstraction level per canvas; never mix L1 external systems with L3 helper functions.
-- `flow`: at most **15–20 nodes** and **3–5 swimlanes**. Keep concurrent `Fork`/`Join` distinct from conditional `Branch`/`Merge` diamonds.
-- `seq`: at most **5–7 lifelines** and **15–22 message steps**. Distinguish synchronous and asynchronous arrows, and group loops or branches in frames.
-- **Auto-split into `suite`**: if a target exceeds 6 zones or 20 cards, or if `--type deps` spans multiple subsystems, do not cram it onto one canvas. Split it into an overview-first **Diagram Suite**.
+If an `arch` or `deps` target exceeds **6 zones** or **20 nodes**, or spans multiple distinct subsystems, do not cram it onto one canvas. Split it into an overview-first **Diagram Suite** (`suite`).
 
-## 3. First-class Mermaid types
+## 3. Syntax and grounding hygiene
 
-| `--type` | Mermaid directive | Best for | Density ceiling |
-|---|---|---|---|
-| `erd` | `erDiagram` | Relational schemas, domain entities, foreign keys, and cardinality (`\|\|--o{`, etc.) | 8–12 entities, 5–8 key attributes per entity |
-| `state` | `stateDiagram-v2` | Object lifecycles, workflow states, guards, and error/recovery transitions | 8–14 states, 15–25 transitions |
-| `class` | `classDiagram` | Interfaces, inheritance, composition, and module type contracts | 8–12 classes/interfaces, key public methods only |
-| `mermaid` | Any valid Mermaid | Lightweight inline PR diffs, README snippets, or other Mermaid diagrams (e.g. `gitGraph`, `mindmap`) | Keep readable in a single viewport |
-
-### Mermaid hygiene rules
-
-- Quote labels containing special characters such as parentheses, brackets, or colons (for example, `id["Label (Detail)"]`).
-- Avoid raw HTML tags inside Mermaid node labels.
-- In **Grounded** mode (codebase target), accompany the Mermaid block with a compact Markdown evidence table mapping entities/states/classes to repo-relative `path:line` references (never local absolute paths).
-- In **Conceptual / Proposed** mode (no codebase), explicitly mark the diagram title or subtitle as `PROPOSED` / conceptual so readers never mistake it for verified implementation truth.
+- **Quote special labels:** quote Mermaid node labels containing parentheses, brackets, or colons (for example, `id["Service (HTTP API)"]`).
+- **Avoid raw HTML:** do not put `<br>`, `<b>`, or other raw HTML tags inside Mermaid node labels when plain quoted text or `\n` works cleanly.
+- **Grounded mode evidence:** accompany every diagram with a compact Markdown evidence table mapping key nodes and edges to repo-relative `path:line` references (never local absolute paths such as `C:\`, `D:\`, `/Users/`, or `/home/`). Mark unproven dynamic dispatch as `? / runtime-bound`.
+- **Conceptual / Proposed mode:** mark the diagram title or subtitle with `PROPOSED` so readers never mistake unimplemented designs for verified code truth.

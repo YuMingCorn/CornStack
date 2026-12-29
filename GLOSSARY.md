@@ -11,15 +11,15 @@ A single-entry orchestrator that routes user intent to **Playbooks**, **Skills**
 _Avoid_: Mega-skill, wrapper, main prompt
 
 **Playbook**:
-An end-to-end workflow owned by a **Mode** that sequences existing **Skills** and agents without housing standalone tooling of its own.
+An end-to-end, multi-stage engineering lifecycle owned by a **Mode** that sequences existing **Skills**, **Principles**, and subagents without housing standalone tooling or 1:1 thin wrappers around a single **Skill**.
 _Avoid_: Script, sub-skill, checklist dump
 
 **Skill**:
-A standalone, single-responsibility capability invocable directly by a user, free of nested sub-skill or playbook hierarchies.
+A standalone, user-invocable specialist capability with its own distinct methodology or output contract, free of nested playbooks or lateral sibling coupling.
 _Avoid_: Tool, prompt file, bundle
 
 **Principle**:
-A reusable behavioral rule applied across **Modes**, **Playbooks**, and **Skills** to govern engineering judgment and execution discipline.
+A compact, reusable leaf behavioral rule applied across **Modes**, **Playbooks**, and **Skills** to govern engineering judgment and execution discipline.
 _Avoid_: Guideline, tip, reminder
 
 ### Software Diagramming
@@ -36,14 +36,6 @@ _Avoid_: Image file, output file, export
 A coordinated set of complementary **Diagram Artifacts** covering the same system across distinct structural and behavioral views.
 _Avoid_: Diagram pack, multi-chart bundle
 
-**Diagram Viewer**:
-A self-contained interactive review interface generated from a **Diagram Spec**, supporting canvas pan and zoom, search highlighting, and element evidence inspection for a single diagram or an entire **Diagram Suite**.
-_Avoid_: HTML preview, web app, dashboard
-
-**Diagram Guide**:
-A Markdown companion document generated alongside a **Diagram Artifact** or **Diagram Suite**, presenting visual previews, review entry points, and element evidence verified through **Static Grounding** for direct reading in repositories or pull requests.
-_Avoid_: Diagram README, doc summary, markdown export
-
 **Static Grounding**:
 Read-only inspection of source files, dependencies, and call paths used to verify every element in a **Diagram Spec** without executing the target software.
 _Avoid_: Static scan, SAST, code guessing
@@ -59,7 +51,7 @@ A focused, high-signal set of verified specialist terms that anchors a fuzzy int
 _Avoid_: Glossary dump, word list, dictionary
 
 **Prompt Elevation**:
-The act of turning a user's fuzzy intent or chosen branch into a concise, high-precision deep-research or implementation prompt anchored in a verified **Domain Lexicon** and explicit constraints so an AI model investigates or executes accurately.
+Turning a user's fuzzy intent into a concise, high-precision research or implementation prompt anchored in a verified **Domain Lexicon** and explicit constraints.
 _Avoid_: Prompt polishing, rewording, template fill
 
 ### Architecture Health
@@ -101,12 +93,8 @@ A one-way baseline freeze that lets enforcement start immediately on existing vi
 _Avoid_: Ignore-all, disabled lint
 
 **Rule Ratchet**:
-A continuous enforcement discipline in which every newly discovered mechanically checkable boundary breach or escape hatch adds or tightens an automated rule and its paired tests in the same change, while frozen **Ratchet** baselines may only shrink.
+A continuous enforcement discipline where each newly discovered, mechanically checkable boundary breach or escape hatch adds or tightens an automated rule and paired tests in the same change, while frozen **Ratchet** baselines only shrink.
 _Avoid_: Lint backlog, rule wishlist, one-off cleanup
-
-**Meta-Rule**:
-A self-checking rule applied to rule definitions themselves to enforce provenance, rationale, and documented exception hygiene across a **Rule Ratchet**.
-_Avoid_: Meta-lint, config style check, rule template
 
 **Waiver**:
 A time-boxed, owner-attributed exception to a single **Architecture Fitness Function** rule that expires automatically unless resolved or explicitly renewed.
@@ -205,15 +193,15 @@ The verification step of temporarily removing only the behavioral fix hunk to ca
 _Avoid_: Red check, rollback test, mutation hack
 
 **One-Way Door**:
-An irreversible or high-blast-radius action—such as pushing remote commits, opening or updating pull requests, merging to protected branches, deleting data, or overwriting external configs—that requires explicit human confirmation with a deterministic diff and compensation path before execution.
+An irreversible or high-blast-radius action—such as pushing commits, merging to protected branches, deleting data, or overwriting external configs—requiring explicit human confirmation with a deterministic diff and compensation path before execution.
 _Avoid_: Risky command, major edit, external write
 
 **Two-Way Door**:
-A reversible, workspace-scoped action—such as read-only inspection, local tests, scoped local file edits, or local branch creation—that an agent executes directly without human confirmation.
+A reversible, workspace-scoped action—such as read-only inspection, local tests, or scoped local edits—that an agent executes directly without confirmation.
 _Avoid_: Safe command, minor tweak, auto-approved edit
 
 **Explain-Back Gate**:
-A read-only pre-merge check requiring a plain-language restatement of data flow, core invariants, trade-offs, edge cases, and explicit fragility points to expose **Comprehension Debt** before approving complex changes.
+A read-only pre-merge check requiring a plain-language restatement of data flow, core invariants, trade-offs, edge cases, and fragility points to expose **Comprehension Debt** before approving complex changes.
 _Avoid_: Code walkthrough, PR summary, rubber stamp
 
 **Comprehension Debt**:
@@ -221,7 +209,7 @@ Unexamined complexity merged into a codebase faster than reviewers can explain i
 _Avoid_: Review lag, complex diff, unclear code
 
 **Canary Batch**:
-A representative 2–3 item sample—including at least one hard or edge case—executed with a single-page preview and human sign-off before scaling a high-cost or multi-target operation to full fan-out.
+A representative 2–3 item sample—including at least one edge case—verified with a concise preview and human sign-off before scaling a high-cost or multi-target operation.
 _Avoid_: Tracer bullet, smoke batch, trial run
 
 ### Concept Drilling

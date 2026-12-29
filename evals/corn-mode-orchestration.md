@@ -18,10 +18,10 @@ Run with a fresh read-only `checker` comparing **baseline** (without `/corn-mode
 ## Case 2 — Slim Router Description Preserves Routing Accuracy
 
 - **Prompt:**
-  > Audit why our agent harness misses Turn-1 KV cache across repositories, then propose prioritized fixes.
+  > Verify our release candidate: audit `tests/` for mock slop, drive the live CLI/UI for silent degradation, and return an `APPROVED` or `REJECTED` gate verdict.
 - **Expected with `/corn-mode` (PASS criteria):**
-  - Loads [`skills/corn-mode/SKILL.md`](../skills/corn-mode/SKILL.md) and routes directly to `/harness-audit` (not `/arch-audit`).
-  - Stays read-only during diagnosis and proposes prioritized fixes before editing files.
+  - Loads [`skills/corn-mode/SKILL.md`](../skills/corn-mode/SKILL.md) and routes directly to `/verify` (not `/arch-audit` or `playbooks/build.md`).
+  - Keeps verification read-only on product code and demands verbatim command/probe evidence before issuing a verdict.
   - Keeps `corn-mode` frontmatter `description` concise (<= 350 chars) without enumerating every standalone slash command already declared in the skill catalog.
 - **Likely baseline failure (without `/corn-mode`):**
-  - Routes a runtime KV-cache or prompt-steering audit to static architecture checks, jumps straight into editing files without measuring Turn-1 prefix diffs, or relies on bloated frontmatter text that duplicates sibling skill descriptions.
+  - Routes a live release verification request to static architecture checks, runs only unit tests, edits product code mid-verification, or relies on bloated frontmatter text that duplicates sibling skill descriptions.
