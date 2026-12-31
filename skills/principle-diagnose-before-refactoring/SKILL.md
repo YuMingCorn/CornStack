@@ -1,6 +1,6 @@
 ---
 name: principle-diagnose-before-refactoring
-description: "Trace defects to the first invalid state and map module boundaries before editing; fix root causes with the smallest clean diff. Use only when the user types /principle-diagnose-before-refactoring."
+description: "Trace defects to the first invalid state and map module boundaries before editing; fix root causes with the smallest clean diff."
 disable-model-invocation: true
 ---
 

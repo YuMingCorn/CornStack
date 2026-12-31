@@ -80,7 +80,10 @@ Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apple
 
 - **Answers**: Which files actually change together over time? How wide does a single change ripple?
 - **Vocabulary**: Temporal Coupling, Change Dispersion, Shotgun Surgery, Common Closure Principle (`CCP`).
-- **Inputs**: Git commit history via native `git log` (`-M --numstat --format="COMMIT %H %an %ae %s"` for multi-file churn, co-change, author, and bugfix scans; `--follow --numstat` for single-file rename lineage).
+- **Inputs**: Git commit history via native `git log`:
+  - Multi-file churn, co-change, author, and bugfix scan: `git -C "<repo_path>" log -M --since="180 days ago" -n 500 --numstat --format="COMMIT %H %an %ae %s"` (adjust `--since` / `-n` or use `<ref>..HEAD` for post-refactor windows).
+  - Individual hotspot lineage: `git -C "<repo_path>" log --follow --numstat`.
+  - Save the Phase 0 S4 parameters (window/ref, exact exclusions, module mapping) and metrics to `<scratch>/arch-baseline.md` (or `.json`) so Phase 6 compares apples-to-apples.
 - **Noise & Boundary Rules**:
   - Exclude non-structural co-change noise with Git pathspecs or shell filtering (e.g., `':!**/tests/**'`, `':!*.md'`, `':!*.lock'`, `':!package-lock.json'`, generated/build dirs) and record the exact exclusions in the Phase 0 baseline.
   - Run a **production-only Shotgun Surgery pass** scoped to the source package using logical module boundaries matched to real subpackage depth (e.g., `src/<pkg>/<subpkg>/...`), and separate routine release/version-bump metadata (version files, changelogs, lockfiles, docs) so release noise never masks real cross-subpackage co-change.
@@ -91,7 +94,7 @@ Record these fields before Phase 1 so Phase 6 can verify changes apples-to-apple
   - Files frequently changing together in different modules -> wrong boundary or hidden implicit coupling.
   - Files inside the same module that never change together -> weak cohesion.
   - High average modules touched per commit -> Shotgun Surgery signal.
-- **Output**: Co-change file pairs, full untruncated `cross_module_coupled_pairs` count, author/bugfix counts, and change dispersion metric (saved in the Phase 0 baseline snapshot).
+- **Output**: Co-change file pairs (`>= 3` co-changes and `>= 30%` coupling), full untruncated `cross_module_coupled_pairs` count, author/bugfix counts, and `avg_modules_per_commit` change dispersion metric (saved in the Phase 0 baseline snapshot).
 
 ## S5: Implicit Coupling
 

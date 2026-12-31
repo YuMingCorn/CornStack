@@ -2,7 +2,7 @@
 
 # corn-stack `v0.6.0`
 
-`corn-stack` 是給 Antigravity CLI（`agy`）、Claude Code 與 Codex 使用的 Zero-Python 純自然語言 agent stack，包含角色化 subagent 與可重複使用的 skill。整體依嚴格單向的四層架構（`Mode -> Playbooks -> Skills -> Principles`）組織，共用專有名詞定義在 [GLOSSARY.md](./GLOSSARY.md)。
+`corn-stack` 是給 Antigravity CLI（`agy`）、Claude Code 與 Codex 使用的 Zero-Python 純自然語言 agent stack，包含角色化 subagent 與可重複使用的 skill。整體依嚴格單向的四層架構（`Mode -> Playbooks -> Skills -> Principles`）組織，共用專有名詞定義在 [GLOSSARY.md](./GLOSSARY.md)，公開納入標準與刻意排除邊界記錄在 [SCOPE.md](./SCOPE.md)。
 
 ## 快速開始
 
@@ -71,8 +71,8 @@ flowchart TD
 整個 repo 遵循三項核心邊界：
 
 - **Zero-Python skill 核心。** `skills/` 內不含任何 `.py` 檔或內建執行腳本，技能直接運用本機 shell、`git`、Mermaid 與目標專案既有的工具。repo 根目錄的 `build.ps1` 與 `check.ps1` 則維持確定性的 PowerShell 維護腳本。
-- **明確呼叫與角色隔離。** 所有 skill 皆設為 `disable-model-invocation: true`，不會在一般對話中自動觸發。7 個 `corn-*` subagent 將唯讀搜尋、驗證與寫入角色分開，預設採用無版本號的 `inherit`。
-- **單一真相來源。** 修改來源一律在 `agents/`、`skills/` 與 `plugin.json`，由 `build.ps1` 產生 `targets/claude` 與 `targets/codex`，並以 `check.ps1` 驗證分層邊界、連結與 manifest 一致性。
+- **明確呼叫與角色隔離。** 所有 skill 皆設為 `disable-model-invocation: true`（Codex 亦設 `allow_implicit_invocation: false`），不會在一般對話中自動觸發。跨層路由依 [`skills/corn-mode/references/harness-adapter.md`](./skills/corn-mode/references/harness-adapter.md) 直接讀取目標檔（禁止透過 `Skill` tool 互呼），7 個 `corn-*` subagent 落實唯讀與寫入隔離、Non-Forked Fresh Context 及無版本號的 `inherit`。
+- **單一真相來源。** 修改來源一律在 `agents/`、`skills/` 與 `plugin.json`，由 `build.ps1` 產生 `targets/claude` 與 `targets/codex`，並以 `check.ps1`（含 `-SelfTest` 與 `.github/workflows/check.yml`）驗證分層邊界、目標包連結、體積 Ratchet、YAML 安全、`evals/` 覆蓋與 manifest 一致性。
 
 ## 路由與使用範例
 
@@ -86,10 +86,10 @@ flowchart TD
 
 | Playbook | 範圍與常用選項 |
 |---|---|
-| [`build`](./skills/corn-mode/playbooks/build.md) | 端對端功能開發，包含範圍規劃、Canary Batch 預檢、設計檢核、獨立驗證與條件式 Explain-Back Gate。 |
-| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | 最小 repro、root cause 修復、Sibling Audit、Defect Guard 與精準 Revert Proof。支援 `--guard-only` 與 `--from-history`。 |
-| [`triage`](./skills/corn-mode/playbooks/triage.md) | 將混合的 bug、feature 與改善項目拆成獨立 Work Item 並依序交付。支援 `--plan-only` 與 `--stop-on-fail`。 |
-| [`handoff`](./skills/corn-mode/playbooks/handoff.md) | 從即時 `git`、PR 與 CI 狀態整理交接清單，處理暫停、接續開發，並在確認後清理 branch 或 worktree。 |
+| [`build`](./skills/corn-mode/playbooks/build.md) | 端對端功能開發，包含指標式平行探索、4 行 Throughput Checkpoint、Canary Batch 預檢、設計檢核、非 fork 獨立驗證與條件式 Explain-Back Gate。 |
+| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | 最小 repro、root cause 修復、Sibling Audit、Defect Guard、精準 Revert Proof 與全新非 fork 驗證。支援 `--guard-only` 與 `--from-history`。 |
+| [`triage`](./skills/corn-mode/playbooks/triage.md) | 將混合的 bug、feature 與改善項目拆成獨立 Work Item，以平行唯讀查證並採逐項重置上下文依序交付。支援 `--plan-only` 與 `--stop-on-fail`。 |
+| [`handoff`](./skills/corn-mode/playbooks/handoff.md) | 套用 5 選 1 Phase-Boundary Hygiene 決策樹、輸出遮蔽機密的 OS 暫存跨環境交接檔、落實續跑反重做紀律，並在確認後清理 branch 或 worktree。 |
 
 ### 獨立 Skills
 
@@ -97,8 +97,8 @@ flowchart TD
 
 | Skill | 功能 |
 |---|---|
-| [`/verify`](./skills/verify/SKILL.md) | Release gate，涵蓋 Pre-Ship Parity、靜態 test-slop 稽核（`--test-audit`）、zero-trust 黑箱對抗 QA（`--adversarial`）與 Scripted Dogfooding（`--dogfood`），輸出 `APPROVED` 或 `REJECTED`。 |
-| [`/linus-review`](./skills/linus-review/SKILL.md) | 嚴格唯讀的第一性原理程式碼、diff、PR 與設計審查（`--design-only`、`--strict-diff`），附 reachability proof 與單一 Review Verdict。 |
+| [`/verify`](./skills/verify/SKILL.md) | Release gate，涵蓋 Pre-Ship Parity、靜態 test-slop 稽核（`--test-audit`）、支援平行隔離 Breaker 的 zero-trust 黑箱對抗 QA（`--adversarial`）與 Scripted Dogfooding（`--dogfood`），輸出 `APPROVED` 或 `REJECTED`。 |
+| [`/linus-review`](./skills/linus-review/SKILL.md) | 嚴格唯讀的第一性原理程式碼、diff、PR 與設計審查（`--design-only`、`--strict-diff`），大型或含規格 PR 採雙軸平行審查與 5 級 Blast-Radius 證據階梯，附 reachability proof 與單一 Review Verdict。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | 跨語言架構健檢（Phase 3 結束前僅唯讀 S1 至 S6）、`git log` hotspot 排序、邊界 migration 計畫，以及核准後的 S7 重構與 S8 CI guardrails。 |
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | Tool-adaptive Rule Ratchet，優先採用 repo 原生 linter，必要時改用 `ast-grep`，並強制配對 `valid` 與 `invalid` 測試及單向 `ignores:` baseline。 |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | 以 Static Grounding 產出 Mermaid 圖表（`arch`、`deps`、`flow`、`seq`、`erd`、`state`、`class`、`suite`），支援本機 CLI 選用輸出 `--render svg|png` 與 Independent Visual Check。 |
@@ -106,7 +106,7 @@ flowchart TD
 | [`/lexicon`](./skills/lexicon/SKILL.md) | 唯讀領域術語對照、問題架構與 prompt 改寫工具，查證業界專有名詞、Phrasing Bridge 與 cognitive lenses，產出精簡的工程、學習或研究 prompt 與草稿強化。 |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | 由使用者主導的 point-to-line-to-plane 程式碼或技術主題探索，同步維護 Living Concept Doc 與 `GLOSSARY.md`（`--doc`、`--no-write`）。 |
 | [`/forge`](./skills/forge/SKILL.md) | 先量測 baseline 再執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程最佳化。 |
-| [`/reflect`](./skills/reflect/SKILL.md) | 唯讀經驗整理流程，對 `evals/` 執行 Context-File Ablation 刪去無效規則，並將反覆失靈的文字規則升級為自動化檢查。 |
+| [`/reflect`](./skills/reflect/SKILL.md) | 唯讀經驗整理流程，優先機械化升級、套用 `SCOPE.md` 排除邊界，並對 `evals/` 執行盲測位置交換 A/B Context-File Ablation 記錄於 `evals/SCORECARD.md`。 |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | 互動式設定各角色 subagent 的 model 與 reasoning effort，寫入 `corn-stack-models.md`。 |
 | [`/corn-help`](./skills/corn-help/SKILL.md) | 唯讀安裝檢查、skill 與 Playbook 選用對照、提問指南與排錯參考。 |
 
@@ -168,19 +168,20 @@ Subagent 預設使用 `inherit`，不寫死含版本號的 model slug。執行 [
 | [`plugin.json`](./plugin.json) | Antigravity CLI plugin manifest 與版本號單一來源。 |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace 清單，指向 `./targets/claude`。 |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Mode、Playbook、Skill 與驗證機制的共用專有名詞表。 |
+| [`SCOPE.md`](./SCOPE.md) | 公開版納入標準（Intake Bar）與刻意排除邊界（Explicit Negative Scope）。 |
 | `agents/` | Subagent 來源定義（`corn-*.md`）。 |
 | `skills/` | Agent Skills 來源，包含 Mode、Playbooks、獨立 Skills 與底層 Principles。 |
-| `evals/` | 視需要執行的 paired eval 測試案例（不打包進 `targets/`）。 |
+| `evals/` | 100% 覆蓋 skill 與 playbook 的 paired eval 測試案例與 [`SCORECARD.md`](./evals/SCORECARD.md)（不打包進 `targets/`）。 |
 | `targets/` | 自動產生的 Claude Code 與 Codex 輸出。勿手動編輯。 |
-| [`build.ps1`](./build.ps1) | 由 `agents/`、`skills/` 與 `plugin.json` 重新產生 `targets/`（支援 `-OutDir`）。 |
-| [`check.ps1`](./check.ps1) | 唯讀驗證腳本（non-mutating），檢查 manifest、`openai.yaml`、分層邊界、連結、LF 換行與 `targets/` 一致性。 |
+| [`build.ps1`](./build.ps1) | 跨平台 PowerShell 建置腳本，由 `agents/`、`skills/` 與 `plugin.json` 產生 `targets/`（支援 `-OutDir` 與 `-Quiet`）。 |
+| [`check.ps1`](./check.ps1) | 跨平台唯讀架構健檢腳本（`-SelfTest` 驗證負向 RED -> CAUGHT 攔截；CI 位於 [`.github/workflows/check.yml`](./.github/workflows/check.yml)）。 |
 
 修改來源檔後依序執行以下步驟：
 
 1. 編輯 `agents/`、`skills/` 或 `plugin.json`（更新版本或 marketplace metadata 時同步修改 `.claude-plugin/marketplace.json`）。
 2. 執行 `powershell -ExecutionPolicy Bypass -File .\build.ps1`。
 3. 功能、flag 或路由變動時，同步更新 `README.md` 與 `README.zh-TW.md`。
-4. 執行 `powershell -ExecutionPolicy Bypass -File .\check.ps1` 確認輸出 `PASS` 後，將 `targets/` 與來源檔一併 commit。
+4. 執行 `powershell -ExecutionPolicy Bypass -File .\check.ps1`（改動驗證規則時加跑 `-SelfTest`）確認輸出 `PASS` 後，將 `targets/` 與來源檔一併 commit。
 
 ## 授權
 

@@ -1,6 +1,6 @@
 ---
 name: principle-gate-irreversible-actions
-description: "Execute reversible local Two-Way Doors directly and pause at One-Way Doors with a deterministic diff and concrete rollback path. Use only when the user types /principle-gate-irreversible-actions."
+description: "Execute reversible local Two-Way Doors directly and pause at One-Way Doors with a deterministic diff and concrete rollback path."
 disable-model-invocation: true
 ---
 

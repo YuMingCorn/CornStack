@@ -1,6 +1,6 @@
 ---
 name: principle-lead-with-structure
-description: "Lock top-level goals, non-goals, constraints, and acceptance criteria before decomposing work, and open every report BLUF-first. Use only when the user types /principle-lead-with-structure."
+description: "Lock top-level goals, non-goals, constraints, and acceptance criteria before decomposing work, and open every report BLUF-first."
 ---
 
 # Lead with Structure

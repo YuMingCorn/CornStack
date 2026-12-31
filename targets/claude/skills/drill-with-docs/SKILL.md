@@ -1,6 +1,6 @@
 ---
 name: drill-with-docs
-description: "User-driven point-to-line-to-plane exploration paired with living documentation (Living Concept Doc and GLOSSARY.md): grounds answers in source truth, maps explored concepts and the remaining Knowledge Frontier, and synthesizes a holistic mental model as the user drills. Use only when the user types /drill-with-docs."
+description: "User-driven point-to-line-to-plane exploration paired with a Living Concept Doc and GLOSSARY.md: grounds answers in source truth, maps the remaining Knowledge Frontier, and builds a holistic mental model."
 argument-hint: "[optional question, path, --doc <path>, or --no-write]"
 disable-model-invocation: true
 ---

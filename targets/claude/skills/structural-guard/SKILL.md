@@ -1,6 +1,6 @@
 ---
 name: structural-guard
-description: "Enforce a tool-adaptive structural Rule Ratchet (native engine or ast-grep fallback) with provenance messages, paired valid/invalid tests, one-way baseline freezes, local check wiring, and AGENTS.md guidance. Use only when the user types /structural-guard."
+description: "Enforce a tool-adaptive structural Rule Ratchet (native engine or ast-grep fallback) with provenance messages, paired valid/invalid tests, one-way baseline freezes, local check wiring, and AGENTS.md guidance."
 argument-hint: "[optional path, commit range, or rule goal]"
 disable-model-invocation: true
 ---

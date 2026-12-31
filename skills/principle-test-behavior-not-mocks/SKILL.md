@@ -1,6 +1,6 @@
 ---
 name: principle-test-behavior-not-mocks
-description: "Enforce the Two-Edit Bar: test observable behavior through public boundaries and reject mocked-SUT tests, spies, tautologies, and swallowed errors. Use only when the user types /principle-test-behavior-not-mocks."
+description: "Enforce the Two-Edit Bar: test observable behavior through public boundaries and reject mocked-SUT tests, spies, tautologies, and swallowed errors."
 disable-model-invocation: true
 ---
 

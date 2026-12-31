@@ -1,6 +1,6 @@
 ---
 name: principle-earn-every-abstraction
-description: "Default to 'no' on new abstractions, config knobs, parallel paths, and clever constructs; require real callers, simpler invariants, or measured payoff to justify permanent maintenance tax. Use only when the user types /principle-earn-every-abstraction."
+description: "Default to 'no' on new abstractions, config knobs, parallel paths, and clever constructs; require real callers, simpler invariants, or measured payoff to justify permanent maintenance tax."
 disable-model-invocation: true
 ---
 

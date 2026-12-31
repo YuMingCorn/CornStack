@@ -2,6 +2,16 @@
 
 Load this reference when inspecting implementation diffs or source files during `/linus-review`. This catalog is a starting lens, not a ceiling—verify cross-file contracts and keep asking what else can fail silently.
 
+## Blast-Radius Safety Evidence Ladder (Cross-File Claims)
+
+When verifying whether a change breaks callers, invariants, or security boundaries across files, tag load-bearing safety claims with their highest achieved proof level:
+
+- **L1 (Runtime-verified):** Proven by a real executed test, probe, or reproducer with raw output.
+- **L2 (Compiler / type-system proof):** Exhaustively guaranteed by the compiler, type checker, or schema validator across all call sites.
+- **L3 (Exhaustive static caller audit):** Every caller/consumer located via full repo search (`rg`/`grep`) and inspected at `path:line`.
+- **L4 (Local code trace):** Traced along visible paths with dynamic/reflection/external callers unverified (state the blind spot).
+- **L5 (Unverified hypothesis):** Assumption only—never assert "safe" or "no callers affected" at L5.
+
 ---
 
 ## Pass 1 — Non-Negotiable Global Invariants (`REJECT`)

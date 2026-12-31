@@ -1,11 +1,11 @@
 # Independent visual and factual review checklist
 
-A fresh read-only `corn-checker` uses this checklist during Stage 4 of `/create-diagram`. Inspect Mermaid/Markdown source (and all four quadrants of any CLI-rendered `.png` via `read_file`), cross-check claims against source files, and return binary `PASS` or `FAIL`.
+A fresh read-only `corn-checker` uses this checklist during Stage 4 of `/create-diagram`. Inspect Mermaid/Markdown source (and all four quadrants of any CLI-rendered `.png` via the image/file reader tool), cross-check claims against source files, and return binary `PASS` or `FAIL`.
 
 ## 1. Visual and syntax integrity
 
 - [ ] **Valid syntax with zero escaping defects.** Mermaid fences (or `d2`/`dot`/`plantuml` sources) contain no unquoted special characters in labels, no broken arrow syntax, and no raw HTML tags.
-- [ ] **Readable rendered geometry (when `.svg`/`.png` was produced).** Inspect all four quadrants (top-left, top-right, bottom-left, bottom-right) of every `.png` with `read_file`: zero clipped text, overlapping labels, or crossed node interiors.
+- [ ] **Readable rendered geometry (when `.svg`/`.png` was produced).** Inspect all four quadrants (top-left, top-right, bottom-left, bottom-right) of every `.png` with the image/file reader tool: zero clipped text, overlapping labels, or crossed node interiors.
 - [ ] **Clear direction and legend.** Arrows match semantic direction (`sync`/`async`, dependency flow, or lifecycle transition) and any non-obvious line styles (such as `-. cycle .->`) are explained in a short key or note.
 
 ## 2. Readability ceiling and visual idiom

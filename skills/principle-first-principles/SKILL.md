@@ -1,6 +1,6 @@
 ---
 name: principle-first-principles
-description: "Reduce problems to irreducible, verifiable axioms and derive solutions up from those axioms alone instead of patching conventions. Use only when the user types /principle-first-principles."
+description: "Reduce problems to irreducible, verifiable axioms and derive solutions up from those axioms alone instead of patching conventions."
 disable-model-invocation: true
 ---
 

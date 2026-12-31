@@ -15,21 +15,22 @@ Do not edit repository files during Phase 1.
    - `Bug` (broken behavior, crash, regression): one-sentence symptom, raw evidence, suspected `path:line`, `Depends on`.
    - `Feature` (new user-visible capability): goal, scope & non-goals, observable acceptance criteria, target `path:line`, `Depends on`.
    - `Improvement` (refactor, cleanup, or perf upgrade preserving external behavior): measured/structural baseline, target outcome, existing safety net, target `path:line`, `Depends on`.
-3. **Ground and order.** Use read-only search (`corn-explore` / `corn-search`) to map affected `path:line`, test/lint gates, dependencies, and missing info. Put foundational fixes and shared invariants first, then dependent features, then isolated improvements.
+3. **Ground in parallel (pointer-only) and order.** For `>= 2` independent items, dispatch **parallel read-only `corn-explore` / `corn-search`** lanes writing findings (`path:line`, test/lint gates, dependencies, missing info) to isolated OS-temp notes and attach only those file pointers to each Work Item brief. Put foundational fixes and shared invariants first, then dependent features, then isolated improvements.
 4. **Gate before editing.** Present the ordered summary table (`ID | Type | Summary | Target files | Depends on | Missing info`) and compact Work Item briefs.
    - If `--plan-only` is set, stop here.
    - Otherwise, ask the user to confirm the Batch Plan and resolve any `Missing info` before Phase 2.
 
-### Phase 2: Strictly Sequential Execution
+### Phase 2: Strictly Sequential Execution (Per-Item Context Reset)
 
 Execute approved Work Items **one at a time** in the main workspace so diffs and test runs never collide:
 
-1. **Delegate by type** (without skipping or duplicating playbook steps):
+1. **Per-Work-Item Context Reset:** For each `WI-k`, dispatch a **fresh, non-forked `corn-builder`** and **fresh, non-forked `corn-checker`** given only `WI-k`'s brief, its temp grounding pointer, and prior commit SHAs so earlier debugging noise never contaminates later items.
+2. **Delegate by type** (without skipping or duplicating playbook steps):
    - `Bug`: execute [`bugfix.md`](bugfix.md).
    - `Feature`: execute [`build.md`](build.md).
    - `Improvement`: record the before-baseline and confirm the behavior-preserving safety net is green, execute [`build.md`](build.md), then re-measure the same baseline check to prove the gain with zero regressions.
-2. **Verify before advancing.** Confirm the item's local tests, lint, and typecheck pass before starting the next item.
-3. **Handle blockers cleanly.** If an item cannot be reproduced, lacks required facts, or fails after two root-cause attempts, mark it `BLOCKED` with raw evidence. Stop immediately if `--stop-on-fail` is set; otherwise mark dependent items `BLOCKED (upstream)` and continue independent items.
+3. **Verify before advancing.** Confirm the item's local tests, lint, and typecheck pass before starting the next item.
+4. **Handle blockers cleanly.** If an item cannot be reproduced, lacks required facts, or fails after two root-cause attempts, mark it `BLOCKED` with raw evidence. Stop immediately if `--stop-on-fail` is set; otherwise mark dependent items `BLOCKED (upstream)` and continue independent items.
 
 ### Phase 3: Batch Verification & Final Report
 

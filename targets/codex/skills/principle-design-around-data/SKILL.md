@@ -1,6 +1,6 @@
 ---
 name: principle-design-around-data
-description: "Shape data structures and module ownership boundaries so special cases disappear into the normal path rather than piling on branches, flags, or caller workarounds. Use only when the user types /principle-design-around-data."
+description: "Shape data structures and module ownership boundaries so special cases disappear into the normal path rather than piling on branches, flags, or caller workarounds."
 ---
 
 # Design Around Data

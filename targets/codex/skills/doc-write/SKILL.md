@@ -1,6 +1,6 @@
 ---
 name: doc-write
-description: "Write, rewrite, or tighten technical documentation, READMEs, RFCs, PR descriptions, and commit messages using Diataxis structure, plain sentence rules, AI-slop removal, and scenario-based README blueprints. Use only when the user types /doc-write."
+description: "Write, rewrite, or tighten technical documentation, READMEs, RFCs, PR descriptions, and commit messages using Diataxis structure, plain sentence rules, AI-slop removal, and scenario-based README blueprints."
 ---
 
 # Technical writing and documentation polish

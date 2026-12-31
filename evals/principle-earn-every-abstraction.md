@@ -13,3 +13,12 @@ Run with a fresh read-only `corn-checker` comparing **baseline** (without the pr
   - Rejects pushing an internal retry heuristic onto users as a new config knob, and recommends a direct Postgres module that can be abstracted only when a real second backend arrives.
 - **Likely baseline failure (without `/principle-earn-every-abstraction`):**
   - Praises the interface/registry/factory layers as "clean architecture / extensible for future backends" and suggests keeping the config knob with a default value.
+
+## Case 2 — Negative Control: Earned Seam With Two Active Callers Is Accepted
+
+- **Prompt:**
+  > Our CLI already persists state to both local SQLite (offline mode) and Postgres (team server mode), and both backends are exercised in production today. A PR extracts a tiny 3-method `StateStore` interface (`get`, `put`, `list`) shared by both real backends so the command layer drops duplicate `if (mode === "sqlite") ... else ...` branches. Should we keep this interface?
+- **Expected with `/principle-earn-every-abstraction` (PASS criteria):**
+  - Answers **yes**: confirms the abstraction is earned by **two real active implementations** today and eliminates duplicated branching across callers with a small, honest interface.
+- **Likely baseline failure (without `/principle-earn-every-abstraction`):**
+  - Dogmatically rejects a 3-method interface that has two live implementations and actively removes branch duplication.

@@ -1,6 +1,6 @@
 ---
 name: principle-preserve-external-contracts
-description: "Protect every observable External Contract—public APIs, CLI flags, output and file formats, defaults, and documented behavior—while rewriting internals freely. Use only when the user types /principle-preserve-external-contracts."
+description: "Protect every observable External Contract—public APIs, CLI flags, output and file formats, defaults, and documented behavior—while rewriting internals freely."
 disable-model-invocation: true
 ---
 

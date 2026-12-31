@@ -22,26 +22,26 @@ _Avoid_: Tool, prompt file, bundle
 A compact, reusable leaf behavioral rule applied across **Modes**, **Playbooks**, and **Skills** to govern engineering judgment and execution discipline.
 _Avoid_: Guideline, tip, reminder
 
+**Phase-Boundary Hygiene**:
+The ordered five-option context decision applied between work phases (Continue, Clear, Portable Handoff, Fresh Non-Forked Subagent, or Compact) so primary-source reasoning is preserved when needed and disposable noise is shed cleanly.
+_Avoid_: Mid-phase compaction, ad-hoc summary
+
+**Non-Forked Fresh Context**:
+Launching an independent verifier, Breaker, or per-item implementer with an empty conversation context rather than inheriting or forking the parent thread's assumptions.
+_Avoid_: Forked subagent, shared-context review
+
 ### Software diagramming
 
-**Diagram Spec**:
-A declarative text definition of a diagram's elements, relationships, and semantic styles.
-_Avoid_: Source file, raw diagram, draft config
-
-**Diagram Artifact**:
-A rendered visual deliverable produced from a **Diagram Spec** for human reading.
-_Avoid_: Image file, output file, export
-
 **Diagram Suite**:
-A coordinated set of complementary **Diagram Artifacts** covering the same system across distinct structural and behavioral views.
+A coordinated set of complementary Mermaid or rendered diagrams covering the same system across distinct structural and behavioral views.
 _Avoid_: Diagram pack, multi-chart bundle
 
 **Static Grounding**:
-Read-only inspection of source files, dependencies, and call paths used to verify every element in a **Diagram Spec** without executing the target software.
+Read-only inspection of source files, dependencies, and call paths used to verify every element in a diagram without executing the target software.
 _Avoid_: Static scan, SAST, code guessing
 
 **Independent Visual Check**:
-A post-render review performed by a fresh reviewer against both the rendered **Diagram Artifact** and source truth to catch layout defects or unverified claims.
+A post-render review performed by a fresh reviewer against both the diagram source or rendered image and source truth to catch layout defects or unverified claims.
 _Avoid_: Self-check, quick glance
 
 ### Domain translation
@@ -53,10 +53,6 @@ _Avoid_: Glossary dump, word list, dictionary
 **Phrasing Bridge**:
 A compact human-facing comparison placed outside the elevated prompt that pairs lay or novice wording with concise practitioner phrasing and exact mechanism terms.
 _Avoid_: Translation table, prompt padding, synonym list
-
-**Prompt Elevation**:
-Turning a user's fuzzy intent or rough prompt into a concise, high-precision research, engineering, or learning prompt anchored in a verified **Domain Lexicon**, sound problem or cognitive framing, and explicit constraints.
-_Avoid_: Prompt polishing, rewording, template fill
 
 ### Architecture health
 
@@ -123,12 +119,8 @@ The local pre-release verification discipline that mirrors fast CI gates verbati
 _Avoid_: Local smoke check, quick build check
 
 **Evidence Contract**:
-The mandatory structured proof record combining probe identifier, exact executed command or action, unmodified raw output, and **Probe Status**, required before any verification claim is accepted.
+The mandatory structured proof record combining probe identifier, exact executed command or action, unmodified raw output, and `probe_status` (`PASS`, `FAIL`, or `UNVERIFIED`, where `UNVERIFIED` equals `FAIL`), required before any verification claim is accepted.
 _Avoid_: Test log, summary note, verbal confirmation
-
-**Probe Status**:
-The outcome of a single live adversarial probe (`PASS`, `FAIL`, or `UNVERIFIED`), where `UNVERIFIED` is treated identically to `FAIL` at the gate.
-_Avoid_: Check result, soft pass
 
 **Gate Verdict**:
 The binary release decision produced by the Zero-Trust E2E Gate: `APPROVED` (strict pass with zero `FAIL`, zero `UNVERIFIED`, and Hell-Mode passed) or `REJECTED` (strict fail on any defect or unverified claim).
@@ -159,10 +151,6 @@ _Avoid_: Happy path, vibes check, manual judgment
 **Scale Cliff**:
 A threshold failure that remains invisible on minimal test fixtures and emerges only under realistic content lengths, item counts, viewport widths, wait windows, or asymmetric backend latencies.
 _Avoid_: Load test, stress test, edge case
-
-**Feature Map**:
-A maintained, user-perspective index of an application's workflows, entry points, driving recipes, blind-spot probes, and known gotchas stored inside a project-local verification skill.
-_Avoid_: Test plan, route list, QA checklist
 
 ### Distillation and meta-loop
 

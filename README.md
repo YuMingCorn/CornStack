@@ -2,7 +2,7 @@
 
 # corn-stack `v0.6.0`
 
-`corn-stack` is a Zero-Python, natural-language library of role-based subagents and reusable skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes workflows into four strict one-way layers (`Mode -> Playbooks -> Skills -> Principles`), with shared terms defined in [GLOSSARY.md](./GLOSSARY.md).
+`corn-stack` is a Zero-Python, natural-language library of role-based subagents and reusable skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes workflows into four strict one-way layers (`Mode -> Playbooks -> Skills -> Principles`), with shared terms in [GLOSSARY.md](./GLOSSARY.md) and explicit inclusion/exclusion boundaries in [SCOPE.md](./SCOPE.md).
 
 ## Quick start
 
@@ -71,8 +71,8 @@ flowchart TD
 Three core constraints hold across the repository:
 
 - **Zero-Python distributed skills.** Files under `skills/` contain zero `.py` files and zero bundled runtime scripts. Skills rely on native shell commands, `git`, Mermaid, and tools installed in the target repo, while repo-root `build.ps1` and `check.ps1` remain deterministic PowerShell scripts.
-- **Explicit invocation and role isolation.** Every skill sets `disable-model-invocation: true` so nothing loads implicitly from chat prose. Seven `corn-*` subagents separate read-only search and verification from write roles, defaulting to versionless `inherit`.
-- **Single source of truth.** Edit `agents/`, `skills/`, and `plugin.json`. Generate `targets/claude` and `targets/codex` exclusively via `build.ps1`, and enforce layer boundaries, links, and manifest parity via `check.ps1`.
+- **Explicit invocation and role isolation.** Every skill sets `disable-model-invocation: true` (and Codex `allow_implicit_invocation: false`) so nothing loads implicitly from chat prose. Cross-layer routing reads target files directly per [`skills/corn-mode/references/harness-adapter.md`](./skills/corn-mode/references/harness-adapter.md) (never via a `Skill` tool), and seven `corn-*` subagents enforce read-only vs write tool isolation with Non-Forked Fresh Context and versionless `inherit`.
+- **Single source of truth.** Edit `agents/`, `skills/`, and `plugin.json`. Generate `targets/claude` and `targets/codex` exclusively via `build.ps1`, and enforce layer boundaries, target-bundle links, size ratchets, YAML safety, `evals/` coverage, and manifest parity via `check.ps1` (including `-SelfTest` and `.github/workflows/check.yml`).
 
 ## Routing and usage examples
 
@@ -86,10 +86,10 @@ The four Playbooks live inside `skills/corn-mode/playbooks/` and run through `/c
 
 | Playbook | Scope and key options |
 |---|---|
-| [`build`](./skills/corn-mode/playbooks/build.md) | End-to-end feature delivery with scoped planning, Canary Batch preflight, design sanity check, independent verification, and conditional Explain-Back Gate. |
-| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | Minimal repro, root-cause fix, Sibling Audit, Defect Guard, and surgical Revert Proof. Supports `--guard-only` and `--from-history`. |
-| [`triage`](./skills/corn-mode/playbooks/triage.md) | Splits mixed bugs, features, and improvements into atomic Work Items and delivers them sequentially. Supports `--plan-only` and `--stop-on-fail`. |
-| [`handoff`](./skills/corn-mode/playbooks/handoff.md) | Builds a live git, PR, and CI status ledger for pausing, resuming, and gated branch or worktree cleanup. |
+| [`build`](./skills/corn-mode/playbooks/build.md) | End-to-end feature delivery with pointer-only parallel exploration, 4-line Throughput Checkpoint, Canary Batch preflight, design sanity check, non-forked independent verification, and conditional Explain-Back Gate. |
+| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | Minimal repro, root-cause fix, Sibling Audit, Defect Guard, surgical Revert Proof, and fresh non-forked verification. Supports `--guard-only` and `--from-history`. |
+| [`triage`](./skills/corn-mode/playbooks/triage.md) | Splits mixed bugs, features, and improvements into atomic Work Items with parallel read-only grounding and delivers them sequentially with per-item fresh context reset. Supports `--plan-only` and `--stop-on-fail`. |
+| [`handoff`](./skills/corn-mode/playbooks/handoff.md) | Applies the 5-option Phase-Boundary Hygiene tree, writes redacted OS-temp portable handoffs with context pointers, enforces anti-redo session pickup, and gates branch or worktree cleanup. |
 
 ### Standalone skills
 
@@ -97,8 +97,8 @@ Invoke standalone skills directly when you need a single specialist workflow wit
 
 | Skill | Function |
 |---|---|
-| [`/verify`](./skills/verify/SKILL.md) | Pre-release gate covering Pre-Ship Parity, static test-slop audit (`--test-audit`), zero-trust black-box QA (`--adversarial`), and Scripted Dogfooding (`--dogfood`). Returns `APPROVED` or `REJECTED`. |
-| [`/linus-review`](./skills/linus-review/SKILL.md) | Strict read-only first-principles code, diff, PR, and design review (`--design-only`, `--strict-diff`) with reachability proofs and one lead Review Verdict. |
+| [`/verify`](./skills/verify/SKILL.md) | Pre-release gate covering Pre-Ship Parity, static test-slop audit (`--test-audit`), zero-trust black-box QA with parallel isolated Breakers (`--adversarial`), and Scripted Dogfooding (`--dogfood`). Returns `APPROVED` or `REJECTED`. |
+| [`/linus-review`](./skills/linus-review/SKILL.md) | Strict read-only first-principles code, diff, PR, and design review (`--design-only`, `--strict-diff`) with two-axis parallel review on large or spec-backed PRs, 5-level blast-radius evidence ladder, reachability proofs, and one lead Review Verdict. |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Language-agnostic architecture diagnosis (S1 to S6 read-only through Phase 3), `git log` hotspot ranking, boundary migration plans, and optional S7 refactoring and S8 CI guardrails after approval. |
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | Tool-adaptive Rule Ratchet that checks repo-native linters first, falls back to `ast-grep`, and enforces paired `valid` and `invalid` tests with one-way `ignores:` baselines. |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | Static Grounding Mermaid diagrams (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`, `suite`), optional `--render svg|png` via installed CLI tools, and Independent Visual Check. |
@@ -106,7 +106,7 @@ Invoke standalone skills directly when you need a single specialist workflow wit
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Read-only domain translator, framing architect, and prompt elevator that maps verified practitioner terms, a Phrasing Bridge, and cognitive lenses into concise engineering, learning, or research prompts and draft-prompt upgrades. |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | User-driven point-to-line-to-plane exploration of a codebase or technical topic synced to a Living Concept Doc and `GLOSSARY.md` (`--doc`, `--no-write`). |
 | [`/forge`](./skills/forge/SKILL.md) | Baseline-measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes. |
-| [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with Context-File Ablation against `evals/` that prunes zero-lift sediment and escalates repeated prose failures to mechanical checks. |
+| [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with mechanize-first escalation, `SCOPE.md` negative-scope filtering, and blinded position-swapped A/B Context-File Ablation against `evals/` logged in `evals/SCORECARD.md`. |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Interactive per-role subagent model and reasoning-effort setup that writes `corn-stack-models.md`. |
 | [`/corn-help`](./skills/corn-help/SKILL.md) | Read-only setup checklist, skill and playbook picker, prompting guide, and troubleshooting reference. |
 
@@ -168,19 +168,20 @@ This repository separates editable source definitions from generated target bund
 | [`plugin.json`](./plugin.json) | Antigravity CLI plugin manifest and canonical version source. |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace catalog that points to `./targets/claude`. |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Canonical domain vocabulary for modes, playbooks, skills, and verification gates. |
+| [`SCOPE.md`](./SCOPE.md) | Public Intake Bar and Explicit Negative Scope (what `corn-stack` deliberately excludes). |
 | `agents/` | Source subagent definitions (`corn-*.md`). |
 | `skills/` | Source Agent Skills for Mode, Playbooks, standalone Skills, and leaf Principles. |
-| `evals/` | On-demand paired eval cases for prose skills (excluded from `targets/`). |
+| `evals/` | On-demand paired eval cases (100% skill/playbook coverage) and [`SCORECARD.md`](./evals/SCORECARD.md) (excluded from `targets/`). |
 | `targets/` | Generated Claude Code and Codex bundles. Do not edit manually. |
-| [`build.ps1`](./build.ps1) | Regenerates `targets/` from `agents/`, `skills/`, and `plugin.json` (supports `-OutDir`). |
-| [`check.ps1`](./check.ps1) | Non-mutating validator for manifests, `openai.yaml`, layer boundaries, links, LF endings, and target parity. |
+| [`build.ps1`](./build.ps1) | Cross-platform PowerShell generator for `targets/` from `agents/`, `skills/`, and `plugin.json` (supports `-OutDir` and `-Quiet`). |
+| [`check.ps1`](./check.ps1) | Cross-platform non-mutating Architecture Fitness Function (`-SelfTest` runs negative RED -> CAUGHT mutations; CI in [`.github/workflows/check.yml`](./.github/workflows/check.yml)). |
 
 Follow these steps after editing source files:
 
 1. Edit sources under `agents/`, `skills/`, or `plugin.json` (and `.claude-plugin/marketplace.json` when changing version or marketplace metadata).
 2. Run `powershell -ExecutionPolicy Bypass -File .\build.ps1`.
 3. Update `README.md` and `README.zh-TW.md` together whenever capabilities, flags, or routing change.
-4. Run `powershell -ExecutionPolicy Bypass -File .\check.ps1` and confirm `PASS` before committing `targets/` alongside its source files.
+4. Run `powershell -ExecutionPolicy Bypass -File .\check.ps1` (and `-SelfTest` when editing validator rules) and confirm `PASS` before committing `targets/` alongside its source files.
 
 ## License
 

@@ -1,0 +1,31 @@
+name: Architecture Fitness Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check-windows:
+    name: Windows PowerShell 5.1
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run check.ps1
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\check.ps1
+      - name: Run check.ps1 -SelfTest
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\check.ps1 -SelfTest
+
+  check-linux:
+    name: Linux pwsh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run check.ps1
+        shell: pwsh
+        run: pwsh -NoProfile -File ./check.ps1
+      - name: Run check.ps1 -SelfTest
+        shell: pwsh
+        run: pwsh -NoProfile -File ./check.ps1 -SelfTest

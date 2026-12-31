@@ -1,6 +1,6 @@
 ---
 name: verify
-description: "Unified zero-Python verification gate: static test-slop audit (--test-audit), Zero-Trust adversarial E2E probes (--adversarial), scripted dogfooding (--dogfood), and pre-ship parity checks under strict PASS/FAIL/UNVERIFIED evidence. Use only when the user types /verify."
+description: "Unified zero-Python verification gate: static test-slop audit (--test-audit), Zero-Trust adversarial E2E probes (--adversarial), scripted dogfooding (--dogfood), and pre-ship parity checks under strict PASS/FAIL/UNVERIFIED evidence."
 argument-hint: "[optional --test-audit, --adversarial, --dogfood, or target path]"
 disable-model-invocation: true
 ---
@@ -48,7 +48,7 @@ Every verification claim requires a live, reproducible record (`PASS` | `FAIL` |
 
 ## Fresh Independent Verifier Rule
 
-- **Read-only Breaker isolation:** Live adversarial verification and visual inspection require a fresh read-only verifier (`corn-checker` or fresh **Breaker**) with zero shared implementation context.
+- **Read-only non-forked Breaker isolation:** Live adversarial verification and visual inspection require a **fresh, non-forked** read-only verifier (`corn-checker` or fresh **Breaker**) with zero shared implementation or parent-thread context.
 - **No self-approval:** An agent that authored code, fixed a defect, or built or ran a dogfooding harness never issues the final `PASS` or visual approval on its own work.
 - **Role boundary:** Read-only verifiers never edit production code or weaken probes; builders only implement root-cause fixes and zero-mock regression tests for fresh re-verification.
 

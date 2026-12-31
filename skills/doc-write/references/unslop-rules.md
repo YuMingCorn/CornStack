@@ -23,7 +23,7 @@ Scan edited documentation against every active rule below and rewrite matches wh
 
 - **R15. One idea per sentence.** Split any sentence a reader has to read twice.
 - **R16. Prefer active voice.** Name the actor unless it is unknown or irrelevant.
-- **R17. No em dashes, en dashes, or connector dashes.** Replace them with a period or a comma. Do not stuff the same aside into parentheses as a workaround.
+- **R17. No em dashes, en dashes, or connector dashes in user-facing documentation.** In READMEs, guides, RFCs, PR descriptions, and changelogs, replace them with a period or a comma (do not stuff the same aside into parentheses as a workaround). This rule targets human-facing technical documentation, not internal agent prompts or `SKILL.md` rule tables.
 - **R18. Use colons only before lists or examples.** Never use a colon mid-sentence as a connector.
 - **R19. No bold-label restatements.** Cut `**Performance:** Performance improved by 20%`. A bold lead-in ending with a period that introduces new detail is fine.
 - **R20. Do not bold every proper noun or acronym.** Reserve bold for lead-ins, UI labels, and real emphasis.

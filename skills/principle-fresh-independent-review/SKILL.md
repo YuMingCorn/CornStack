@@ -1,6 +1,6 @@
 ---
 name: principle-fresh-independent-review
-description: "Require a fresh, read-only verifier with zero shared implementation assumptions to inspect real artifacts and raw evidence. Use only when the user types /principle-fresh-independent-review."
+description: "Require a fresh, read-only verifier with zero shared implementation assumptions to inspect real artifacts and raw evidence."
 disable-model-invocation: true
 ---
 

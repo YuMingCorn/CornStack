@@ -60,9 +60,4 @@ Load this reference when a finding involves a design trade-off or borderline ver
 
 ## Card Conflict Precedence
 
-When two cards pull in opposite directions:
-1. **Correctness, Safety & Real Security Boundaries** win first (preventing silent corruption and fixing verified security vulnerabilities outrank convenience and legacy compatibility).
-2. **Regression / External Contract** wins next (never break working callers for features, cleanup, or speedups).
-3. **Measured Performance & Provable Algorithmic Gains** follow correctness and contracts.
-4. **Special-Case Elimination, Complexity Budget & Bisectability** outrank convenience and local style.
-5. **Cosmetic Style** never blocks a merge on its own.
+Resolve competing cards strictly by the **Review Priority Chain** in `SKILL.md` (1. Correctness, Safety & Security -> 2. External Contracts & Regressions -> 3. Measured Performance -> 4. Design Taste & Change Hygiene -> 5. Cosmetic Style).

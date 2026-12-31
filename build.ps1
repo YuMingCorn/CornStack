@@ -6,7 +6,8 @@
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
 
 param(
-    [string]$OutDir = ''
+    [string]$OutDir = '',
+    [switch]$Quiet
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,11 +19,11 @@ $stage = Join-Path $outParent (".corn_stack_stage_" + [Guid]::NewGuid().ToString
 
 # Claude Code per-agent tool boundaries. Model is intentionally omitted so agents inherit the session model.
 $claudeAgentConfig = @{
-    'corn-audit'        = @{ tools = 'Read, Grep, Glob' }
+    'corn-audit'        = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
     'corn-builder'      = @{}
     'corn-checker'      = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
-    'corn-explore'      = @{ tools = 'Read, Grep, Glob' }
-    'corn-search'       = @{ tools = 'Read, Grep, Glob' }
+    'corn-explore'      = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
+    'corn-search'       = @{ tools = 'Read, Grep, Glob, Bash'; disallowedTools = 'Write, Edit, NotebookEdit' }
     'corn-web-research' = @{ tools = 'WebSearch, WebFetch' }
     'corn-worker'       = @{}
 }
@@ -55,6 +56,12 @@ $agyToClaudeTools = @{
 }
 
 $utf8 = New-Object Text.UTF8Encoding($false)
+
+function Join-Paths([string[]]$parts) {
+    $acc = $parts[0]
+    for ($i = 1; $i -lt $parts.Length; $i++) { $acc = Join-Path $acc $parts[$i] }
+    return $acc
+}
 
 function Read-Text([string]$path) {
     return [IO.File]::ReadAllText($path, $utf8).Replace("`r`n", "`n")
@@ -124,7 +131,7 @@ try {
 # ---- Claude Code Plugin Manifest (generated from root plugin.json) ----
 $pluginJsonPath = Join-Path $repo 'plugin.json'
 if (Test-Path $pluginJsonPath) {
-    Write-Text (Join-Path $stage 'claude\.claude-plugin\plugin.json') (Read-Text $pluginJsonPath)
+    Write-Text (Join-Paths @($stage, 'claude', '.claude-plugin', 'plugin.json')) (Read-Text $pluginJsonPath)
 }
 
 # ---- Shared Agents (Antigravity source -> Claude Code & Codex) ----
@@ -150,7 +157,7 @@ foreach ($f in $agentFiles) {
         if ($mapped.Count -gt 0) { $cl += "tools: $($mapped -join ', ')" }
     }
     $cl += '---'
-    Write-Text (Join-Path $stage "claude\agents\$name.md") (($cl -join "`n") + "`n" + $doc.body)
+    Write-Text (Join-Paths @($stage, 'claude', 'agents', "$name.md")) (($cl -join "`n") + "`n" + $doc.body)
 
     # Codex: TOML. No model = inherit. Tool limits are enforced by instructions.
     $cx = @(
@@ -161,8 +168,8 @@ foreach ($f in $agentFiles) {
         $doc.body,
         "'''"
     )
-    Write-Text (Join-Path $stage "codex\agents\$name.toml") ($cx -join "`n")
-    Write-Host "Built agent $name"
+    Write-Text (Join-Paths @($stage, 'codex', 'agents', "$name.toml")) ($cx -join "`n")
+    if (-not $Quiet) { Write-Host "Built agent $name" }
 }
 
 # ---- Shared Skills (Agent Skills source -> Claude Code & Codex) ----
@@ -175,7 +182,7 @@ foreach ($d in $skillDirs) {
     if ($doc.fm['description'].Length -gt 1024) { throw "skills/$s/SKILL.md: description is over 1024 characters" }
 
     # Claude Code skill copy (adds disable-model-invocation and optional argument-hint).
-    $clDst = Join-Path $stage "claude\skills\$s"
+    $clDst = Join-Paths @($stage, 'claude', 'skills', $s)
     $clFm = @('---', "name: $s", "description: $(Format-Quoted $doc.fm['description'])")
     if ($claudeSkillHints.ContainsKey($s)) {
         $clFm += "argument-hint: $(Format-Quoted $claudeSkillHints[$s])"
@@ -185,13 +192,13 @@ foreach ($d in $skillDirs) {
     Write-Text (Join-Path $clDst 'SKILL.md') (($clFm -join "`n") + "`n`n" + $doc.body)
 
     # Codex skill copy (Agent Skills frontmatter + agents/openai.yaml).
-    $cxDst = Join-Path $stage "codex\skills\$s"
+    $cxDst = Join-Paths @($stage, 'codex', 'skills', $s)
     $cxFm = @('---', "name: $s", "description: $(Format-Quoted $doc.fm['description'])", '---')
     Write-Text (Join-Path $cxDst 'SKILL.md') (($cxFm -join "`n") + "`n`n" + $doc.body)
-    Write-Text (Join-Path $cxDst 'agents\openai.yaml') "policy:`n  allow_implicit_invocation: false"
+    Write-Text (Join-Paths @($cxDst, 'agents', 'openai.yaml')) "policy:`n  allow_implicit_invocation: false"
 
     # Copy any companion files (scripts, references, playbooks, etc.) into both targets.
-    Get-ChildItem $srcDir -Recurse -File | Where-Object { $_.Name -ne 'SKILL.md' -and $_.FullName -notmatch '\\__pycache__\\' } | ForEach-Object {
+    Get-ChildItem $srcDir -Recurse -File | Where-Object { $_.Name -ne 'SKILL.md' -and $_.FullName -notmatch '[\\/]__pycache__[\\/]' } | ForEach-Object {
         $rel = $_.FullName.Substring($srcDir.Length + 1)
         $clTarget = Join-Path $clDst $rel
         $cxTarget = Join-Path $cxDst $rel
@@ -207,7 +214,7 @@ foreach ($d in $skillDirs) {
             Write-Text $cxTarget $content
         }
     }
-    Write-Host "Built skill $s"
+    if (-not $Quiet) { Write-Host "Built skill $s" }
 }
 
 # Swap staging directory into target output only after all builds succeed (same volume).

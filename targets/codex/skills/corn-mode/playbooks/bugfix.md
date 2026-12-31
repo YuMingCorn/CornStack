@@ -17,7 +17,7 @@ Use when diagnosing and fixing a bug, crash, or regression, or hardening an exis
 5. **Run a surgical Revert Proof (`RED` -> restore `GREEN`).** Never run destructive repo-wide resets (`git reset --hard`, `git checkout -- .`). Temporarily revert **only** the 1-site primary behavioral fix hunk in place—or use an isolated temporary `git worktree` when distant history or a dirty tree conflicts—while keeping the **Defect Guard** intact:
    - Run the guard command and capture verbatim `RED` output proving it fails for the **exact target defect** (reject false green or false red such as syntax/import errors; refine the guard or surgical hunk if needed).
    - **Mandatory restore invariant:** immediately restore the behavioral fix hunk cleanly (and remove any temporary worktree) even if interrupted or `BLOCKED`, then re-run the guard and full suite to confirm `GREEN` (exit `0`).
-6. **Fresh verification.** Dispatch a **fresh** `corn-checker` (`inherit`), or run `../../verify/SKILL.md` for high-risk boundaries (persistence, concurrency, parsing, auth, public CLI/API), to confirm the guard and restored diff pass, siblings are covered, and no test slop or silent workarounds were introduced.
+6. **Fresh verification.** Dispatch a **fresh, non-forked** `corn-checker` (`inherit`), or run `../../verify/SKILL.md` for high-risk boundaries (persistence, concurrency, parsing, auth, public CLI/API), to confirm the guard and restored diff pass, siblings are covered, and no test slop or silent workarounds were introduced.
 
 ## Done when
 

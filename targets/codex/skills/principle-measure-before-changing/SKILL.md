@@ -1,6 +1,6 @@
 ---
 name: principle-measure-before-changing
-description: "Capture a reproducible baseline and end-to-end readiness wall-clock before optimizing; change one variable at a time and keep only verified wins. Use only when the user types /principle-measure-before-changing."
+description: "Capture a reproducible baseline and end-to-end readiness wall-clock before optimizing; change one variable at a time and keep only verified wins."
 ---
 
 # Measure Before Changing

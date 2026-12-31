@@ -1,6 +1,6 @@
 ---
 name: principle-verify-with-evidence
-description: "Verify every pass, fix, or benchmark with fresh raw command output, exit code, and User-Intent Oracle after the final edit. Use only when the user types /principle-verify-with-evidence."
+description: "Verify every pass, fix, or benchmark with fresh raw command output, exit code, and User-Intent Oracle after the final edit."
 disable-model-invocation: true
 ---
 

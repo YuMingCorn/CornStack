@@ -1,6 +1,6 @@
 ---
 name: principle-ground-in-source-truth
-description: "Anchor every claim, symbol, diagram, and domain term in primary source code, active configs, git history, or official docs—never memory. Use only when the user types /principle-ground-in-source-truth."
+description: "Anchor every claim, symbol, diagram, and domain term in primary source code, active configs, git history, or official docs—never memory."
 ---
 
 # Ground in Source Truth

@@ -1,6 +1,6 @@
 ---
 name: create-diagram
-description: "Generate verified software diagrams (arch, deps, flow, seq, erd, state, class, suite) from code or specs as Mermaid Markdown or rendered .svg/.png via installed CLI tools, with Static Grounding and corn-checker review. Use only when the user types /create-diagram."
+description: "Generate verified software diagrams (arch, deps, flow, seq, erd, state, class, suite) from code or specs as Mermaid Markdown or CLI-rendered .svg/.png, with Static Grounding and corn-checker review."
 ---
 
 # Software diagram generator
@@ -64,7 +64,7 @@ Invoke the detected native CLI renderer (`mmdc`, `d2`, `dot`, or `plantuml`) to 
 ### Stage 4: Independent Visual Check
 
 - **Default (non-`--draft`):** dispatch a fresh read-only `corn-checker` subagent (never reuse the authoring agent) with [`references/review-checklist.md`](references/review-checklist.md), the Mermaid/Markdown source (plus `.svg`/`.png` paths if rendered), and the Stage 1 grounding map.
-  - When `.png` artifacts were rendered, `corn-checker` inspects all four quadrants of each PNG via `read_file` alongside source spot-checks.
+  - When `.png` artifacts were rendered, `corn-checker` inspects all four quadrants of each PNG via the image/file reader tool alongside source spot-checks.
   - For Mermaid/SVG-only deliverables, `corn-checker` verifies syntax hygiene, density ceilings, `deps` cycle/direction accuracy, and repo-relative `path:line` spot-checks.
   - On `FAIL`, fix defects and re-verify with a fresh `corn-checker` (max 2 rounds, then report any remaining issues).
 - **Under `--draft`:** run a self-check against [`references/review-checklist.md`](references/review-checklist.md) and mark the output as a draft.
