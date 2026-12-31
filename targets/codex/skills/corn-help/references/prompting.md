@@ -18,7 +18,7 @@ A prompt states the intent, constraints, and observable done check. `/corn-mode`
 
 ## Load context first
 
-- Unfamiliar domain or fuzzy ask -> start with `/lexicon <topic or path>` to lock practitioner terms before writing code or deep-research prompts.
+- Unfamiliar domain, novice ask, learning goal, or rough draft prompt -> start with `/lexicon <request, draft prompt, topic, or path>` to lock practitioner terms, phrasing, and framing before acting or studying.
 - Learning how a system fits together -> use `/drill-with-docs <question or path>` to trace point-to-line-to-plane into a living concept doc.
 - Unfamiliar or tangled module -> run `/arch-audit <path>` (read-only through Phase 3) before proposing a refactor.
 - Resuming in a fresh chat -> ask `/corn-mode resume this branch` (`handoff` playbook) to ground progress in live `git` and CI state rather than memory.

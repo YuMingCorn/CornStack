@@ -51,7 +51,7 @@ Copy-Item -Recurse -Force targets\codex\agents\* "$HOME\.codex\agents\"; Copy-It
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | 工具自適應 **Rule Ratchet**：優先探索 repo 原生 linter／檢查器，需 AST 結構比對時再落回 `ast-grep`。 |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | 依原始碼靜態盤點繪製原生 Mermaid 圖表（`arch`、`deps`、`flow`、`seq`、`erd`、`state`、`class`）並經獨立視覺複核。 |
 | [`/doc-write`](./skills/doc-write/SKILL.md) | 查證原始碼撰寫文件、README、RFC 與 PR 說明，並支援 `--drift-audit` 比對過時內容與去除 AI 套話。 |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | 唯讀領域轉譯器，盤點經查證的專有名詞並將模糊意圖提煉為精準 Prompt。 |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | 唯讀領域轉譯、問題架構與 Prompt 槓桿引擎，查證專有名詞與口語→專業表達對照，收斂約束並提煉工程、加速學習、深度研究或草稿強化 Prompt。 |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | 使用者主導的點→線→面程式碼探索，同步維護活文件與 `GLOSSARY.md`。 |
 | [`/forge`](./skills/forge/SKILL.md) | 依量測基線執行 `speed`、`memory`、`prune`、`props`、`prove` 或 `all` 工程強化。 |
 | [`/reflect`](./skills/reflect/SKILL.md) | 唯讀經驗沉澱迴圈，透過 A/B 上下文檔案消融移除無效規則，並將重複失效的文字規則升級為機械檢查。 |

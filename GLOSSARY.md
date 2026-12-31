@@ -51,7 +51,7 @@ A focused, high-signal set of verified specialist terms that anchors a fuzzy int
 _Avoid_: Glossary dump, word list, dictionary
 
 **Prompt Elevation**:
-Turning a user's fuzzy intent into a concise, high-precision research or implementation prompt anchored in a verified **Domain Lexicon** and explicit constraints.
+Turning a user's fuzzy intent or rough prompt into a concise, high-precision research, engineering, or learning prompt anchored in a verified **Domain Lexicon**, sound problem or cognitive framing, and explicit constraints.
 _Avoid_: Prompt polishing, rewording, template fill
 
 ### Architecture Health

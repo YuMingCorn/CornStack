@@ -1,83 +1,109 @@
 ---
 name: lexicon
-description: "Builds a grounded, mechanism-level domain vocabulary map first, asks vocabulary-anchored direction questions, and then crafts a de-templated deep-research or requirement prompt (Prompt Elevation). Works across mid-conversation threads, cold starts, unfamiliar domains, and local codebases. Use only when the user types /lexicon."
+description: "Read-only domain translator, framing architect, and prompt elevator: maps verified specialist vocabulary, teaches novice-to-practitioner phrasing, narrows constraints in one frontier round, and crafts concise, high-leverage engineering, learning, or deep-research prompts (or upgrades draft prompts). Use only when the user types /lexicon."
 ---
 
-# Domain Lexicon & Prompt Elevator
+# Domain Lexicon, Framing Architect & Prompt Elevator
 
-Help the user enter an unfamiliar domain, pinpoint a specific capability (such as an Agent Harness mechanism), or sharpen a fuzzy problem by **delivering a verified practitioner vocabulary map first**, **narrowing direction with vocabulary-anchored questions**, and **only then crafting a high-precision Deep-Research or Requirement Prompt**.
+Translate fuzzy requests, novice descriptions, unfamiliar domains, or rough draft prompts into **verified practitioner vocabulary**, **sound problem or cognitive framing**, and a **concise, high-leverage copy-ready prompt** (Engineering Action, Accelerated Learning, or Deep Research).
 
-Optional input: `[fuzzy request, unfamiliar topic/feature, or local file/folder path; default: current conversation]`. Reply in the user's language (default Traditional Chinese), embedding authoritative English practitioner terms inline (switch to full English only if the user asks).
+Optional input: `[fuzzy request, rough draft prompt, unfamiliar topic/feature, or local file/folder path; default: current conversation]`. Reply in the user's language (default Traditional Chinese), embedding authoritative English practitioner terms inline (switch to full English only if the user asks).
 
-Read-only by default: do not edit project files or begin implementation unless the user explicitly asks to execute or save a file.
+Read-only by default: never edit project files, implement fixes, or launch multi-turn tutoring unless the user explicitly asks to execute or save a file.
+
+Read [`references/framing-lenses.md`](references/framing-lenses.md) before framing Stage 1 questions or drafting the Stage 2 prompt so you select the right intent archetype skeleton, non-overlapping cognitive-lens roles, phrasing bridge, and draft-prompt diagnosis format.
 
 ---
 
 ## Core Standards
 
-1. **Vocabulary-First, Two-Stage Flow:** Never guess a boilerplate prompt before the user has seen the domain's real vocabulary and picked a direction. Map the terrain first, narrow direction second, craft the final prompt last.
-2. **Grounded-by-Default:** Verify real practitioner terminology **before** writing the vocabulary map:
-   - **Local codebase / files / repo docs:** dispatch `corn-explore` or `corn-search` first so terms reflect real files, symbols, and constraints.
-   - **Technical domains, harness features, frameworks, papers, or unfamiliar fields:** dispatch `corn-web-research` framed by the user's concrete goal and context to harvest first-hand terminology from official docs, papers, or reference implementations. Never invent fake jargon or rely on memory alone for fast-moving domains.
-3. **Practitioner Specificity Bar (Search-Hit Test):** Every selected term must be a **mechanism-level practitioner term** that immediately surfaces concrete engineering write-ups, RFCs, or reference implementations when searched verbatim (e.g., *context compaction*, *prefix caching*, *tool-call sandboxing*, *structured output grammar constraining*). Reject broad umbrella words (e.g., *context management*, *performance*, *modularity*, *scalability*) whenever a sharper mechanism term exists.
-4. **Anchor the Problem, Leave the Solution Space Open (Low-Prescription Prompting):** The Vocabulary Map teaches the *human*; the Stage 2 prompt unlocks the *downstream model's* domain depth without boxing it in.
-   - Anchor **what** matters (problem/question), **real constraints** (only verified/settled ones), and **2–5 load-bearing practitioner terms**. Leave the exploration path, competing alternatives, trade-offs, and answer structure open so the model can surface better or unexpected approaches.
-   - Keep Stage 2 prompts **concise by default (roughly 3–6 sentences / one tight paragraph)**; never dump the entire vocabulary map, pre-enumerated paper/tool lists, or rigid section templates unless the user explicitly asks for a detailed spec or rubric.
+1. **Three Canonical Intent Archetypes (+ Draft-Prompt Input Form):** Route every request into one archetype from [`references/framing-lenses.md`](references/framing-lenses.md)—**Engineering Action** (`Bugfix` / `Feature` / `Refactor & Architecture`), **Accelerated Learning**, or **Deep Research**. Treat a pasted rough prompt ("幫我強化這段 prompt") as an input form that routes into one of those three archetypes with a compact **槓桿診斷** rather than a fourth mode. Default software-engineering-first while supporting non-tech domains for Learning and Research.
+2. **Epistemic-Risk Grounding:** Verify real terminology and facts **before** listing terms or asking the user questions:
+   - **Mandatory grounding:** Dispatch `corn-explore` or `corn-search` for local codebases, error traces, repo docs, or workspace `GLOSSARY.md` / `GLOSSARY-MAP.md`. Dispatch `corn-web-research` for fast-moving technologies, frameworks, Agent Harness mechanisms, RFCs, papers, or unfamiliar specialist domains.
+   - **Skip unnecessary latency:** Well-established evergreen fundamentals and universal engineering/learning methods (e.g., standard bug-framing structure, First Principles / Occam's Razor / Feynman pedagogy itself, basic language concepts) do not require a web search unless a specific ecosystem term or boundary is uncertain—when uncertain, ground via `corn-web-research`.
+3. **Practitioner Specificity Bar (Search-Hit Test):** Every domain term must be a **mechanism-level practitioner term** that surfaces concrete engineering write-ups, RFCs, or reference implementations verbatim (e.g., *idempotency key*, *context compaction*, *prefix caching*, *layout thrashing*). Replace broad umbrella words (*context management*, *performance*, *modularity*) with sharper mechanism terms. When a workspace `GLOSSARY.md` exists, align with its canonical terms and immediately flag any conflicting wording.
+4. **Role Ownership & Coherent Framing Architecture:** Never cap frameworks by an arbitrary count and never stack buzzwords decoratively. Every framing element or cognitive lens included in a prompt (e.g., First Principles, Occam's Razor, Contrastive/Failure Modes, Minimal Working Ladder, Feynman Technique) must own **one distinct, non-overlapping job** placed in a coherent logical sequence per [`references/framing-lenses.md`](references/framing-lenses.md).
+5. **Dual-Layer Separation & Low-Prescription Prompting:** Keep "teaching the human" separate from "driving the downstream model":
+   - **Outside the prompt (for the human):** Deliver the grounded Vocabulary Map and a compact **口語 → 專業表達對照（Phrasing Bridge，2–4 組）** so novices learn exact specialist terms and sentence structure.
+   - **Inside the prompt (for the downstream model):** Anchor problem/learning essence, **2–5 load-bearing practitioner terms**, real/settled constraints, and coherent framing architecture in **3–6 concise sentences** (or a tight 3–4 line problem/learning skeleton). Leave internal solution steps, competing alternatives, and output headings open; omit persona fluff ("你是 20 年資深工程師"), full vocabulary dumps, and bloated templates unless the user explicitly asks for a detailed spec.
 
 ---
 
 ## Workflow
 
-Run one unified general-purpose flow across mid-conversation threads, cold starts, cross-domain lookups, and local paths.
+Run one adaptive flow capped at **<= 1 narrowing round** by default (with opt-in extra drill rounds if the user asks to narrow further).
 
-### Step 1. Detect Context Condition
+### Step 1. Detect Context Condition, Input Form & Intent Archetype
 
-Before researching or asking questions, identify which condition applies:
+Classify three axes before researching or asking questions:
 
-- **Condition A — Mid-conversation (active context present):** Prior turns exist and the user's call relates to the ongoing thread (including bare `/lexicon` or follow-ups like "這個機制叫什麼", "幫我查這個功能怎麼做"). Harvest the active thread first: current goal/symptom, files/symbols/errors already mentioned, settled constraints, and why the user paused here. Anchor Stage 1 with a single 1-line `脈絡錨點`.
-- **Condition B — Cold start (no prior context):** Rely strictly on the user's explicit input and never hallucinate unstated context. If invoked completely bare on turn 1 with no topic or path, ask 1 brief question to learn what domain, feature, symptom, or path they want to map.
-- **Condition C — Explicit topic pivot mid-conversation:** Prior turns exist, but the input clearly introduces an unrelated topic. Treat it as Condition B and omit `脈絡錨點`.
+- **Context Condition:**
+  - **Condition A — Mid-conversation (active context present):** Prior turns relate to this call (including bare `/lexicon` or follow-ups like `"這個問題在業界叫什麼"`). Harvest active context first: goal/symptom, files/symbols/errors mentioned, settled constraints, and workspace `GLOSSARY.md` if applicable. Anchor Stage 1 with a single 1-line `脈絡錨點`.
+  - **Condition B — Cold start (no prior context):** Rely strictly on explicit user input; never invent unstated context.
+  - **Condition C — Explicit topic pivot mid-conversation:** Input introduces an unrelated topic; treat as Condition B and omit `脈絡錨點`.
+- **Input Form:** From-scratch intent vs. **Draft-Prompt Upgrade** (user pasted a rough prompt to sharpen).
+- **Intent Archetype:** Engineering Action, Accelerated Learning, or Deep Research (if genuinely ambiguous between two archetypes, include it as one of the Stage 1 frontier questions).
 
-### Step 2. Stage 1 — Grounded Vocabulary Map & Direction Narrowing
+Done when Condition (A/B/C), Input Form, and candidate Intent Archetype are identified without guessing missing facts.
 
-Run first-layer grounding (`corn-explore`/`corn-search` for local codebases; `corn-web-research` for external/technical domains) and deliver **Stage 1** in this exact order:
+### Step 2. Stage 1 — Ground, Sharpen Language & Narrow Constraints
 
-1. **脈絡錨點（Condition A only）**
-   - One concise line confirming the active thread context captured (e.g., `脈絡錨點：延續前述 <目標／檔案／限制>`). Omit completely on Condition B or C.
-2. **領域專業詞彙地圖（Layer 1 Vocabulary Map）**
-   - Group **6–15 high-signal mechanism terms** (dynamic to scope; never pad) by **conceptual dimension or mechanism family** (e.g., *Execution Loop & Guardrails*, *Context & State*, *Tool & Sandbox Isolation*)—never force a rigid Nouns/Verbs/Adjectives split.
-   - For each term, give: **Authoritative English Term** (`中文直覺對應`) — 1-line mechanism definition and usage boundary.
-3. **關鍵避雷 `A vs. B`（選用，1–3 組）**
-   - Include only when commonly confused neighbor terms would steer research or design in the wrong direction; omit if unnecessary.
-4. **深度方向聚焦提問（2–4 題，掛鉤上方詞彙）**
-   - Ask 2–4 concrete direction questions whose options **explicitly reference the specialist terms from the Vocabulary Map above**, marking a recommended default for each question.
-   - Use the host's structured question UI (e.g., `ask_question`) when available; otherwise present clean numbered choices with an open escape hatch.
-   - **Stop here and wait for the user's selection.** Do not emit a guessed Stage 2 prompt before direction is aligned.
-   - *Drill-down option:* If the user asks to unpack a specific branch further before finalizing, run another focused vocabulary + question round on that branch.
-   - *Single-direction exception:* Only when Condition A (mid-conversation) already locks 100% onto a single unambiguous symptom or mechanism, you may include a concise elevated prompt directly while still offering 1–2 drill-down direction options.
+Choose the matching entry path:
 
-### Step 3. Stage 2 — Layer-2 Deepening & Refined Prompt
+- **Path 1 — Topic / domain is clear (Condition B/C with a concrete subject, or Condition A with unsettled constraints):**
+  1. Run Epistemic-Risk Grounding first (`corn-explore`/`corn-search` for local repo & `GLOSSARY.md`; `corn-web-research` for fast-moving/specialist domains).
+  2. Present Stage 1 in order:
+     - **脈絡錨點（Condition A only）:** 1 line confirming captured thread context (`脈絡錨點：延續前述 <目標／檔案／限制>`). Omit on Condition B/C.
+     - **領域專業詞彙地圖（Layer 1 Vocabulary Map）:** Group **6–15 high-signal mechanism terms** (compact to **3–6 terms** for a tightly scoped bug or draft-prompt upgrade; never pad) by conceptual/mechanism family. Format: **Authoritative English Term** (`中文直覺對應`) — 1-line mechanism definition & boundary.
+     - **關鍵避雷 `A vs. B`（選用，1–3 組）:** Include when confused neighbor terms or workspace `GLOSSARY.md` conflicts would steer thinking wrong; omit if unnecessary.
+     - **約束與方向聚焦提問（2–3 題，設計樹邊界風格）:** Follow the **Frontier Questioning Discipline**:
+       - Verify all look-upable facts yourself; ask only **decisions, baseline, and real constraints**.
+       - Challenge fuzzy or overloaded user words directly inside the options, anchoring choices to specialist terms from the map above.
+       - Keep all questions in the round mutually independent (frontier only) and mark a **recommended default** on each so the user can accept with `"yes"` / `"全預設"`.
+       - Use the host's structured question UI (`ask_question`) when available; otherwise clean numbered options with an open escape hatch.
+  3. **Stop here and wait for the user's answer.** Do not emit a guessed Stage 2 prompt before constraints are aligned.
+  - *Single-direction mid-conversation fast path:* Only when **Condition A** already locks 100% onto a single unambiguous target and constraints are settled, skip waiting and emit `脈絡錨點` + compact grounded vocabulary + Step 3 (Stage 2) directly (plus 1–2 optional drill-down leads).
 
-Once the user chooses their direction (or confirms the target branch):
+- **Path 2 — Target/domain is under-specified (Condition B/C bare `/lexicon`, or an ultra-vague ask like `"我要改掉 bug"` with zero stack/repo/symptom):**
+  1. Inspect workspace context lightly only if the user hints at the current repo; do **not** fabricate a domain vocabulary map before knowing the domain.
+  2. For completely bare `/lexicon`, ask **1–2 brief opening questions** (with quick choices) to locate the topic/path/draft prompt and goal (Engineering, Learning, or Research). For a known vague intent missing specifics (e.g., `"我要改掉 bug"`), ask **2–3 sharp frontier constraint questions** (each with concrete choices and a recommended default) to lock: target system/domain, concrete symptom or learning goal, and key boundary/constraint.
+  3. **Stop here and wait.** Once the user replies:
+     - If the reply settles both target and constraints (typical after the 2–3 frontier questions, or a detailed reply to bare `/lexicon`), run Epistemic-Risk Grounding and deliver the grounded **Layer 1 Vocabulary Map** (plus optional `A vs. B`) together with **Step 3 (Stage 2)** in one pass so total interaction stays at 1 Q&A round.
+     - If a bare `/lexicon` reply only names a broad topic with unsettled constraints (e.g., `"Raft"`), transition into **Path 1** (Stage 1 grounded Vocabulary Map + 1 frontier narrowing round) rather than guessing Stage 2.
 
-1. **Layer-2 Sub-Mechanism Grounding (When Warranted)**
-   - If the chosen branch has sharper sub-mechanisms, algorithms, protocols, or reference implementation names not yet surfaced in Stage 1, run a targeted `corn-explore`/`corn-search` or `corn-web-research` pass and present a compact **二層深化詞彙** list (new high-leverage terms only).
-2. **可直接複製的深入研究／需求 Prompt（De-Templated & Low-Prescription）**
-   - Output a ready-to-copy fenced block in the user's language with exact English practitioner terms embedded inline.
-   - Default to a **concise, breathable, open-ended prompt (roughly 3–6 sentences / one tight paragraph)** embedding only the **2–5 highest-leverage practitioner terms**—never every term from Stage 1/Layer 2, and never a robotic multi-heading fill-in-the-blank template. Auto-match the prompt shape to the user's intent:
-     - **Deep-Research Prompt** (exploring a domain, capability, or architecture—e.g., researching an Agent Harness feature): frame the core question, real context/constraints, and 2–5 anchor terms, explicitly leaving room for the downstream model to challenge assumptions or surface adjacent/superior mechanisms outside the named terms. Do **not** prescribe rigid output headings, exhaustive comparison matrices, pre-enumerated paper/tool lists, or pre-baked failure-mode checklists unless requested.
-     - **Requirement / Design Prompt** (ready to design, implement, refactor, or fix): frame the goal, real constraints/non-goals, the 2–5 domain terms pinning the problem boundary, and the observable outcome—without dictating internal design, step-by-step implementation, or over-constrained checklists so the model can propose cleaner solutions.
-     - Sequence both only if the user explicitly wants to research first and then build.
-     - Only expand into a stricter rubric or detailed spec when the user explicitly asks (e.g., 「展開成詳細規格版」).
-3. **輕量結尾提示**
-   - End with one short line: the user can copy the prompt directly, ask to expand it into a stricter/more detailed version if needed, drill into another branch from the vocabulary map, or reply to execute (staying read-only until confirmed).
+*Opt-in deep narrowing:* If the user asks to drill deeper into a specific branch or edge case before finalizing (`"再深挖一輪"`), run another focused grounding + frontier question round on that branch before entering Stage 2.
 
-### Step 4. Output Check
+Done when either Stage 1 has delivered grounded vocabulary + 2–3 frontier questions awaiting reply (or Path 2's opening/triage questions: 1–2 for bare `/lexicon`, 2–3 for vague intents), or Condition A's single-direction fast path cleanly advances to Stage 2.
 
-Before replying, verify:
-- **Grounding happened first:** Local targets were inspected via `corn-explore`/`corn-search`, and unfamiliar/technical domains were verified via `corn-web-research` before listing terms.
-- **Specificity bar met:** Every term passes the Search-Hit Test; generic umbrella words were replaced with mechanism-level practitioner terms.
-- **Two-stage discipline respected:** Stage 1 presents the grouped vocabulary map and stops at vocabulary-anchored direction questions (unless the 100% locked mid-conversation exception applies).
-- **Prompt quality:** Stage 2 prompt matches the user's intent (Deep-Research vs. Requirement/Design), uses only verified terms, and avoids boilerplate template padding.
-- **Restraint check:** Stage 2 prompt stays concise (3–6 sentences, 2–5 anchor terms) and leaves the solution space, competing approaches, and output structure open rather than over-specifying (unless a detailed spec was explicitly requested).
-- **Read-only respected:** No project files were modified and no implementation was started unprompted.
+### Step 3. Stage 2 — Vocabulary Deepening, Phrasing Bridge & Elevated Prompt
+
+Once constraints and direction are settled, read [`references/framing-lenses.md`](references/framing-lenses.md) if not yet loaded and deliver in this order:
+
+1. **領域專業詞彙地圖／二層深化詞彙（Contextual）**
+   - **Completing Path 2 (no Stage 1 map emitted yet):** Present the grounded **Layer 1 Vocabulary Map** (compact 3–6 terms for a scoped target, or 6–15 for broader scope; plus optional `A vs. B` if needed).
+   - **Advancing from Path 1 (Stage 1 map already shown):** Run targeted grounding only if the chosen branch introduces sharper sub-mechanisms, protocols, or architecture patterns, and list **二層深化詞彙** (net-new high-leverage terms only); omit if Stage 1 already covered them.
+2. **口語 → 專業表達對照（Phrasing Bridge，2–4 組）**
+   - Map the user's lay phrasing or novice framing habit into concise practitioner phrasing embedding exact English mechanism terms and problem/learning architecture, so the human learns how experts articulate the problem.
+3. **槓桿診斷（Draft-Prompt Upgrade Input Only，2–3 條）**
+   - Include **only** when upgrading a user-provided rough prompt: `原版瓶頸 → 改版槓桿點`. Omit completely on from-scratch requests.
+4. **可直接複製的高槓桿 Prompt（Low-Prescription & Structurally Sound）**
+   - Emit one ready-to-copy fenced block in the user's language with exact English practitioner terms inline.
+   - Match the archetype skeleton from [`references/framing-lenses.md`](references/framing-lenses.md):
+     - **Engineering Action:** Pin symptom/goal, real constraints/invariants, 2–5 domain anchor terms, and observable done check—without dictating internal code steps or unverified root causes.
+     - **Accelerated Learning:** Calibrate to the learner's starting level and goal, anchor 2–5 load-bearing terms, and compose cognitive lenses strictly by **Role Ownership & Logical Order** (zero decorative buzzword stacking).
+     - **Deep Research:** Frame the core question, verified constraints, and 2–5 mechanism anchor terms, leaving room for the downstream model to challenge assumptions or surface superior adjacent mechanisms.
+   - Keep concise by default (**3–6 sentences** or a tight **3–4 line framing skeleton**). Expand into a stricter spec or rubric only when the user explicitly requests it (`"展開成詳細規格版"`).
+5. **輕量結尾提示**
+   - One short line noting the user can copy the prompt directly, ask to expand into a stricter spec, narrow another round (`"再深挖一輪"`), explore another branch, or explicitly confirm if they want execution (staying read-only until confirmed).
+
+Done when the output contains only verified terms, a usable Phrasing Bridge, conditional Leverage Diagnosis (draft-prompt upgrades only), and a concise, structurally sound Stage 2 prompt.
+
+### Step 4. Final Output Check
+
+Before replying, verify every check:
+- **Grounding matched risk:** Local repos / `GLOSSARY.md` were checked via `corn-explore`/`corn-search`, and fast-moving/specialist domains were verified via `corn-web-research`.
+- **Specificity & glossary alignment:** Every term passes the Search-Hit Test and respects any workspace `GLOSSARY.md` definitions.
+- **Adaptive single-round discipline:** Stage 1 stopped at 2–3 independent frontier questions with recommended defaults (unless Condition A's 100% locked fast path applied); Path 2 never guessed a fake glossary.
+- **Framing & lens correctness:** Every framing element or cognitive lens owns one distinct, non-overlapping job in logical order; zero buzzword stacking or persona fluff.
+- **Dual-layer & restraint bar:** Human-facing Phrasing Bridge sits outside the prompt; the copyable prompt stays concise (3–6 sentences or compact 3–4 line skeleton, 2–5 anchor terms) with an open solution space; `槓桿診斷` appears only for draft-prompt upgrades.
+- **Read-only respected:** Zero project files edited and zero unprompted implementation or tutoring started.

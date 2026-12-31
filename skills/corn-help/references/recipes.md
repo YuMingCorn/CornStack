@@ -4,7 +4,7 @@ Swap in real paths, goals, and checks.
 
 ## Understand & Explore
 
-- `/lexicon <fuzzy topic or path>` — map grounded practitioner terms, ask narrowing questions, and craft a sharp prompt.
+- `/lexicon <fuzzy request, draft prompt, topic, or path>` — map grounded practitioner terms, show novice-to-practitioner phrasing, narrow constraints in one frontier round, and craft an engineering, learning, or deep-research prompt.
 - `/drill-with-docs <question or path>` — trace a mechanism point-to-line-to-plane into a living concept doc.
 - `/create-diagram --type suite <path>` — generate source-grounded Mermaid architecture/flow/sequence views with `corn-checker` review.
 - `/arch-audit <path>` — rank `git log` hotspots, cycles, and boundary drift (read-only through Phase 3).

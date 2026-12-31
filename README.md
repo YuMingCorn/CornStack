@@ -51,7 +51,7 @@ All skills enforce `disable-model-invocation: true` and strict downward dependen
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | Tool-adaptive **Rule Ratchet**: discovers repo-native linters/checkers first and falls back to `ast-grep` for AST boundary rules. |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | Static-grounded native Mermaid diagrams (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`) with independent visual review. |
 | [`/doc-write`](./skills/doc-write/SKILL.md) | Source-grounded docs, READMEs, RFCs, PRs, and `--drift-audit` checks using Diataxis structure and unslop rules. |
-| [`/lexicon`](./skills/lexicon/SKILL.md) | Read-only domain translator mapping verified specialist terms and elevating fuzzy intent into a clean prompt. |
+| [`/lexicon`](./skills/lexicon/SKILL.md) | Read-only domain translator, framing architect, and prompt elevator mapping verified terms and novice-to-practitioner phrasing into high-leverage engineering, learning, or research prompts (and draft-prompt upgrades). |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | User-driven point-to-line-to-plane codebase exploration synced to a living concept doc and `GLOSSARY.md`. |
 | [`/forge`](./skills/forge/SKILL.md) | Baseline-measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes. |
 | [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with A/B context-file ablation and escalation of repeated prose rules to mechanical checks. |

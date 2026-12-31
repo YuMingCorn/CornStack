@@ -59,7 +59,7 @@ The default is [`/corn-mode`](../corn-mode/SKILL.md). Read a skill before recomm
 | Enforce AST/linter structural rules with paired tests and Ratchet baselines | [`/structural-guard`](../structural-guard/SKILL.md) |
 | Generate source-grounded Mermaid diagrams or rendered `.svg`/`.png` views | [`/create-diagram`](../create-diagram/SKILL.md) |
 | Write, tighten, unslop, or `--drift-audit` docs, READMEs, RFCs, or PRs | [`/doc-write`](../doc-write/SKILL.md) |
-| Map practitioner vocabulary first, then elevate a fuzzy ask into a sharp prompt | [`/lexicon`](../lexicon/SKILL.md) |
+| Map practitioner vocabulary, framing architecture, and elevate fuzzy asks or draft prompts (engineering, learning, research) | [`/lexicon`](../lexicon/SKILL.md) |
 | Explore a codebase or topic point-to-line-to-plane in a living concept doc | [`/drill-with-docs`](../drill-with-docs/SKILL.md) |
 | Run baseline-measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` passes | [`/forge`](../forge/SKILL.md) |
 | Distill session friction into structural checks/rules via A/B eval ablation | [`/reflect`](../reflect/SKILL.md) |
@@ -73,7 +73,7 @@ If a sibling skill directory is missing from this table, read its frontmatter an
 - `/verify --test-audit` statically catches mock-slop via the Two-Edit Bar; `--adversarial` attacks the built artifact black-box; `--dogfood` drives real user journeys (`--init` scaffolds `<project-skills>/verify-<app>/`).
 - `/linus-review` runs read-only design, diff, and PR critique (`Review Verdict`); `/verify` proves runtime behavior and test integrity (`Gate Verdict`); `/arch-audit` diagnoses repo-wide static structure and git hotspots; `build`'s Explain-Back Gate checks reviewer comprehension before merge.
 - `/arch-audit` diagnoses hotspots, coupling, and refactoring plans; `/structural-guard` encodes deterministic boundary rules and Ratchet baselines into blocking checks.
-- `/lexicon` maps specialist terms to sharpen a prompt before acting; `/drill-with-docs` builds a bottom-up mental model into a Living Concept Doc.
+- `/lexicon` maps specialist terms, novice-to-practitioner phrasing, and framing/cognitive lenses to craft a high-leverage engineering, learning, or research prompt (read-only); `/drill-with-docs` runs multi-turn point-to-line-to-plane exploration synced to a Living Concept Doc.
 - `bugfix` playbook isolates one root cause with Sibling Audit, Defect Guard, and Revert Proof; `triage` playbook splits and executes multi-item batches sequentially.
 - `/forge` optimizes measured speed, memory, LOC, properties, or invariants; `build` playbook delivers a feature spec end-to-end.
 - `/reflect` triages general session friction across tiers (`check` -> `principle` -> `playbook/skill`); `/structural-guard` builds and evolves the repo's automated rule suite.
