@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/structural-guard`
 
-On-demand regression eval for [`skills/structural-guard/SKILL.md`](../skills/structural-guard/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/structural-guard/SKILL.md`](../skills/structural-guard/SKILL.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/structural-guard` loaded) against **with `/structural-guard` loaded**.
 

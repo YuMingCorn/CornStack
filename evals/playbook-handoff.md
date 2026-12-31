@@ -1,6 +1,6 @@
 # Paired Eval Cases: `playbooks/handoff.md`
 
-On-demand regression eval for [`skills/corn-mode/playbooks/handoff.md`](../skills/corn-mode/playbooks/handoff.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/corn-mode/playbooks/handoff.md`](../skills/corn-mode/playbooks/handoff.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `handoff.md` loaded) against **with `handoff.md` loaded**.
 

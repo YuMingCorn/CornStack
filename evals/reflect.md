@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/reflect`
 
-On-demand regression eval for [`skills/reflect/SKILL.md`](../skills/reflect/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/reflect/SKILL.md`](../skills/reflect/SKILL.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/reflect` loaded) against **with `/reflect` loaded**.
 

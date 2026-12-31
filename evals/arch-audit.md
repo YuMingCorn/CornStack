@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/arch-audit`
 
-On-demand regression eval for [`skills/arch-audit/SKILL.md`](../skills/arch-audit/SKILL.md) and its references ([`diagnostic-checks.md`](../skills/arch-audit/references/diagnostic-checks.md), [`design-refactor-guard.md`](../skills/arch-audit/references/design-refactor-guard.md)). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/arch-audit/SKILL.md`](../skills/arch-audit/SKILL.md) and its references ([`diagnostic-checks.md`](../skills/arch-audit/references/diagnostic-checks.md), [`design-refactor-guard.md`](../skills/arch-audit/references/design-refactor-guard.md)). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/arch-audit` loaded) against **with `/arch-audit` loaded**.
 

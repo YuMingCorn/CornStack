@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/lexicon`
 
-On-demand regression eval for [`skills/lexicon/SKILL.md`](../skills/lexicon/SKILL.md) and [`skills/lexicon/references/framing-lenses.md`](../skills/lexicon/references/framing-lenses.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/lexicon/SKILL.md`](../skills/lexicon/SKILL.md) and [`skills/lexicon/references/framing-lenses.md`](../skills/lexicon/references/framing-lenses.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/lexicon` loaded) against **with `/lexicon` loaded**.
 

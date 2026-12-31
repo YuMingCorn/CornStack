@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/doc-write`
 
-On-demand regression eval for [`skills/doc-write/SKILL.md`](../skills/doc-write/SKILL.md) and its references ([`unslop-rules.md`](../skills/doc-write/references/unslop-rules.md), [`readme-blueprints.md`](../skills/doc-write/references/readme-blueprints.md)). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/doc-write/SKILL.md`](../skills/doc-write/SKILL.md) and its references ([`unslop-rules.md`](../skills/doc-write/references/unslop-rules.md), [`readme-blueprints.md`](../skills/doc-write/references/readme-blueprints.md)). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/doc-write` loaded) against **with `/doc-write` loaded**.
 

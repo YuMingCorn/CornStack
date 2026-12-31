@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/principle-design-around-data`
 
-On-demand regression eval for [`skills/principle-design-around-data/SKILL.md`](../skills/principle-design-around-data/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/principle-design-around-data/SKILL.md`](../skills/principle-design-around-data/SKILL.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without the principle loaded) against **with `/principle-design-around-data` loaded**.
 

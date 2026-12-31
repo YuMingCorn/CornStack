@@ -13,7 +13,7 @@
 #   8. Layered skill architecture boundaries & Zero-Python fitness check (zero .py under skills/,
 #      directory hygiene, one-way deps, corn-mode/corn-help coverage, Principles Index title parity,
 #      legacy unprefixed subagent name guard).
-#   9. VCS ignore hygiene on agents/, skills/, docs/, and evals/.
+#   9. VCS ignore hygiene on agents/, skills/, and evals/.
 # Usage: powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff]
 # (Kept ASCII-only so Windows PowerShell 5.1 parses it under any code page.)
 
@@ -348,7 +348,7 @@ foreach ($gf in ($subagentGuardFiles | Sort-Object FullName)) {
 if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $repo '.git'))) {
     $prevEapGit = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     try {
-        $ignoredLines = & git -C $repo status --ignored=matching -s -- agents skills docs evals 2>&1 | ForEach-Object { "$_" }
+        $ignoredLines = & git -C $repo status --ignored=matching -s -- agents skills evals 2>&1 | ForEach-Object { "$_" }
         if ($LASTEXITCODE -eq 0) {
             foreach ($line in $ignoredLines) {
                 if ($line -match '^!!\s+(.+)$') {

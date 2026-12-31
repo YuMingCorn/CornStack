@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/principle-measure-before-changing`
 
-On-demand regression eval for [`skills/principle-measure-before-changing/SKILL.md`](../skills/principle-measure-before-changing/SKILL.md) (and [`skills/forge/SKILL.md`](../skills/forge/SKILL.md) `speed` mode). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/principle-measure-before-changing/SKILL.md`](../skills/principle-measure-before-changing/SKILL.md) (and [`skills/forge/SKILL.md`](../skills/forge/SKILL.md) `speed` mode). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without the principle loaded) against **with `/principle-measure-before-changing` loaded**.
 

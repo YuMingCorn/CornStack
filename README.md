@@ -2,7 +2,7 @@
 
 # corn-stack `v0.6.0`
 
-`corn-stack` is a Zero-Python, natural-language library of role-based subagents and reusable skills for Antigravity CLI (`agy`), Claude Code, and Codex. It enforces four strict one-way layers (`Mode -> Playbooks -> Skills -> Principles`), documented in [GLOSSARY.md](./GLOSSARY.md) and [ADR 0005](./docs/adr/0005-zero-python-lean-core.md).
+`corn-stack` is a Zero-Python, natural-language library of role-based subagents and reusable skills for Antigravity CLI (`agy`), Claude Code, and Codex. It organizes workflows into four strict one-way layers (`Mode -> Playbooks -> Skills -> Principles`), with shared terms defined in [GLOSSARY.md](./GLOSSARY.md).
 
 ## Quick start
 
@@ -32,18 +32,53 @@ Update by running `git pull` and repeating the copy command. Verify the install 
 <details>
 <summary>Manual standalone copies for Antigravity CLI or Claude Code</summary>
 
-| Host tool | Source | Destination | Invocation |
+| CLI tool | Source | Destination | Invocation |
 |---|---|---|---|
 | Antigravity CLI (manual) | `agents/*`, `skills/*` | `~/.gemini/config/agents/`, `~/.agents/skills/` | `/corn-mode` |
 | Claude Code (manual) | `targets/claude/agents/*`, `targets/claude/skills/*` | `~/.claude/agents/`, `~/.claude/skills/` | `/corn-mode` |
 
 </details>
 
+## Architecture
+
+`corn-stack` enforces strict downward dependencies across four layers so standalone skills run independently and playbooks compose them cleanly:
+
+```mermaid
+flowchart TD
+    Mode["Mode (/corn-mode)"]
+    Playbooks["Playbooks (build, bugfix, triage, handoff)"]
+    Skills["Standalone Skills (skills/*/SKILL.md)"]
+    Principles["Leaf Principles (skills/principle-*/SKILL.md)"]
+    Subagents["7 Role Subagents (agents/corn-*.md)"]
+
+    Mode --> Playbooks
+    Mode --> Skills
+    Mode --> Principles
+    Mode -.->|"worker.md dispatch"| Subagents
+    Playbooks --> Skills
+    Playbooks --> Principles
+    Playbooks -.->|"inherit default"| Subagents
+    Skills --> Principles
+```
+
+| Layer | Location | Dependency rule |
+|---|---|---|
+| **Mode** | `skills/corn-mode/SKILL.md` | Single-entry intent router and subagent dispatcher. May reference Playbooks, Skills, and Principles. |
+| **Playbooks** | `skills/corn-mode/playbooks/*.md` | Multi-stage lifecycles (`build`, `bugfix`, `triage`, `handoff`) owned by Mode. May reference Skills and Principles, never back to Mode. |
+| **Skills** | `skills/<name>/SKILL.md` | Standalone specialist workflows with an optional `references/` folder only. No upward or sibling links (`corn-help` is the sole read-only navigation exception). |
+| **Principles** | `skills/principle-*/SKILL.md` | Pure leaf axioms with no subdirectories and no cross-skill links. |
+
+Three core constraints hold across the repository:
+
+- **Zero-Python distributed skills.** Files under `skills/` contain zero `.py` files and zero bundled runtime scripts. Skills rely on native shell commands, `git`, Mermaid, and tools installed in the target repo, while repo-root `build.ps1` and `check.ps1` remain deterministic PowerShell scripts.
+- **Explicit invocation and role isolation.** Every skill sets `disable-model-invocation: true` so nothing loads implicitly from chat prose. Seven `corn-*` subagents separate read-only search and verification from write roles, defaulting to versionless `inherit`.
+- **Single source of truth.** Edit `agents/`, `skills/`, and `plugin.json`. Generate `targets/claude` and `targets/codex` exclusively via `build.ps1`, and enforce layer boundaries, links, and manifest parity via `check.ps1`.
+
 ## Routing and usage examples
 
-Start most engineering tasks with [`/corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-stack:corn-mode` in plugin installs, `$corn-mode` in Codex). It dispatches subagents under [`worker.md`](./skills/corn-mode/worker.md), runs reversible local Two-Way Doors directly, and pauses with a deterministic diff and rollback path before One-Way Doors (`git push`, any PR, protected merges, destructive deletes, and external config overwrites).
+Start most engineering tasks with [`/corn-mode`](./skills/corn-mode/SKILL.md) (`/corn-stack:corn-mode` in plugin installs, `$corn-mode` in Codex). It dispatches subagents under [`worker.md`](./skills/corn-mode/worker.md), runs reversible local Two-Way Doors directly, and pauses with a deterministic diff and rollback path before One-Way Doors (`git push`, any PR, protected branch merges, destructive deletes, and external config overwrites).
 
-Every skill sets `disable-model-invocation: true` and follows strict downward dependencies (`Mode -> Playbooks -> Skills -> Principles`). [`/lexicon`](./skills/lexicon/SKILL.md) and [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) stay decoupled from `corn-mode` for standalone domain exploration and learning.
+[`/lexicon`](./skills/lexicon/SKILL.md) and [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) stay decoupled from `corn-mode` for standalone domain exploration and learning.
 
 ### Playbooks
 
@@ -52,7 +87,7 @@ The four Playbooks live inside `skills/corn-mode/playbooks/` and run through `/c
 | Playbook | Scope and key options |
 |---|---|
 | [`build`](./skills/corn-mode/playbooks/build.md) | End-to-end feature delivery with scoped planning, Canary Batch preflight, design sanity check, independent verification, and conditional Explain-Back Gate. |
-| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | Failing repro, root-cause fix, Sibling Audit, Defect Guard, and surgical Revert Proof. Supports `--guard-only` and `--from-history`. |
+| [`bugfix`](./skills/corn-mode/playbooks/bugfix.md) | Minimal repro, root-cause fix, Sibling Audit, Defect Guard, and surgical Revert Proof. Supports `--guard-only` and `--from-history`. |
 | [`triage`](./skills/corn-mode/playbooks/triage.md) | Splits mixed bugs, features, and improvements into atomic Work Items and delivers them sequentially. Supports `--plan-only` and `--stop-on-fail`. |
 | [`handoff`](./skills/corn-mode/playbooks/handoff.md) | Builds a live git, PR, and CI status ledger for pausing, resuming, and gated branch or worktree cleanup. |
 
@@ -62,16 +97,16 @@ Invoke standalone skills directly when you need a single specialist workflow wit
 
 | Skill | Function |
 |---|---|
-| [`/verify`](./skills/verify/SKILL.md) | Pre-release gate covering Pre-Ship Parity, static test-slop audit (`--test-audit`), zero-trust black-box QA (`--adversarial`), and scripted live dogfooding (`--dogfood`). Returns `APPROVED` or `REJECTED`. |
+| [`/verify`](./skills/verify/SKILL.md) | Pre-release gate covering Pre-Ship Parity, static test-slop audit (`--test-audit`), zero-trust black-box QA (`--adversarial`), and Scripted Dogfooding (`--dogfood`). Returns `APPROVED` or `REJECTED`. |
 | [`/linus-review`](./skills/linus-review/SKILL.md) | Strict read-only first-principles code, diff, PR, and design review (`--design-only`, `--strict-diff`) with reachability proofs and one lead Review Verdict. |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Language-agnostic architecture diagnosis (S1 to S6 read-only through Phase 3), `git log` hotspot ranking, boundary migration plans, and optional S7 refactoring and S8 CI guardrails after approval. |
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | Tool-adaptive Rule Ratchet that checks repo-native linters first, falls back to `ast-grep`, and enforces paired `valid` and `invalid` tests with one-way `ignores:` baselines. |
-| [`/create-diagram`](./skills/create-diagram/SKILL.md) | Static-grounded Mermaid diagrams (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`, `suite`), optional `--render svg|png` via installed CLI tools, and independent visual checks. |
+| [`/create-diagram`](./skills/create-diagram/SKILL.md) | Static Grounding Mermaid diagrams (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`, `suite`), optional `--render svg|png` via installed CLI tools, and Independent Visual Check. |
 | [`/doc-write`](./skills/doc-write/SKILL.md) | Source-grounded docs, READMEs, RFCs, PR descriptions, and commit messages with Diataxis structure, unslop rules, and `--drift-audit`, `--unslop-only`, or `--review-only` modes. |
 | [`/lexicon`](./skills/lexicon/SKILL.md) | Read-only domain translator, framing architect, and prompt elevator that maps verified practitioner terms, a Phrasing Bridge, and cognitive lenses into concise engineering, learning, or research prompts and draft-prompt upgrades. |
 | [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) | User-driven point-to-line-to-plane exploration of a codebase or technical topic synced to a Living Concept Doc and `GLOSSARY.md` (`--doc`, `--no-write`). |
 | [`/forge`](./skills/forge/SKILL.md) | Baseline-measured `speed`, `memory`, `prune`, `props`, `prove`, or `all` engineering passes. |
-| [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with A/B Context-File Ablation against `evals/` that prunes zero-lift sediment and escalates repeated prose failures to mechanical checks. |
+| [`/reflect`](./skills/reflect/SKILL.md) | Read-only distillation loop with Context-File Ablation against `evals/` that prunes zero-lift sediment and escalates repeated prose failures to mechanical checks. |
 | [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) | Interactive per-role subagent model and reasoning-effort setup that writes `corn-stack-models.md`. |
 | [`/corn-help`](./skills/corn-help/SKILL.md) | Read-only setup checklist, skill and playbook picker, prompting guide, and troubleshooting reference. |
 
@@ -90,7 +125,7 @@ Use plain language with concrete targets and observable checks:
 
 ## Components catalog
 
-Expand the sections below to inspect every leaf Principle and role-based subagent.
+Expand the section below to inspect every leaf Principle and role-based subagent.
 
 <details>
 <summary>Leaf principles and subagents (versionless inherit default)</summary>
@@ -106,9 +141,9 @@ Expand the sections below to inspect every leaf Principle and role-based subagen
 | [`/principle-first-principles`](./skills/principle-first-principles/SKILL.md) | Separate assumptions into axioms, conventions, and unverified beliefs, then derive solutions from axioms alone. |
 | [`/principle-gate-irreversible-actions`](./skills/principle-gate-irreversible-actions/SKILL.md) | Execute local Two-Way Doors directly, and pause with a deterministic diff and rollback path before One-Way Doors. |
 | [`/principle-lead-with-structure`](./skills/principle-lead-with-structure/SKILL.md) | Lock top-level goals and boundaries before decomposing work, and open updates BLUF-first. |
-| [`/principle-design-around-data`](./skills/principle-design-around-data/SKILL.md) | Shape data structures and module boundaries so special cases disappear into the normal path instead of adding branches or flag traps. |
+| [`/principle-design-around-data`](./skills/principle-design-around-data/SKILL.md) | Shape data structures and module boundaries so special cases disappear into the normal path instead of adding branches or boolean flag traps. |
 | [`/principle-earn-every-abstraction`](./skills/principle-earn-every-abstraction/SKILL.md) | Default to "no" on new abstractions, config knobs, parallel paths, and clever constructs until real callers or measured gains earn them. |
-| [`/principle-preserve-external-contracts`](./skills/principle-preserve-external-contracts/SKILL.md) | Protect observable public APIs, CLI flags, output and file formats, defaults, and documented behavior while rewriting internals freely. |
+| [`/principle-preserve-external-contracts`](./skills/principle-preserve-external-contracts/SKILL.md) | Protect observable External Contracts (public APIs, CLI flags, output and file formats, defaults, and documented behavior) while rewriting internals freely. |
 
 Subagents default to `inherit` with no versioned model slugs. Override per-role tiers with [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md), which writes `~/.claude/rules/corn-stack-models.md` for Claude Code or `~/.agents/corn-stack-models.md` for Antigravity CLI and Codex.
 
@@ -133,7 +168,6 @@ This repository separates editable source definitions from generated target bund
 | [`plugin.json`](./plugin.json) | Antigravity CLI plugin manifest and canonical version source. |
 | [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json) | Claude Code marketplace catalog that points to `./targets/claude`. |
 | [`GLOSSARY.md`](./GLOSSARY.md) | Canonical domain vocabulary for modes, playbooks, skills, and verification gates. |
-| [`docs/adr/`](./docs/adr/) | Architecture Decision Records ([ADR 0001](./docs/adr/0001-layered-skill-boundaries.md) through [ADR 0005](./docs/adr/0005-zero-python-lean-core.md)). |
 | `agents/` | Source subagent definitions (`corn-*.md`). |
 | `skills/` | Source Agent Skills for Mode, Playbooks, standalone Skills, and leaf Principles. |
 | `evals/` | On-demand paired eval cases for prose skills (excluded from `targets/`). |

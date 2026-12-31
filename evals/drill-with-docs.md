@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/drill-with-docs`
 
-On-demand regression eval for [`skills/drill-with-docs/SKILL.md`](../skills/drill-with-docs/SKILL.md) and [`references/doc-template.md`](../skills/drill-with-docs/references/doc-template.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/drill-with-docs/SKILL.md`](../skills/drill-with-docs/SKILL.md) and [`references/doc-template.md`](../skills/drill-with-docs/references/doc-template.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without `/drill-with-docs` loaded) against **with `/drill-with-docs` loaded**.
 

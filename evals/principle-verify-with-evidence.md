@@ -1,6 +1,6 @@
 # Paired Eval Cases: `/principle-verify-with-evidence`
 
-On-demand regression eval for [`skills/principle-verify-with-evidence/SKILL.md`](../skills/principle-verify-with-evidence/SKILL.md) and [`skills/verify/SKILL.md`](../skills/verify/SKILL.md). Excluded from `targets/` and installed plugin bundles per [ADR 0004](../docs/adr/0004-distillation-meta-loop.md).
+On-demand regression eval for [`skills/principle-verify-with-evidence/SKILL.md`](../skills/principle-verify-with-evidence/SKILL.md) and [`skills/verify/SKILL.md`](../skills/verify/SKILL.md). Excluded from `targets/` and installed plugin bundles.
 
 Run with a fresh read-only `corn-checker` comparing **baseline** (without the principle or `/verify` loaded) against **with them loaded**.
 
