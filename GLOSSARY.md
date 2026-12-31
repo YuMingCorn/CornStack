@@ -225,3 +225,17 @@ _Avoid_: TODO list, random follow-ups, backlog
 **Living Concept Doc**:
 A continuously updated Markdown document maintained alongside a drill session to synthesize the evolving **Concept Map**, verified source evidence, and open gaps without duplicating raw chat transcripts.
 _Avoid_: Chat log, Q&A dump, scratchpad
+
+### Design Review
+
+**Design Taste**:
+A structural property of a **Module** whose data representation and ownership boundary eliminate special cases into the normal path instead of compensating with extra branches or flag parameters.
+_Avoid_: Code style, aesthetics, personal preference
+
+**External Contract**:
+Any observable surface outside consumers or scripts can depend on—including public interfaces, CLI flags, output or file formats, defaults, and documented behavior—in contrast to internal details that may be rewritten freely.
+_Avoid_: Internal API, implementation detail, private contract
+
+**Review Verdict**:
+The single lead decision of a read-only design or diff review (`REJECT`, `REQUEST CHANGES`, `DISCUSSION`, `APPROVE`, or `NITPICK`), distinct from the binary release **Gate Verdict**.
+_Avoid_: Gate Verdict, LGTM, code score

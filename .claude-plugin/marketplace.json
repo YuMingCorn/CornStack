@@ -9,7 +9,7 @@
     {
       "name": "corn-stack",
       "version": "0.6.0",
-      "description": "Lean Zero-Python 4-layer agent stack (Mode -> Playbooks -> Skills -> Principles) with role-based subagents, reusable principles, playbooks, and standalone skills for verification, architecture audit, structural guardrails, diagramming, docs, domain learning, optimization, and reflection.",
+      "description": "Lean Zero-Python 4-layer agent stack (Mode -> Playbooks -> Skills -> Principles) with role-based subagents, reusable principles, playbooks, and standalone skills for code review, verification, architecture audit, structural guardrails, diagramming, docs, domain learning, optimization, and reflection.",
       "author": {
         "name": "YuMingCorn",
         "url": "https://github.com/YuMingCorn"

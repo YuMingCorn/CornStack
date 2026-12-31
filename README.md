@@ -46,6 +46,7 @@ All skills enforce `disable-model-invocation: true` and strict downward dependen
 | Skill | Function |
 |---|---|
 | [`/verify`](./skills/verify/SKILL.md) | Pre-release verification combining test-slop audit, scripted live dogfooding, and zero-trust black-box QA (`APPROVED` / `REJECTED`). |
+| [`/linus-review`](./skills/linus-review/SKILL.md) | Strict read-only first-principles code, diff, PR, and design review with reachability proofs and single lead **Review Verdict**. |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | Read-only architecture diagnosis (S1–S5), `git log` hotspot ranking, boundary migration plans, and optional S7–S8 refactoring. |
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | Tool-adaptive **Rule Ratchet**: discovers repo-native linters/checkers first and falls back to `ast-grep` for AST boundary rules. |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | Static-grounded native Mermaid diagrams (`arch`, `deps`, `flow`, `seq`, `erd`, `state`, `class`) with independent visual review. |
@@ -71,6 +72,9 @@ All skills enforce `disable-model-invocation: true` and strict downward dependen
 | [`/principle-first-principles`](./skills/principle-first-principles/SKILL.md) | Separate assumptions into axioms, conventions, and unverified beliefs, then derive solutions from axioms alone. |
 | [`/principle-gate-irreversible-actions`](./skills/principle-gate-irreversible-actions/SKILL.md) | Execute local Two-Way Doors directly; pause with a deterministic diff and rollback path before One-Way Doors. |
 | [`/principle-lead-with-structure`](./skills/principle-lead-with-structure/SKILL.md) | Lock top-level goals and boundaries before decomposing work; open updates BLUF-first. |
+| [`/principle-design-around-data`](./skills/principle-design-around-data/SKILL.md) | Shape data structures and module boundaries so special cases disappear into the normal path instead of adding branches or flag traps. |
+| [`/principle-earn-every-abstraction`](./skills/principle-earn-every-abstraction/SKILL.md) | Default to "no" on new abstractions, config knobs, parallel paths, and clever constructs until real callers or measured gains earn them. |
+| [`/principle-preserve-external-contracts`](./skills/principle-preserve-external-contracts/SKILL.md) | Protect observable public APIs, CLI flags, output/file formats, defaults, and documented behavior while rewriting internals freely. |
 
 Subagents default to `inherit` with no versioned model slugs; override tiers via [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) (`~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`).
 

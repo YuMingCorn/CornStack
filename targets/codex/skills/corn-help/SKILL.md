@@ -52,6 +52,7 @@ The default is [`/corn-mode`](../corn-mode/SKILL.md). Read a skill before recomm
 |---|---|
 | Run multi-step engineering with full orchestration and gates | [`/corn-mode`](../corn-mode/SKILL.md) |
 | Audit tests, run live black-box E2E QA, or dogfood user flows | [`/verify`](../verify/SKILL.md) |
+| Review a diff, PR, or design from first principles with decisive verdict | [`/linus-review`](../linus-review/SKILL.md) |
 | Diagnose architecture health, hotspots, cycles, or CI boundaries (S1–S8) | [`/arch-audit`](../arch-audit/SKILL.md) |
 | Enforce AST/linter structural rules with paired tests and Ratchet baselines | [`/structural-guard`](../structural-guard/SKILL.md) |
 | Generate source-grounded Mermaid diagrams or rendered `.svg`/`.png` views | [`/create-diagram`](../create-diagram/SKILL.md) |
@@ -68,6 +69,7 @@ If a sibling skill directory is missing from this table, read its frontmatter an
 **Close calls:**
 
 - `/verify --test-audit` statically catches mock-slop via the Two-Edit Bar; `--adversarial` attacks the built artifact black-box; `--dogfood` drives real user journeys (`--init` scaffolds `<project-skills>/verify-<app>/`).
+- `/linus-review` runs read-only design, diff, and PR critique (`Review Verdict`); `/verify` proves runtime behavior and test integrity (`Gate Verdict`); `/arch-audit` diagnoses repo-wide static structure and git hotspots; `build`'s Explain-Back Gate checks reviewer comprehension before merge.
 - `/arch-audit` diagnoses hotspots, coupling, and refactoring plans; `/structural-guard` encodes deterministic boundary rules and Ratchet baselines into blocking checks.
 - `/lexicon` maps specialist terms to sharpen a prompt before acting; `/drill-with-docs` builds a bottom-up mental model into a Living Concept Doc.
 - `bugfix` playbook isolates one root cause with Sibling Audit, Defect Guard, and Revert Proof; `triage` playbook splits and executes multi-item batches sequentially.
@@ -83,7 +85,7 @@ The 4 Playbooks live inside `skills/corn-mode/playbooks/` and have no standalone
 - [`triage`](../corn-mode/playbooks/triage.md): "triage and deliver these items" with optional `--plan-only` (lock ordered plan only) or `--stop-on-fail` (halt on first blocker).
 - [`handoff`](../corn-mode/playbooks/handoff.md): "pause safely", "resume this branch", or "clean up merged worktrees" against live VCS/PR/CI state.
 
-The 9 compact leaf `principle-*` skills govern engineering judgment across `corn-mode` and standalone skills (for example, `Verify with Evidence`, `Fresh Independent Review`, `Test Behavior, Not Mocks`, and `Gate Irreversible Actions`). Steer with a principle name ("apply Verify with Evidence") or type `/principle-<name>` on demand.
+The compact leaf `principle-*` skills govern engineering judgment across `corn-mode` and standalone skills (for example, `Verify with Evidence`, `Fresh Independent Review`, `Design Around Data`, `Earn Every Abstraction`, and `Preserve External Contracts`). Steer with a principle name ("apply Design Around Data") or type `/principle-<name>` on demand.
 
 ## Fix a run that went wrong
 

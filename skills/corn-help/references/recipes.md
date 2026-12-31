@@ -20,6 +20,7 @@ Swap in real paths, goals, and checks.
 
 ## Verify & Guard
 
+- `/linus-review <PR, commit range, or path>` — strict read-only first-principles code/diff/design review (add `--design-only` for RFCs or `--strict-diff` for changed lines only).
 - `/verify <target>` — run the risk-based release gate (Pre-Ship Parity, test audit, adversarial probes, dogfooding).
 - `/verify --test-audit <tests_dir>` — audit test files for mock-slop, spies, and tautologies using the Two-Edit Bar.
 - `/verify --adversarial <target>` — zero-trust black-box E2E probes + 0-bug Hell-Mode Round 2.

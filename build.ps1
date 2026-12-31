@@ -37,6 +37,7 @@ $claudeSkillHints = @{
     'drill-with-docs'  = "[optional question, path, --doc <path>, or --no-write]"
     'forge'            = "[optional optimization goal or path]"
     'lexicon'          = "[optional fuzzy request, topic, or path]"
+    'linus-review'     = "[optional PR, commit range, path, --design-only, or --strict-diff]"
     'reflect'          = "[optional focus area, diff range, or lesson notes]"
     'setup-corn-stack' = "[leave blank for interactive model setup]"
     'structural-guard' = "[optional path, commit range, or rule goal]"

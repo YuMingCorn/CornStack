@@ -1,6 +1,6 @@
 ---
 name: corn-mode
-description: "Single-entry intent router for corn-stack (Mode -> Playbooks -> Skills -> Principles), coordinating build, bugfix, triage, verification, architecture audits, structural guards, diagramming, docs, optimization, and reflection. Use only when the user types /corn-mode or /corn-stack:corn-mode."
+description: "Single-entry intent router for corn-stack (Mode -> Playbooks -> Skills -> Principles), coordinating build, bugfix, triage, code review, verification, architecture audits, structural guards, diagramming, docs, optimization, and reflection. Use only when the user types /corn-mode or /corn-stack:corn-mode."
 disable-model-invocation: true
 ---
 
@@ -19,6 +19,7 @@ Check top to bottom and load only what fires. When a task chains multiple intent
 | User Intent / Task Shape | Route To | Primary Roles |
 |---|---|---|
 | **Verify code / test-slop audit / adversarial QA / scripted dogfooding（完整程式碼驗證、假綠稽核、黑箱壓測與實機 Dogfooding）** | `../verify/SKILL.md` (`/verify`) | `corn-checker`, `corn-audit`, fresh Breaker (`self` live drive) |
+| **Review code, diff, PR, or design proposal from first principles（嚴格程式碼、Diff、PR 或設計審查）** | `../linus-review/SKILL.md` (`/linus-review`) | `corn-search` (large cross-file), fresh `corn-checker` (same-session code) |
 | **Audit software architecture / hotspots / cycles / boundary design / CI guardrails（靜態程式碼架構健檢、熱點分析與安全重構）** | `../arch-audit/SKILL.md` (`/arch-audit`) | `corn-search` (parallel read-only), `corn-builder`, fresh `corn-checker` |
 | **Author or evolve structural AST rules, self-checking rules, paired tests, Ratchet baselines, and Rule Ratchet（導入或演進結構規則、自我檢查規則、配對測試與 Rule Ratchet）** | `../structural-guard/SKILL.md` (`/structural-guard`) | `corn-search` (discovery), `corn-builder`, fresh `corn-checker` |
 | **Visualize a codebase / draw architecture, flowchart, sequence, ERD, state, or class diagram（軟體視覺化畫圖）** | `../create-diagram/SKILL.md` (`/create-diagram`) | `corn-explore` / `corn-search`, fresh `corn-checker` |
@@ -52,6 +53,9 @@ Load the matching leaf principle skill on demand when a review, refactor, optimi
 | **Reason from First Principles** | `../principle-first-principles/SKILL.md` | Strip conventions and borrowed assumptions down to fundamental axioms, then reason up from invariants before committing to a design or third fix attempt. |
 | **Gate Irreversible Actions** | `../principle-gate-irreversible-actions/SKILL.md` | Execute reversible local Two-Way Doors directly; pause at One-Way Doors (`git push`, any PR incl. draft PRs, protected merges, data deletion, external writes/configs) with a deterministic diff and compensation path. |
 | **Lead with Structure** | `../principle-lead-with-structure/SKILL.md` | Lock top-level goals, constraints, and boundaries before decomposing complex work, and open progress or closing reports BLUF-first (conclusion -> done, remaining, next step). |
+| **Design Around Data** | `../principle-design-around-data/SKILL.md` | Shape data structures and module ownership boundaries so special cases disappear into the normal path instead of piling on branches or flag traps. |
+| **Earn Every Abstraction** | `../principle-earn-every-abstraction/SKILL.md` | Default to "no" on new abstractions, config knobs, parallel paths, and clever constructs; require real callers, simpler invariants, or measured payoff. |
+| **Preserve External Contracts** | `../principle-preserve-external-contracts/SKILL.md` | Protect public APIs, CLI flags, output/file formats, defaults, and documented behavior as permanent commitments while rewriting internals freely. |
 
 ---
 

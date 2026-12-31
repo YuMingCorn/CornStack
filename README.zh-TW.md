@@ -46,6 +46,7 @@ Copy-Item -Recurse -Force targets\codex\agents\* "$HOME\.codex\agents\"; Copy-It
 | Skill | 功能 |
 |---|---|
 | [`/verify`](./skills/verify/SKILL.md) | 整合測試灌水稽核、腳本化實機 Dogfooding 與零信任黑箱對抗 QA 的發佈前驗證（`APPROVED` / `REJECTED`）。 |
+| [`/linus-review`](./skills/linus-review/SKILL.md) | 嚴格唯讀的第一性原理程式碼、Diff、PR 與設計審查，附可達性證明與單一主 **Review Verdict**。 |
 | [`/arch-audit`](./skills/arch-audit/SKILL.md) | 唯讀靜態架構診斷（S1–S5）、`git log` 熱點排序、邊界遷移計畫與可選 S7–S8 重構。 |
 | [`/structural-guard`](./skills/structural-guard/SKILL.md) | 工具自適應 **Rule Ratchet**：優先探索 repo 原生 linter／檢查器，需 AST 結構比對時再落回 `ast-grep`。 |
 | [`/create-diagram`](./skills/create-diagram/SKILL.md) | 依原始碼靜態盤點繪製原生 Mermaid 圖表（`arch`、`deps`、`flow`、`seq`、`erd`、`state`、`class`）並經獨立視覺複核。 |
@@ -71,6 +72,9 @@ Copy-Item -Recurse -Force targets\codex\agents\* "$HOME\.codex\agents\"; Copy-It
 | [`/principle-first-principles`](./skills/principle-first-principles/SKILL.md) | 將假設區分為公理、慣例與未驗證看法，僅由公理推導解法。 |
 | [`/principle-gate-irreversible-actions`](./skills/principle-gate-irreversible-actions/SKILL.md) | 可逆本機 Two-Way Door 直接執行；One-Way Door 前須附確定性 diff 與回滾路徑確認。 |
 | [`/principle-lead-with-structure`](./skills/principle-lead-with-structure/SKILL.md) | 拆解複雜工作前先鎖定頂層目標與邊界，進度更新採 BLUF 結論先行。 |
+| [`/principle-design-around-data`](./skills/principle-design-around-data/SKILL.md) | 先調整資料結構與模組邊界，讓特例自然消失在一般路徑中，而非疊加分支或布林旗標陷阱。 |
+| [`/principle-earn-every-abstraction`](./skills/principle-earn-every-abstraction/SKILL.md) | 預設拒絕新抽象、設定開關、平行路徑與晦澀聰明寫法，除非有真實複數呼叫端或量測收益自證其值。 |
+| [`/principle-preserve-external-contracts`](./skills/principle-preserve-external-contracts/SKILL.md) | 嚴守所有可觀測外部契約（公開 API、CLI、輸出格式、預設值與文件承諾），內部實作則可自由重構。 |
 
 子代理預設使用 `inherit` 且不鎖死版本號模型名稱；可透過 [`/setup-corn-stack`](./skills/setup-corn-stack/SKILL.md) 自訂分層（`~/.claude/rules/corn-stack-models.md` 或 `~/.agents/corn-stack-models.md`）。
 
