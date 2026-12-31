@@ -27,10 +27,14 @@ By `v0.5.x`, `corn-stack` had accumulated bundled Python helpers (`render_diagra
 
 ## Considered Options
 
-- **Keep Python scripts behind `uv` wrappers and grow `tests/`:** Rejected; maintains unnecessary runtime surface and duplicates capabilities models now execute directly with native `git`/shell/target-project tools.
+- **Keep Python scripts behind `uv` wrappers and grow `tests/`:** Rejected; maintains unnecessary runtime dependencies and duplicates capabilities models now execute directly with native `git`, shell, and target-project tools.
 - **Keep separate `/test-slop-audit`, `/adversarial-qa`, and `/dogfood` skills under `playbooks/verify.md`:** Rejected; overlapping verification triggers fragmented user entry points and bloated context loading.
 
 ## Consequences
 
 - **Positive:** Leaner skill catalog, zero Python script maintenance, clearer `Mode -> Playbook -> Skill -> Principle` separation, and lower documentation sync friction.
-- **Negative / Trade-offs:** `/create-diagram` no longer emits the self-contained HTML **Diagram Viewer** or **Diagram Guide** from ADR 0003; hotspot/slop/structural checks rely on repo-native tools and agent execution rather than bundled deterministic Python scripts; `check.ps1` no longer verifies a local `tests/` suite.
+- **Negative / Trade-offs:** `/create-diagram` no longer emits the self-contained HTML **Diagram Viewer** or **Diagram Guide** from ADR 0003; hotspot, test-slop, and structural checks rely on repo-native tools and agent execution rather than bundled deterministic Python scripts; `check.ps1` no longer verifies a local `tests/` suite.
+
+## Amendments
+
+- **2026-12-31:** Added read-only `/linus-review`, expanded leaf principles from 9 to 12 (see [ADR 0002](0002-principles-and-role-model-setup.md)), and overhauled `/lexicon` with framing architectures, cognitive lenses, a Phrasing Bridge, and draft-prompt upgrades while preserving the Zero-Python core and strict one-way layer boundaries.

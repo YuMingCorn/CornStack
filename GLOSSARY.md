@@ -22,7 +22,7 @@ _Avoid_: Tool, prompt file, bundle
 A compact, reusable leaf behavioral rule applied across **Modes**, **Playbooks**, and **Skills** to govern engineering judgment and execution discipline.
 _Avoid_: Guideline, tip, reminder
 
-### Software Diagramming
+### Software diagramming
 
 **Diagram Spec**:
 A declarative text definition of a diagram's elements, relationships, and semantic styles.
@@ -44,20 +44,24 @@ _Avoid_: Static scan, SAST, code guessing
 A post-render review performed by a fresh reviewer against both the rendered **Diagram Artifact** and source truth to catch layout defects or unverified claims.
 _Avoid_: Self-check, quick glance
 
-### Domain Translation
+### Domain translation
 
 **Domain Lexicon**:
 A focused, high-signal set of verified specialist terms that anchors a fuzzy intent or subject to an established domain's real concepts and boundaries.
 _Avoid_: Glossary dump, word list, dictionary
 
+**Phrasing Bridge**:
+A compact human-facing comparison placed outside the elevated prompt that pairs lay or novice wording with concise practitioner phrasing and exact mechanism terms.
+_Avoid_: Translation table, prompt padding, synonym list
+
 **Prompt Elevation**:
 Turning a user's fuzzy intent or rough prompt into a concise, high-precision research, engineering, or learning prompt anchored in a verified **Domain Lexicon**, sound problem or cognitive framing, and explicit constraints.
 _Avoid_: Prompt polishing, rewording, template fill
 
-### Architecture Health
+### Architecture health
 
 **Module**:
-Any bounded unit of software—such as a file, folder, package, namespace, or service—that exposes a contract and hides internal details.
+Any bounded unit of software, such as a file, folder, package, namespace, or service, that exposes a contract and hides internal details.
 _Avoid_: Folder, file dump, layer
 
 **Dependency**:
@@ -73,7 +77,7 @@ A prioritized **Module** ranked by the product of structural problem severity an
 _Avoid_: Ugly file, largest file
 
 **Safety Net**:
-Executable, behavior-preserving checks—such as zero-mock tests or comparable golden outputs—verified before refactoring any **Module**.
+Executable, behavior-preserving checks, such as zero-mock tests or comparable golden outputs, verified before refactoring any **Module**.
 _Avoid_: Coverage percentage, manual spot-check
 
 **Architecture Fitness Function**:
@@ -85,7 +89,7 @@ The gradual divergence of a codebase's actual structure and **Dependencies** fro
 _Avoid_: Bad style, messy code
 
 **Evolutionary Coupling**:
-The tendency of files or **Modules** to change together across version history, revealing hidden **Dependencies** or misplaced boundaries.
+The tendency of files or **Modules** to change together across version history, which reveals hidden **Dependencies** or misplaced boundaries.
 _Avoid_: Static coupling, import graph
 
 **Ratchet**:
@@ -100,22 +104,30 @@ _Avoid_: Lint backlog, rule wishlist, one-off cleanup
 A time-boxed, owner-attributed exception to a single **Architecture Fitness Function** rule that expires automatically unless resolved or explicitly renewed.
 _Avoid_: Permanent disable, silent skip
 
-### Adversarial Verification
+### Adversarial verification
 
 **Breaker**:
 An independent, read-only adversarial verifier with zero shared implementation context that attacks a real built artifact through its public boundary and produces verbatim proof.
 _Avoid_: QA tester, self-reviewer, code reviewer
 
 **Builder**:
-An implementation role that fixes verified **Root Cause** defects and adds zero-mock regression tests during a **Regression Defense Loop**, without ever approving its own work.
+An implementation role that fixes verified root-cause defects and adds zero-mock regression tests during a **Regression Defense Loop**, without ever approving its own work.
 _Avoid_: Developer, fixer, self-approver
 
+**Two-Edit Bar**:
+The test-quality criterion requiring a test to turn red when observable behavior breaks and stay green when internals are refactored without changing behavior.
+_Avoid_: Coverage check, mock test, unit test rule
+
+**Pre-Ship Parity**:
+The local pre-release verification discipline that mirrors fast CI gates verbatim, runs affected integration and E2E suites without stale caches, and verifies VCS ignore hygiene before shipping.
+_Avoid_: Local smoke check, quick build check
+
 **Evidence Contract**:
-The mandatory structured proof record—combining probe identifier, exact executed command or action, unmodified raw output, and **Probe Status**—required before any verification claim is accepted.
+The mandatory structured proof record combining probe identifier, exact executed command or action, unmodified raw output, and **Probe Status**, required before any verification claim is accepted.
 _Avoid_: Test log, summary note, verbal confirmation
 
 **Probe Status**:
-The outcome of a single live adversarial probe: `PASS`, `FAIL`, or `UNVERIFIED`, where `UNVERIFIED` is treated identically to `FAIL` at the gate.
+The outcome of a single live adversarial probe (`PASS`, `FAIL`, or `UNVERIFIED`), where `UNVERIFIED` is treated identically to `FAIL` at the gate.
 _Avoid_: Check result, soft pass
 
 **Gate Verdict**:
@@ -130,7 +142,7 @@ _Avoid_: Security defense, hardening checklist
 An isolated attack-fix-reverify cycle in which a **Breaker** exposes defects with minimal reproduction proof, a **Builder** fixes the root cause with a zero-mock regression test, and a fresh **Breaker** re-verifies until approved.
 _Avoid_: Fix loop, test-and-fix cycle
 
-### Scripted Dogfooding
+### Scripted dogfooding
 
 **Scripted Dogfooding**:
 The practice of driving a real built artifact under authentic user goals, realistic data scales, and human timing rhythms, while codifying high-value checks into reusable project-local verification scripts.
@@ -141,7 +153,7 @@ A defect in which the system raises no exception and returns structurally valid 
 _Avoid_: Cosmetic bug, minor glitch, UX quirk
 
 **User-Intent Oracle**:
-A pass/fail criterion defined by whether a real user can complete their intended goal and observe accurate, legible feedback—rather than merely confirming the absence of crashes or error codes.
+A pass or fail criterion defined by whether a real user can complete their intended goal and observe accurate, legible feedback, instead of only checking for the absence of crashes or error codes.
 _Avoid_: Happy path, vibes check, manual judgment
 
 **Scale Cliff**:
@@ -152,7 +164,7 @@ _Avoid_: Load test, stress test, edge case
 A maintained, user-perspective index of an application's workflows, entry points, driving recipes, blind-spot probes, and known gotchas stored inside a project-local verification skill.
 _Avoid_: Test plan, route list, QA checklist
 
-### Distillation & Meta-Loop
+### Distillation and meta-loop
 
 **Distillation Meta-Loop**:
 The recurring cycle of capturing real engineering friction, filtering it through an **Intake Bar**, promoting enduring lessons into structural checks or reusable **Principles**, **Playbooks**, and **Skills**, and pruning rules that no longer earn their keep.
@@ -163,7 +175,7 @@ The promotion threshold requiring a lesson to have either recurred multiple time
 _Avoid_: Best practice, nice-to-have rule, ad-hoc reminder
 
 **Paired Eval**:
-A lightweight comparison case pairing a concrete failure prompt with observable pass/fail criteria to measure whether a **Principle**, **Playbook**, or **Skill** improves on baseline behavior.
+A lightweight comparison case pairing a concrete failure prompt with observable pass or fail criteria to measure whether a **Principle**, **Playbook**, or **Skill** improves on baseline behavior.
 _Avoid_: Benchmark suite, unit test, vibe check
 
 **Sediment**:
@@ -174,18 +186,18 @@ _Avoid_: Tech debt, old docs, legacy prompt
 An A/B removal test that strips a suspect instruction or rule from context and re-runs **Paired Evals** to measure marginal lift, flagging zero-lift prose as **Sediment** and persistent prose failures for promotion to a **Defect Guard**.
 _Avoid_: Prompt cleanup, gut-feel deletion, manual skim
 
-### Change Delivery
+### Change delivery
 
 **Work Item**:
 A single bounded bug, feature, or improvement scoped with its own acceptance criteria, evidence, and verification boundary inside a multi-item batch.
 _Avoid_: Ticket dump, vague task, mega-PR
 
 **Sibling Audit**:
-A repository-wide search for other occurrences of the same root-cause anti-pattern after isolating a defect, ensuring every matching site is fixed rather than patching only the reported symptom.
+A repository-wide search for other occurrences of the same root-cause anti-pattern after isolating a defect, so every matching site is fixed instead of patching only the reported symptom.
 _Avoid_: Spot fix, local patch
 
 **Defect Guard**:
-The earliest executable, deterministic check—such as a type or schema constraint, static guardrail, or zero-mock behavioral test—added after a defect so future recurrences fail before a human sees them.
+The earliest executable, deterministic check, such as a type or schema constraint, static guardrail, or zero-mock behavioral test, added after a defect so future recurrences fail before a human sees them.
 _Avoid_: Safeguard, lint note, prose reminder
 
 **Revert Proof**:
@@ -193,11 +205,11 @@ The verification step of temporarily removing only the behavioral fix hunk to ca
 _Avoid_: Red check, rollback test, mutation hack
 
 **One-Way Door**:
-An irreversible or high-blast-radius action—such as pushing commits, merging to protected branches, deleting data, or overwriting external configs—requiring explicit human confirmation with a deterministic diff and compensation path before execution.
+An irreversible or high-blast-radius action, such as pushing commits, merging to protected branches, deleting data, or overwriting external configs, that requires explicit human confirmation with a deterministic diff and compensation path before execution.
 _Avoid_: Risky command, major edit, external write
 
 **Two-Way Door**:
-A reversible, workspace-scoped action—such as read-only inspection, local tests, or scoped local edits—that an agent executes directly without confirmation.
+A reversible, workspace-scoped action, such as read-only inspection, local tests, or scoped local edits, that an agent executes directly without confirmation.
 _Avoid_: Safe command, minor tweak, auto-approved edit
 
 **Explain-Back Gate**:
@@ -209,10 +221,10 @@ Unexamined complexity merged into a codebase faster than reviewers can explain i
 _Avoid_: Review lag, complex diff, unclear code
 
 **Canary Batch**:
-A representative 2–3 item sample—including at least one edge case—verified with a concise preview and human sign-off before scaling a high-cost or multi-target operation.
+A representative sample of 2 to 3 items, including at least one edge case, verified with a concise preview and human sign-off before scaling a high-cost or multi-target operation.
 _Avoid_: Tracer bullet, smoke batch, trial run
 
-### Concept Drilling
+### Concept drilling
 
 **Concept Map**:
 A structured mental-model overview built incrementally from individual questions, tracking explored concepts, their connecting relationships, and the remaining **Knowledge Frontier**.
@@ -226,14 +238,14 @@ _Avoid_: TODO list, random follow-ups, backlog
 A continuously updated Markdown document maintained alongside a drill session to synthesize the evolving **Concept Map**, verified source evidence, and open gaps without duplicating raw chat transcripts.
 _Avoid_: Chat log, Q&A dump, scratchpad
 
-### Design Review
+### Design review
 
 **Design Taste**:
 A structural property of a **Module** whose data representation and ownership boundary eliminate special cases into the normal path instead of compensating with extra branches or flag parameters.
 _Avoid_: Code style, aesthetics, personal preference
 
 **External Contract**:
-Any observable surface outside consumers or scripts can depend on—including public interfaces, CLI flags, output or file formats, defaults, and documented behavior—in contrast to internal details that may be rewritten freely.
+Any observable interface or behavior that outside consumers or scripts can depend on, including public APIs, CLI flags, output or file formats, defaults, and documented behavior, in contrast to internal details that may be rewritten freely.
 _Avoid_: Internal API, implementation detail, private contract
 
 **Review Verdict**:

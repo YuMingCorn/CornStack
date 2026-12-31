@@ -36,3 +36,7 @@ As `corn-stack` grew, skills began accumulating nested mini-architectures and cr
 
 - **Positive:** Clear ownership per layer, smaller standalone skill contexts, and mechanical verification of layer hygiene in `check.ps1`.
 - **Negative / Trade-offs:** Any shared workflow that coordinates two skills must live in `corn-mode/playbooks/` rather than inside a skill, and `adversarial-qa` internal pointers must be updated to `references/`.
+
+## Amendments
+
+- **2026-12-29 ([ADR 0005](0005-zero-python-lean-core.md)):** Consolidated `skills/adversarial-qa/` into `skills/verify/`, tightened non-`corn-mode` skill directories to allow only a `references/` subdirectory (removing `scripts/` and forbidding `.py` files under `skills/`), and exempted `skills/corn-help/` from the sibling-skill link ban so it can act as a read-only navigation guide.
