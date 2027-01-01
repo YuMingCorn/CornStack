@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Corn Mode
 
-Single entrypoint and intent router for `corn-stack` (`/corn-stack:corn-mode` in plugins, `/corn-mode` standalone, or `$corn-mode` in Codex). Match the first fitting row below, read only that playbook or skill directly (never via a `Skill` tool), copy multi-step playbook steps into the checklist tool (`update_steps` in Antigravity), and enforce the rules below across every subagent. Arguments are optional; if omitted, ask what the user wants to work on.
+Single entrypoint and intent router for `corn-stack` (`/corn-stack:corn-mode` in plugins, `/corn-mode` standalone, or `$corn-mode` in Codex). Match the first fitting row below, read only that playbook or skill directly (never via a `Skill` tool), copy multi-step playbook steps into the checklist tool (`update_steps` in Antigravity), and enforce the rules below across every subagent. If no task is given, ask what to work on.
 
 ---
 
@@ -59,7 +59,7 @@ Load a leaf principle on demand when its trigger fires:
 
 ## Reply Contract
 
-- Lead with the verdict or user-visible result.
+- Lead with the verdict or result, replying in the user's language (preserving canonical English terms).
 - Cite a `principle-*` skill only when reading its leaf `SKILL.md` changed a non-obvious decision (skip ritual roll-calls).
 - Back every claim with raw evidence or an explicit label (`measured`, `inferred`, or `guess`).
 - Report explicit Exit Criteria and list unverified/out-of-scope items plainly (`UNVERIFIED` never softens into `PASS`); never hand the human a check you can run yourself.
@@ -72,7 +72,7 @@ Read [`references/harness-adapter.md`](references/harness-adapter.md) before dis
 
 - **Direct-file composition only:** Never call a harness `Skill` tool to chain sibling skills; read routed `playbooks/*.md`, `../<skill>/SKILL.md`, and `../principle-*/SKILL.md` directly.
 - **Versionless by default:** Never pin versioned model slugs in prompts or configs; default to `inherit` and honor local overrides per [`references/harness-adapter.md`](references/harness-adapter.md).
-- **Mandatory worker contract:** Start every `corn-builder`, `corn-worker`, `corn-checker`, or Breaker kickoff with `Read <abs-path-to-corn-mode-dir>/worker.md before anything else.` followed by the goal, scope, and exact completion criterion.
+- **Mandatory worker contract:** Start every `corn-builder`, `corn-worker`, `corn-checker`, or Breaker kickoff with `Read <abs-path-to-corn-mode-dir>/worker.md first.` followed by the goal, scope, and exact completion criterion.
 - **Coordinator-first & pointer-only exploration:** Keep the lead thread on planning, dispatch, diff/evidence audits, and concise reports; delegate bulk exploration (to temp notes passed as file pointers), scoped edits, and verification out of the lead window.
 - **Non-Forked Fresh Context:** Launch retries, fix rounds, `corn-checker`, and Breakers in a fresh, non-forked context (zero inherited parent assumptions). Reuse an active subagent only when it holds expensive workspace state.
 - **Isolate parallel writes & Gate One-Way Doors:** Give parallel subagents read-only scopes or separate scratch dirs/worktrees; run reversible local Two-Way Doors directly and stop/return `BLOCKED` at every One-Way Door with a deterministic diff and rollback path unless authorized.

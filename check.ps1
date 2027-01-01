@@ -5,7 +5,8 @@
 #   2. Shared skills (skills/*/SKILL.md): name, concise harness-neutral description <= 300 chars
 #      (no 'Use only when', no /<name> or $<name> prefix), disable-model-invocation: true,
 #      ADR 0002 no-model/no-versioned-slug guard, leaf principle count budget <= 12.
-#   3. README.md and README.zh-TW.md list every agent (`name`) and skill (`/name`).
+#   3. README.md and README.zh-TW.md list every agent (`name`) and skill (`/name`), H2/H3 symmetry,
+#      and zh-TW terminology / em-dash hygiene on README.zh-TW.md.
 #   4. build.ps1 -OutDir <temp> produces no diff in targets/ (honors -SkipTargetsDiff).
 #   5. All .ps1 files (excluding .git, targets, local-backups) are ASCII-only, and tracked source
 #      text files use LF line endings.
@@ -15,17 +16,19 @@
 #   7. Relative Markdown links and skill path pointers exist (ignoring fenced code blocks) across
 #      sources AND targets/{claude,codex} (blocking escaping links); tool-neutral skill prose.
 #   8. Layered skill architecture boundaries & Zero-Python fitness check (zero .py under skills/,
-#      directory hygiene, one-way deps, corn-mode/corn-help coverage, Principles Index title parity,
-#      legacy unprefixed subagent name guard).
+#      directory hygiene, one-way deps, corn-mode/corn-help/recipes.md coverage, Principles Index
+#      title parity, legacy unprefixed subagent name guard).
 #   9. VCS ignore hygiene on agents/, skills/, and evals/.
+#  10. Optional (-CheckLocalPlugin): local Antigravity plugin sync check & agy plugin validate.
 # Usage:
-#   powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff]
+#   powershell -ExecutionPolicy Bypass -File .\check.ps1 [-RepoRoot <path>] [-SkipTargetsDiff] [-CheckLocalPlugin]
 #   powershell -ExecutionPolicy Bypass -File .\check.ps1 -SelfTest
 # (Kept ASCII-only so Windows PowerShell 5.1 and cross-platform pwsh parse it under any code page.)
 
 param(
     [string]$RepoRoot = '',
     [switch]$SkipTargetsDiff,
+    [switch]$CheckLocalPlugin,
     [switch]$SelfTest
 )
 
@@ -35,6 +38,23 @@ $validAgyTools = @('read_file', 'edit_file', 'write_file', 'run_command', 'manag
 $readOnlyAgents = @('corn-audit', 'corn-checker', 'corn-explore', 'corn-search')
 $versionedSlugRegex = '\b(?:claude-(?:opus|sonnet|haiku|fable)-\d|gemini-\d+(?:\.\d+)?-[a-z0-9-]+|gpt-\d+(?:\.\d+)?[a-z0-9-]*|o[134]-(?:mini|pro|preview))\b'
 $harnessPrefixRegex = '(?<![A-Za-z0-9_.-])(?:/(?:corn-stack:)?|\$)[a-z][a-z0-9-]*(?![A-Za-z0-9_.:/-])'
+$zhTwBannedRules = @(
+    @{ label = 'em-dash (U+2014)'; pattern = '\u2014' },
+    @{ label = 'zhenxiang-laiyuan'; pattern = '\u771f\u76f8\u4f86\u6e90' },
+    @{ label = 'jieou'; pattern = '\u89e3\u8026' },
+    @{ label = 'huihua'; pattern = '\u6703\u8a71' },
+    @{ label = 'moren'; pattern = '\u9ed8\u8a8d' },
+    @{ label = 'bendi'; pattern = '\u672c\u5730' },
+    @{ label = 'huancun'; pattern = '\u7de9\u5b58' },
+    @{ label = 'shuju'; pattern = '\u6578\u64da' },
+    @{ label = 'youhua'; pattern = '\u512a\u5316' },
+    @{ label = 'neicun'; pattern = '\u5167\u5b58' },
+    @{ label = 'bingfa'; pattern = '\u4e26\u767c' },
+    @{ label = 'rizhi'; pattern = '\u65e5\u8a8c' },
+    @{ label = 'baocuo'; pattern = '\u5831\u932f' },
+    @{ label = 'paicha'; pattern = '\u6392\u67e5' },
+    @{ label = 'buding'; pattern = '\u88dc\u4e01' }
+)
 
 function Join-Paths([string[]]$parts) {
     $acc = $parts[0]
@@ -137,7 +157,23 @@ function Get-PsMapKeys([string]$text, [string]$varName) {
     return @($keys | Sort-Object -Unique)
 }
 
-function Invoke-RepoCheck([string]$repo, [switch]$SkipTargetsDiff) {
+function Get-PluginBundleSnapshot([string]$root) {
+    $map = @{}
+    if (-not (Test-Path $root)) { return $map }
+    $full = (Resolve-Path $root).Path.TrimEnd('\', '/')
+    $pjPath = Join-Path $full 'plugin.json'
+    if (Test-Path $pjPath) { $map['plugin.json'] = (Get-FileHash $pjPath).Hash }
+    foreach ($sub in @('agents', 'skills')) {
+        $subDir = Join-Path $full $sub
+        if (-not (Test-Path $subDir)) { continue }
+        foreach ($f in (Get-ChildItem $subDir -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]synced[\\/]' } | Sort-Object FullName)) {
+            $map[(Get-RelPath $f.FullName $full)] = (Get-FileHash $f.FullName).Hash
+        }
+    }
+    return $map
+}
+
+function Invoke-RepoCheck([string]$repo, [switch]$SkipTargetsDiff, [switch]$CheckLocalPlugin, [string]$LocalPluginRoot = '') {
     $problems = New-Object System.Collections.Generic.List[string]
 
     function Read-JsonChecked([string]$path, [string]$label) {
@@ -225,6 +261,15 @@ function Invoke-RepoCheck([string]$repo, [switch]$SkipTargetsDiff) {
         }
         if ($readmeStats['README.md'].h3 -ne $readmeStats['README.zh-TW.md'].h3) {
             $problems.Add("README symmetry: README.md has $($readmeStats['README.md'].h3) H3 headings vs README.zh-TW.md $($readmeStats['README.zh-TW.md'].h3)")
+        }
+    }
+    $zhReadmePath = Join-Path $repo 'README.zh-TW.md'
+    if (Test-Path $zhReadmePath) {
+        $zhProse = [regex]::Replace((Strip-FencedCodeBlocks (Read-Text $zhReadmePath)), '`[^`]+`', '')
+        foreach ($rule in $zhTwBannedRules) {
+            if ([regex]::IsMatch($zhProse, $rule.pattern)) {
+                $problems.Add("README.zh-TW.md: forbidden zh-TW term/punctuation '$($rule.label)'")
+            }
         }
     }
 
@@ -485,6 +530,15 @@ function Invoke-RepoCheck([string]$repo, [switch]$SkipTargetsDiff) {
             }
         }
     }
+    $recipesPath = Join-Paths @($repo, 'skills', 'corn-help', 'references', 'recipes.md')
+    if (Test-Path $recipesPath) {
+        $recBody = Read-Text $recipesPath
+        foreach ($s in $skills) {
+            if ($s -ne 'corn-help' -and (-not $s.StartsWith('principle-')) -and ($recBody -notmatch ("(?<![A-Za-z0-9_.-])/" + [regex]::Escape($s) + "(?![A-Za-z0-9_.-])"))) {
+                $problems.Add("skills/corn-help/references/recipes.md: missing recipe example '/$s'")
+            }
+        }
+    }
 
     $subagentGuardFiles = @()
     if (Test-Path $skillsDir) { $subagentGuardFiles += @(Get-ChildItem $skillsDir -Recurse -File -Filter '*.md' | Where-Object { $_.FullName -notmatch '[\\/]synced[\\/]' }) }
@@ -548,6 +602,31 @@ function Invoke-RepoCheck([string]$repo, [switch]$SkipTargetsDiff) {
                 }
             }
         } finally { $ErrorActionPreference = $prevEapGit }
+    }
+
+    # 10. Optional local Antigravity plugin drift check & strict manifest validation
+    if ($CheckLocalPlugin) {
+        $pluginDir = if ($LocalPluginRoot) { $LocalPluginRoot } else { Join-Paths @($HOME, '.gemini', 'config', 'plugins', 'corn-stack') }
+        if (-not (Test-Path $pluginDir)) {
+            $problems.Add("local-plugin: installed bundle not found at '$pluginDir' (install with 'agy plugin install <repo>')")
+        } else {
+            $srcSnap = Get-PluginBundleSnapshot $repo
+            $instSnap = Get-PluginBundleSnapshot $pluginDir
+            $drift = @($srcSnap.Keys | Where-Object { -not $instSnap.ContainsKey($_) -or $instSnap[$_] -ne $srcSnap[$_] }) + @($instSnap.Keys | Where-Object { -not $srcSnap.ContainsKey($_) })
+            if ($drift.Count -gt 0) {
+                $sample = ($drift | Sort-Object | Select-Object -First 5) -join ', '
+                $problems.Add("local-plugin: installed bundle is out of sync ($($drift.Count) files differ, e.g. $sample). Reinstall via 'agy plugin uninstall corn-stack' then 'agy plugin install <repo>'.")
+            }
+        }
+        if ((-not $LocalPluginRoot) -and (Get-Command agy -ErrorAction SilentlyContinue)) {
+            $prevEapAgy = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            try {
+                $agyOut = & agy plugin validate $repo 2>&1 | ForEach-Object { "$_" }
+                if ($LASTEXITCODE -ne 0) {
+                    $problems.Add("local-plugin: 'agy plugin validate' failed ($($agyOut -join ' '))")
+                }
+            } finally { $ErrorActionPreference = $prevEapAgy }
+        }
     }
 
     return @{
@@ -617,6 +696,11 @@ disable-model-invocation: true
 - [sample](../sample-skill/SKILL.md)
 - [build](../corn-mode/playbooks/build.md)
 "@
+    Write-Utf8Lf (Join-Paths @($dir, 'skills', 'corn-help', 'references', 'recipes.md')) @"
+# Recipes
+- ``/corn-mode``
+- ``/sample-skill``
+"@
     Write-Utf8Lf (Join-Paths @($dir, 'skills', 'sample-skill', 'SKILL.md')) @"
 ---
 name: sample-skill
@@ -681,7 +765,10 @@ function Invoke-SelfTest {
             @{ name = 'skill-size-ratchet'; expect = 'Information Hierarchy ratchet'; mutate = { param($d) Write-Utf8Lf (Join-Paths @($d, 'skills', 'principle-alpha', 'SKILL.md')) ("---`nname: principle-alpha`ndescription: `"Fixture.`"`ndisable-model-invocation: true`n---`n# Alpha Principle`n" + ('x' * 2000)) } },
             @{ name = 'readme-heading-asymmetry'; expect = 'README symmetry'; mutate = { param($d) Write-Utf8Lf (Join-Path $d 'README.zh-TW.md') ("# Fixture ``v0.6.0```n`n## One`n`n## Two`n`n" + '`corn-explore` `/corn-mode` `/corn-help` `/sample-skill` `/principle-alpha` playbooks/build.md') } },
             @{ name = 'missing-eval-coverage'; expect = 'missing paired eval file'; mutate = { param($d) Write-Utf8Lf (Join-Paths @($d, 'evals', 'corn-mode-orchestration.md')) '# Eval' } },
-            @{ name = 'dead-glossary-term'; expect = 'zero references outside GLOSSARY.md'; mutate = { param($d) Write-Utf8Lf (Join-Path $d 'GLOSSARY.md') "# Glossary`n`n**Ghost Concept**:`nNever referenced anywhere." } }
+            @{ name = 'dead-glossary-term'; expect = 'zero references outside GLOSSARY.md'; mutate = { param($d) Write-Utf8Lf (Join-Path $d 'GLOSSARY.md') "# Glossary`n`n**Ghost Concept**:`nNever referenced anywhere." } },
+            @{ name = 'readme-zh-tw-banned-term'; expect = "forbidden zh-TW term/punctuation 'zhenxiang-laiyuan'"; mutate = { param($d) $t = Read-Text (Join-Path $d 'README.zh-TW.md'); Write-Utf8Lf (Join-Path $d 'README.zh-TW.md') ($t + "`n" + ([string][char]0x771f + [char]0x76f8 + [char]0x4f86 + [char]0x6e90)) } },
+            @{ name = 'readme-zh-tw-em-dash'; expect = "forbidden zh-TW term/punctuation 'em-dash (U+2014)'"; mutate = { param($d) $t = Read-Text (Join-Path $d 'README.zh-TW.md'); Write-Utf8Lf (Join-Path $d 'README.zh-TW.md') ($t + "`nA " + ([string][char]0x2014) + " B") } },
+            @{ name = 'missing-recipes-skill'; expect = "missing recipe example '/sample-skill'"; mutate = { param($d) Write-Utf8Lf (Join-Paths @($d, 'skills', 'corn-help', 'references', 'recipes.md')) "# Recipes`n- ``/corn-mode``" } }
         )
 
         foreach ($c in $cases) {
@@ -695,12 +782,27 @@ function Invoke-SelfTest {
                 $failures.Add("Mutation '$($c.name)' was NOT caught (expected '$($c.expect)'; got: $($res.problems -join '; '))")
             }
         }
+
+        $pluginFx = Join-Path ([IO.Path]::GetTempPath()) ("corn_stack_pluginfx_" + [Guid]::NewGuid().ToString('N'))
+        try {
+            New-CleanFixture $fx
+            New-CleanFixture $pluginFx
+            Write-Utf8Lf (Join-Path $pluginFx 'plugin.json') '{"name":"corn-stack","version":"0.5.9","description":"Stale"}'
+            $res = Invoke-RepoCheck -repo $fx -SkipTargetsDiff -CheckLocalPlugin -LocalPluginRoot $pluginFx
+            if (@($res.problems | Where-Object { $_.Contains('local-plugin: installed bundle is out of sync') }).Count -gt 0) {
+                Write-Host '[RED->CAUGHT] local-plugin-drift'
+            } else {
+                $failures.Add("Mutation 'local-plugin-drift' was NOT caught (got: $($res.problems -join '; '))")
+            }
+        } finally {
+            if (Test-Path $pluginFx) { Remove-Item -Recurse -Force $pluginFx -ErrorAction SilentlyContinue }
+        }
     } finally {
         if (Test-Path $fx) { Remove-Item -Recurse -Force $fx -ErrorAction SilentlyContinue }
     }
 
     if ($failures.Count -eq 0) {
-        Write-Host "SELFTEST PASS (1 clean + $($cases.Count) negative mutations caught)"
+        Write-Host "SELFTEST PASS (1 clean + $($cases.Count + 1) negative mutations caught)"
         exit 0
     }
     $failures | ForEach-Object { Write-Host "  FAIL: $_" }
@@ -711,7 +813,7 @@ function Invoke-SelfTest {
 if ($SelfTest) { Invoke-SelfTest }
 
 $repo = if ($RepoRoot) { [IO.Path]::GetFullPath($RepoRoot) } else { $PSScriptRoot }
-$result = Invoke-RepoCheck -repo $repo -SkipTargetsDiff:$SkipTargetsDiff
+$result = Invoke-RepoCheck -repo $repo -SkipTargetsDiff:$SkipTargetsDiff -CheckLocalPlugin:$CheckLocalPlugin
 Write-Host "Checked $($result.agents) shared agents, $($result.skills) shared skills, $($result.playbooks) playbooks."
 if ($result.problems.Count -eq 0) { Write-Host 'PASS'; exit 0 }
 $result.problems | ForEach-Object { Write-Host "  $_" }

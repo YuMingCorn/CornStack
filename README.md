@@ -72,7 +72,7 @@ Three core constraints hold across the repository:
 
 - **Zero-Python distributed skills.** Files under `skills/` contain zero `.py` files and zero bundled runtime scripts. Skills rely on native shell commands, `git`, Mermaid, and tools installed in the target repo, while repo-root `build.ps1` and `check.ps1` remain deterministic PowerShell scripts.
 - **Explicit invocation and role isolation.** Every skill sets `disable-model-invocation: true` (and Codex `allow_implicit_invocation: false`) so nothing loads implicitly from chat prose. Cross-layer routing reads target files directly per [`skills/corn-mode/references/harness-adapter.md`](./skills/corn-mode/references/harness-adapter.md) (never via a `Skill` tool), and seven `corn-*` subagents enforce read-only vs write tool isolation with Non-Forked Fresh Context and versionless `inherit`.
-- **Single source of truth.** Edit `agents/`, `skills/`, and `plugin.json`. Generate `targets/claude` and `targets/codex` exclusively via `build.ps1`, and enforce layer boundaries, target-bundle links, size ratchets, YAML safety, `evals/` coverage, and manifest parity via `check.ps1` (including `-SelfTest` and `.github/workflows/check.yml`).
+- **Single source of truth.** Edit `agents/`, `skills/`, and `plugin.json`. Generate `targets/claude` and `targets/codex` exclusively via `build.ps1`, and enforce layer boundaries, target-bundle links, size ratchets, YAML safety, `evals/` coverage, and manifest parity via `check.ps1` (including `-SelfTest`, `-CheckLocalPlugin`, and `.github/workflows/check.yml`).
 
 ## Routing and usage examples
 
@@ -174,7 +174,7 @@ This repository separates editable source definitions from generated target bund
 | `evals/` | On-demand paired eval cases (100% skill/playbook coverage) and [`SCORECARD.md`](./evals/SCORECARD.md) (excluded from `targets/`). |
 | `targets/` | Generated Claude Code and Codex bundles. Do not edit manually. |
 | [`build.ps1`](./build.ps1) | Cross-platform PowerShell generator for `targets/` from `agents/`, `skills/`, and `plugin.json` (supports `-OutDir` and `-Quiet`). |
-| [`check.ps1`](./check.ps1) | Cross-platform non-mutating Architecture Fitness Function (`-SelfTest` runs negative RED -> CAUGHT mutations; CI in [`.github/workflows/check.yml`](./.github/workflows/check.yml)). |
+| [`check.ps1`](./check.ps1) | Cross-platform non-mutating Architecture Fitness Function (`-SelfTest` runs negative RED -> CAUGHT mutations; `-CheckLocalPlugin` checks local installed plugin drift; CI in [`.github/workflows/check.yml`](./.github/workflows/check.yml)). |
 
 Follow these steps after editing source files:
 

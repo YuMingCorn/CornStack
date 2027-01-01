@@ -25,7 +25,7 @@ All `corn-stack` skills set `disable-model-invocation: true` (and `allow_implici
 
 Before dispatching subagents, check `~/.claude/rules/corn-stack-models.md` (Claude Code) or `~/.agents/corn-stack-models.md` (Antigravity / Codex / other harnesses):
 
-- Apply configured per-role `<model>` and optional `effort=<level>` overrides.
+- Apply configured per-role `<model>` and optional `effort=<level>` overrides verbatim whenever the harness subagent tool accepts that model value (do not downgrade configured named models to generic tiers).
 - If the file is absent or malformed, fall back cleanly to **`inherit`** and the versionless tiers above (note once; do not block the run).
 - If `# defaults: 1` is missing, honor valid role lines and advise once per session to rerun `/setup-corn-stack`.
 - Drop any unsupported `effort=` suffix on harnesses whose subagent tool has no separate effort parameter (e.g., Antigravity `invoke_subagent`).

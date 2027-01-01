@@ -24,7 +24,7 @@ Check live workspace/user state and mention it only when relevant:
 - **Missing model config** (`~/.claude/rules/corn-stack-models.md` or `~/.agents/corn-stack-models.md`): all 7 `corn-*` roles inherit the session model until [`/setup-corn-stack`](../setup-corn-stack/SKILL.md) runs. Offer **Now** vs **Later** at most once per chat when relevant.
 - **No project-local `verify-*/` skill** under `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`, or `.pi/skills/`: mention `/verify --dogfood --init` when asking about proving user flows.
 - **No structural guard config** (`sgconfig.yml` or repo linter rule suite): mention [`/structural-guard`](../structural-guard/SKILL.md) when asking how to block recurring mistakes.
-- **Duplicate or stale install:** if both a plugin bundle and standalone manual copies (containing `corn-mode` or retired skills) exist—or a local `corn-stack` checkout differs in version from the installed plugin—warn once (read-only; never delete user files) and point to **Get set up** in [`references/setup-and-troubleshooting.md`](references/setup-and-troubleshooting.md) and [README.md](https://github.com/YuMingCorn/CornStack/blob/main/README.md).
+- **Duplicate or stale install:** if both a plugin bundle and standalone manual copies (containing `corn-mode` or retired skills) exist—or a local `corn-stack` checkout differs in version or file content from the installed plugin—warn once (read-only; never delete user files) and point to **Get set up** in [`references/setup-and-troubleshooting.md`](references/setup-and-troubleshooting.md) and [README.md](https://github.com/YuMingCorn/CornStack/blob/main/README.md).
 
 ## Pick a Skill
 

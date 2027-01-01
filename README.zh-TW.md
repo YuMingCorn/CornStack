@@ -72,13 +72,13 @@ flowchart TD
 
 - **Zero-Python skill 核心。** `skills/` 內不含任何 `.py` 檔或內建執行腳本，技能直接運用本機 shell、`git`、Mermaid 與目標專案既有的工具。repo 根目錄的 `build.ps1` 與 `check.ps1` 則維持確定性的 PowerShell 維護腳本。
 - **明確呼叫與角色隔離。** 所有 skill 皆設為 `disable-model-invocation: true`（Codex 亦設 `allow_implicit_invocation: false`），不會在一般對話中自動觸發。跨層路由依 [`skills/corn-mode/references/harness-adapter.md`](./skills/corn-mode/references/harness-adapter.md) 直接讀取目標檔（禁止透過 `Skill` tool 互呼），7 個 `corn-*` subagent 落實唯讀與寫入隔離、Non-Forked Fresh Context 及無版本號的 `inherit`。
-- **單一真相來源。** 修改來源一律在 `agents/`、`skills/` 與 `plugin.json`，由 `build.ps1` 產生 `targets/claude` 與 `targets/codex`，並以 `check.ps1`（含 `-SelfTest` 與 `.github/workflows/check.yml`）驗證分層邊界、目標包連結、體積 Ratchet、YAML 安全、`evals/` 覆蓋與 manifest 一致性。
+- **單一實作依據。** 修改來源一律在 `agents/`、`skills/` 與 `plugin.json`，由 `build.ps1` 產生 `targets/claude` 與 `targets/codex`，並以 `check.ps1`（含 `-SelfTest`、`-CheckLocalPlugin` 與 `.github/workflows/check.yml`）驗證分層邊界、目標包連結、體積 Ratchet、YAML 安全、`evals/` 覆蓋與 manifest 一致性。
 
 ## 路由與使用範例
 
 多數工程任務從 [`/corn-mode`](./skills/corn-mode/SKILL.md) 開始（plugin 版為 `/corn-stack:corn-mode`，Codex 為 `$corn-mode`）。它依 [`worker.md`](./skills/corn-mode/worker.md) 分派 subagent，直接執行可逆的本機 Two-Way Door，遇到 One-Way Door（`git push`、任何 PR、protected branch merge、破壞性刪除與覆寫外部設定）則附上確定性 diff 與 rollback 路徑暫停確認。
 
-[`/lexicon`](./skills/lexicon/SKILL.md) 與 [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) 與 `corn-mode` 保持解耦，可單獨用於領域探索與學習。
+[`/lexicon`](./skills/lexicon/SKILL.md) 與 [`/drill-with-docs`](./skills/drill-with-docs/SKILL.md) 與 `corn-mode` 保持分離，可單獨用於領域探索與學習。
 
 ### Playbooks
 
@@ -174,7 +174,7 @@ Subagent 預設使用 `inherit`，不寫死含版本號的 model slug。執行 [
 | `evals/` | 100% 覆蓋 skill 與 playbook 的 paired eval 測試案例與 [`SCORECARD.md`](./evals/SCORECARD.md)（不打包進 `targets/`）。 |
 | `targets/` | 自動產生的 Claude Code 與 Codex 輸出。勿手動編輯。 |
 | [`build.ps1`](./build.ps1) | 跨平台 PowerShell 建置腳本，由 `agents/`、`skills/` 與 `plugin.json` 產生 `targets/`（支援 `-OutDir` 與 `-Quiet`）。 |
-| [`check.ps1`](./check.ps1) | 跨平台唯讀架構健檢腳本（`-SelfTest` 驗證負向 RED -> CAUGHT 攔截；CI 位於 [`.github/workflows/check.yml`](./.github/workflows/check.yml)）。 |
+| [`check.ps1`](./check.ps1) | 跨平台唯讀架構健檢腳本（`-SelfTest` 驗證負向 RED -> CAUGHT 攔截；`-CheckLocalPlugin` 比對本機已安裝 plugin 同步狀態；CI 位於 [`.github/workflows/check.yml`](./.github/workflows/check.yml)）。 |
 
 修改來源檔後依序執行以下步驟：
 

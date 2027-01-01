@@ -5,7 +5,7 @@ Load this reference from `/corn-help` when the user asks how to install/update `
 ## Get Set Up
 
 1. **Install one method per machine** (mixing bundles and manual copies loads duplicate skills), then restart your CLI:
-   - **Antigravity CLI:** `agy plugin install https://github.com/YuMingCorn/CornStack` (plugin commands use `/corn-stack:<name>`).
+   - **Antigravity CLI:** `agy plugin install https://github.com/YuMingCorn/CornStack` (plugin commands use `/corn-stack:<name>`). To update or sync a local checkout, run `agy plugin uninstall corn-stack` then `agy plugin install <url-or-local-repo-path>` (`agy plugin` has no `update` subcommand and `install` does not accept `--help`).
    - **Claude Code:** `/plugin marketplace add YuMingCorn/CornStack`, then `/plugin install corn-stack@corn-stack-marketplace` (plugin commands use `/corn-stack:<name>`).
    - **Codex:** clone `https://github.com/YuMingCorn/CornStack.git` and copy `targets/codex/agents/*` to `~/.codex/agents/` and `targets/codex/skills/*` to `~/.agents/skills/` (invoke as `$<name>`).
    - Standalone manual copies use `/<name>`. Full install and update commands live in [README.md](https://github.com/YuMingCorn/CornStack/blob/main/README.md) and [README.zh-TW.md](https://github.com/YuMingCorn/CornStack/blob/main/README.zh-TW.md).
